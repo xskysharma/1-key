@@ -1,0 +1,157 @@
+package com.onewave.onekey.ui.keyboard
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.dp
+import com.onewave.onekey.bridge.ComputedKeyboardDto
+import com.onewave.onekey.bridge.EngineConfigDto
+import com.onewave.onekey.bridge.PrivacyStatusDto
+import com.onewave.onekey.bridge.SuggestionItemDto
+import com.onewave.onekey.bridge.SwipePointDto
+import com.onewave.onekey.service.VoiceUiState
+import com.onewave.onekey.ui.theme.LocalLiquidGlass
+
+/**
+ * Root Liquid Glass IME Container rendered by `OneKeyImeService`.
+ * Seamlessly transitions between the multi-form-factor QWERTY/Split/Arc/Passport canvas
+ * and rich offline studios (Writing Assist, Typeless Voice, Encrypted Vault, Emoji, Text Edit Deck).
+ */
+@Composable
+fun OneKeyKeyboardRoot(
+    config: EngineConfigDto,
+    layout: ComputedKeyboardDto,
+    privacy: PrivacyStatusDto,
+    suggestions: List<SuggestionItemDto>,
+    activePanel: String,
+    liveGrammarIssues: Int,
+    voiceState: VoiceUiState,
+    getCurrentFieldText: () -> String,
+    onTap: (Float, Float) -> Unit,
+    onFlickUp: (Float, Float) -> Unit,
+    onSwipe: (List<SwipePointDto>) -> Unit,
+    onBackspaceSwipeWords: (Int) -> Unit,
+    onCursorMove: (Int, Int) -> Unit,
+    onApplySuggestion: (SuggestionItemDto) -> Unit,
+    onSelectPanel: (String) -> Unit,
+    onCommitRawText: (String) -> Unit,
+    onReplaceFieldText: (String) -> Unit,
+    onCopyText: (String) -> Unit,
+    onEditAction: (String) -> Unit,
+    onVoiceToggle: () -> Unit,
+    onToggleStealth: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onSendAction: () -> Unit,
+) {
+    val glass = LocalLiquidGlass.current
+    val sheetShape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+    val rimBrush = Brush.verticalGradient(
+        colors = listOf(glass.sheetRimTop, glass.sheetRimBottom)
+    )
+    val sheetBg = Brush.verticalGradient(
+        colors = listOf(
+            glass.sheetFill.copy(alpha = (glass.sheetFill.alpha + 0.06f).coerceAtMost(0.96f)),
+            glass.sheetFill,
+        )
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(sheetShape)
+            .background(sheetBg)
+            .border(width = 1.dp, brush = rimBrush, shape = sheetShape)
+            .padding(top = 4.dp),
+    ) {
+        // Dual-mode Suggestion Bar + Collapsible Gboard/Samsung Tool Ribbon + iOS `=A` trigger
+        if (!config.focus_mode) {
+            SuggestionToolbar(
+                suggestions = suggestions,
+                activePanel = activePanel,
+                privacy = privacy,
+                liveGrammarIssues = liveGrammarIssues,
+                posture = layout.posture,
+                onApplySuggestion = onApplySuggestion,
+                onSelectPanel = onSelectPanel,
+                onToggleStealth = onToggleStealth,
+                onOpenSettings = onOpenSettings,
+            )
+        }
+
+        val panelHeightDp = layout.total_height_dp.coerceIn(220f, 380f).dp
+
+        AnimatedContent(
+            targetState = activePanel,
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            label = "keyboardPanelSwitch",
+        ) { panel ->
+            when (panel) {
+                "WritingAssist" -> WritingAssistPanel(
+                    height = panelHeightDp,
+                    initialText = getCurrentFieldText(),
+                    onInsert = { text ->
+                        onReplaceFieldText(text)
+                        onSelectPanel("Keys")
+                    },
+                    onCopy = onCopyText,
+                    onClose = { onSelectPanel("Keys") },
+                )
+
+                "Voice" -> TypelessVoicePanel(
+                    height = panelHeightDp,
+                    voiceState = voiceState,
+                    languageCode = layout.language.take(2).uppercase(),
+                    onToggleListen = onVoiceToggle,
+                    onBackspace = { onBackspaceSwipeWords(1) },
+                    onSend = onSendAction,
+                    onSwitchToKeys = { onSelectPanel("Keys") },
+                )
+
+                "Clipboard" -> ClipboardVaultPanel(
+                    height = panelHeightDp,
+                    onPaste = { text ->
+                        onCommitRawText(text)
+                        onSelectPanel("Keys")
+                    },
+                    onClose = { onSelectPanel("Keys") },
+                )
+
+                "Emoji" -> EmojiStudioPanel(
+                    height = panelHeightDp,
+                    onPickEmoji = { sym -> onCommitRawText(sym) },
+                    onBackspace = { onBackspaceSwipeWords(1) },
+                    onClose = { onSelectPanel("Keys") },
+                )
+
+                "TextEdit" -> TextEditDeckPanel(
+                    height = panelHeightDp,
+                    onAction = onEditAction,
+                    onClose = { onSelectPanel("Keys") },
+                )
+
+                else -> KeyboardCanvasView(
+                    layout = layout,
+                    swipeEnabled = config.swipe_typing,
+                    flickEnabled = config.flick_gestures,
+                    onTap = onTap,
+                    onFlickUp = onFlickUp,
+                    onSwipe = onSwipe,
+                    onBackspaceSwipeWords = onBackspaceSwipeWords,
+                    onCursorMove = onCursorMove,
+                    onCommitAlternate = { alt -> onCommitRawText(alt) },
+                )
+            }
+        }
+    }
+}
