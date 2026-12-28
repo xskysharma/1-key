@@ -250,4 +250,29 @@ mod unit_tests {
             Some("thank you".to_string())
         );
     }
+
+    #[test]
+    fn context_aware_email_and_uri_fields_swap_bottom_punctuation() {
+        let mut engine = KeyboardEngine::new(None);
+        engine.on_start_field(
+            FieldContext {
+                is_email_field: true,
+                enter_label: "Next".into(),
+                ..Default::default()
+            },
+            1_000,
+        );
+        assert!(engine.computed_layout.keys.iter().any(|k| k.label == "@"));
+
+        engine.on_start_field(
+            FieldContext {
+                is_uri_field: true,
+                enter_label: "Go".into(),
+                ..Default::default()
+            },
+            2_000,
+        );
+        assert!(engine.computed_layout.keys.iter().any(|k| k.label == "/"));
+        assert!(engine.computed_layout.keys.iter().any(|k| k.label == ".com"));
+    }
 }

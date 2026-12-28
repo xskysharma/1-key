@@ -235,9 +235,15 @@ fun IntelligenceScreen(
                 Spacer(Modifier.height(6.dp))
                 LiquidGlassSettingRow(
                     title = "Precision Linear Haptics",
-                    subtitle = "Distinct mechanical tick compositions for taps, modifiers, and cursor scrubbing",
+                    subtitle = "Hardware-verified mechanical tick compositions with fallback for Oppo/Realme/Vivo/Samsung",
                     checked = config.haptics_enabled,
                     onCheckedChange = { onUpdateConfig(config.copy(haptics_enabled = it)) },
+                )
+                LiquidGlassSettingRow(
+                    title = "Subtle Key Click Sound",
+                    subtitle = "Zero-latency system key tap acoustics (respects phone silent mode)",
+                    checked = config.key_sound_enabled,
+                    onCheckedChange = { onUpdateConfig(config.copy(key_sound_enabled = it)) },
                 )
                 if (config.haptics_enabled) {
                     Text(

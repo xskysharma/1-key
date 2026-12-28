@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
+import android.media.AudioManager
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -18,6 +19,9 @@ import android.view.inputmethod.ExtractedTextRequest
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -67,6 +71,7 @@ class OneKeyImeService : InputMethodService(), LifecycleOwner, SavedStateRegistr
 
     private lateinit var voiceController: OfflineVoiceController
     private var clipboardManager: ClipboardManager? = null
+    private var audioManager: AudioManager? = null
 
     private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener {
         val cm = clipboardManager ?: return@OnPrimaryClipChangedListener
@@ -106,6 +111,7 @@ class OneKeyImeService : InputMethodService(), LifecycleOwner, SavedStateRegistr
         )
 
         clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         runCatching { clipboardManager?.addPrimaryClipChangedListener(clipboardListener) }
     }
 
@@ -113,9 +119,10 @@ class OneKeyImeService : InputMethodService(), LifecycleOwner, SavedStateRegistr
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
 
-        window?.window?.decorView?.let { decor ->
-            decor.setViewTreeLifecycleOwner(this)
-            decor.setViewTreeSavedStateRegistryOwner(this)
+        window?.window?.let { win ->
+            WindowCompat.setDecorFitsSystemWindows(win, false)
+            win.decorView.setViewTreeLifecycleOwner(this)
+            win.decorView.setViewTreeSavedStateRegistryOwner(this)
         }
 
         pushCurrentDeviceMetrics()
@@ -266,6 +273,14 @@ class OneKeyImeService : InputMethodService(), LifecycleOwner, SavedStateRegistr
         val hingeLeftDp = if (hasVerticalHinge && foldingFeature != null) foldingFeature.bounds.left / density else 0f
         val hingeRightDp = if (hasVerticalHinge && foldingFeature != null) foldingFeature.bounds.right / density else 0f
 
+        // Read REAL Android navigation-bar inset (gesture pill vs 3-button nav bar)
+        val navInsetPx = window?.window?.decorView?.let { decor ->
+            ViewCompat.getRootWindowInsets(decor)
+                ?.getInsets(WindowInsetsCompat.Type.navigationBars())
+                ?.bottom
+        } ?: (16f * density).toInt()
+        val bottomInsetDp = (navInsetPx / density).coerceIn(0f, 56f)
+
         OneKeyRepository.updateMetrics(
             DeviceMetricsDto(
                 screen_width_dp = widthDp,
@@ -279,7 +294,7 @@ class OneKeyImeService : InputMethodService(), LifecycleOwner, SavedStateRegistr
                 hinge_left_dp = hingeLeftDp,
                 hinge_right_dp = hingeRightDp,
                 is_half_folded = isHalfFolded,
-                bottom_inset_dp = 20f,
+                bottom_inset_dp = bottomInsetDp,
             )
         )
     }
@@ -333,8 +348,13 @@ class OneKeyImeService : InputMethodService(), LifecycleOwner, SavedStateRegistr
         liveGrammarCountFlow.value = resp.live_grammar_issues
 
         val ic = currentInputConnection ?: return
-        for (cmd in resp.commands) {
-            executeCommand(ic, cmd)
+        ic.beginBatchEdit()
+        try {
+            for (cmd in resp.commands) {
+                executeCommand(ic, cmd)
+            }
+        } finally {
+            ic.endBatchEdit()
         }
     }
 
@@ -374,9 +394,21 @@ class OneKeyImeService : InputMethodService(), LifecycleOwner, SavedStateRegistr
 
     private fun replaceEntireFieldText(replacement: String) {
         val ic = currentInputConnection ?: return
-        ic.finishComposingText()
-        ic.performContextMenuAction(android.R.id.selectAll)
-        ic.commitText(replacement, 1)
+        ic.beginBatchEdit()
+        try {
+            ic.finishComposingText()
+            val before = ic.getTextBeforeCursor(2000, 0)?.length ?: 0
+            val after = ic.getTextAfterCursor(2000, 0)?.length ?: 0
+            if (before > 0 || after > 0) {
+                ic.deleteSurroundingText(before, after)
+                ic.commitText(replacement, 1)
+            } else {
+                ic.performContextMenuAction(android.R.id.selectAll)
+                ic.commitText(replacement, 1)
+            }
+        } finally {
+            ic.endBatchEdit()
+        }
     }
 
     private fun performEditorEnter() {
@@ -418,6 +450,17 @@ class OneKeyImeService : InputMethodService(), LifecycleOwner, SavedStateRegistr
 
     private fun triggerHaptic(style: String) {
         val cfg = OneKeyRepository.config.value
+
+        // Optional subtle mechanical key click sound
+        if (cfg.key_sound_enabled && style != "CursorTick") {
+            val fx = when (style) {
+                "DeleteTap" -> AudioManager.FX_KEYPRESS_DELETE
+                "ModifierTap", "GrammarFix" -> AudioManager.FX_KEYPRESS_RETURN
+                else -> AudioManager.FX_KEYPRESS_STANDARD
+            }
+            runCatching { audioManager?.playSoundEffect(fx, -1f) }
+        }
+
         if (!cfg.haptics_enabled) return
 
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -427,27 +470,45 @@ class OneKeyImeService : InputMethodService(), LifecycleOwner, SavedStateRegistr
             getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
         } ?: return
 
+        if (!vibrator.hasVibrator()) return
+
         val scale = cfg.haptic_strength.coerceIn(0.15f, 1.0f)
+
+        // Check hardware primitive support BEFORE invoking Composition!
+        // Fixes silent haptics on Oppo, Realme, OnePlus, Vivo & older Samsung linear motors.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val primitive = when (style) {
                 "CursorTick" -> VibrationEffect.Composition.PRIMITIVE_LOW_TICK
                 "ModifierTap", "GrammarFix" -> VibrationEffect.Composition.PRIMITIVE_CLICK
-                "DeleteTap" -> VibrationEffect.Composition.PRIMITIVE_TICK
                 else -> VibrationEffect.Composition.PRIMITIVE_TICK
             }
-            runCatching {
-                vibrator.vibrate(
-                    VibrationEffect.startComposition().addPrimitive(primitive, scale).compose()
-                )
+            if (vibrator.areAllPrimitivesSupported(primitive)) {
+                runCatching {
+                    vibrator.vibrate(
+                        VibrationEffect.startComposition().addPrimitive(primitive, scale).compose()
+                    )
+                    return
+                }
             }
-        } else {
-            val ms = when (style) {
-                "CursorTick" -> 6L
-                "ModifierTap", "GrammarFix" -> 14L
-                else -> 9L
-            }
-            val amp = (scale * 160).toInt().coerceIn(20, 255)
-            runCatching { vibrator.vibrate(VibrationEffect.createOneShot(ms, amp)) }
         }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val predefined = when (style) {
+                "ModifierTap", "GrammarFix" -> VibrationEffect.EFFECT_CLICK
+                else -> VibrationEffect.EFFECT_TICK
+            }
+            runCatching {
+                vibrator.vibrate(VibrationEffect.createPredefined(predefined))
+                return
+            }
+        }
+
+        val ms = when (style) {
+            "CursorTick" -> 5L
+            "ModifierTap", "GrammarFix" -> 12L
+            else -> 8L
+        }
+        val amp = (scale * 170).toInt().coerceIn(25, 255)
+        runCatching { vibrator.vibrate(VibrationEffect.createOneShot(ms, amp)) }
     }
 }

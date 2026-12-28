@@ -335,4 +335,261 @@ object Icons1Key {
             }
         }.build()
     }
+
+    /** Crisp SF-style Shift Outline icon (lowercase layer). */
+    val ShiftOutline: ImageVector by lazy {
+        ImageVector.Builder("ShiftOutline", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(12f, 4.2f)
+                lineTo(4.2f, 12.6f)
+                horizontalLineTo(8.8f)
+                verticalLineTo(19.2f)
+                curveTo(8.8f, 19.7f, 9.2f, 20.1f, 9.7f, 20.1f)
+                horizontalLineTo(14.3f)
+                curveTo(14.8f, 20.1f, 15.2f, 19.7f, 15.2f, 19.2f)
+                verticalLineTo(12.6f)
+                horizontalLineTo(19.8f)
+                close()
+            }
+        }.build()
+    }
+
+    /** Crisp SF-style Shift Filled icon (single-shot uppercase active). */
+    val ShiftFilled: ImageVector by lazy {
+        ImageVector.Builder("ShiftFilled", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                fill = SolidColor(Color.White),
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.4f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(12f, 4.2f)
+                lineTo(4.2f, 12.6f)
+                horizontalLineTo(8.8f)
+                verticalLineTo(19.2f)
+                curveTo(8.8f, 19.7f, 9.2f, 20.1f, 9.7f, 20.1f)
+                horizontalLineTo(14.3f)
+                curveTo(14.8f, 20.1f, 15.2f, 19.7f, 15.2f, 19.2f)
+                verticalLineTo(12.6f)
+                horizontalLineTo(19.8f)
+                close()
+            }
+        }.build()
+    }
+
+    /** Crisp SF-style Caps Lock icon (filled arrow + lock underline bar). */
+    val CapsLock: ImageVector by lazy {
+        ImageVector.Builder("CapsLock", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                fill = SolidColor(Color.White),
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.3f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(12f, 3.6f)
+                lineTo(4.6f, 11.4f)
+                horizontalLineTo(9.0f)
+                verticalLineTo(16.6f)
+                horizontalLineTo(15.0f)
+                verticalLineTo(11.4f)
+                horizontalLineTo(19.4f)
+                close()
+            }
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2.2f,
+                strokeLineCap = StrokeCap.Round,
+            ) {
+                moveTo(8.6f, 20.1f)
+                horizontalLineTo(15.4f)
+            }
+        }.build()
+    }
+
+    /** Crisp Apple iOS-26 Backspace keycap tag with inner X. */
+    val Backspace: ImageVector by lazy {
+        ImageVector.Builder("Backspace", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.85f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(8.8f, 5.5f)
+                horizontalLineTo(19.2f)
+                curveTo(20.4f, 5.5f, 21.3f, 6.4f, 21.3f, 7.6f)
+                verticalLineTo(16.4f)
+                curveTo(21.3f, 17.6f, 20.4f, 18.5f, 19.2f, 18.5f)
+                horizontalLineTo(8.8f)
+                lineTo(2.7f, 12f)
+                close()
+                moveTo(11.6f, 9.4f)
+                lineTo(16.8f, 14.6f)
+                moveTo(16.8f, 9.4f)
+                lineTo(11.6f, 14.6f)
+            }
+        }.build()
+    }
+
+    /** Crisp Apple Return / Enter bent arrow icon. */
+    val ReturnKey: ImageVector by lazy {
+        ImageVector.Builder("ReturnKey", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(19f, 6.5f)
+                verticalLineTo(12.2f)
+                curveTo(19f, 13.7f, 17.8f, 14.8f, 16.4f, 14.8f)
+                horizontalLineTo(5.6f)
+                moveTo(9.4f, 10.9f)
+                lineTo(5.3f, 14.8f)
+                lineTo(9.4f, 18.7f)
+            }
+        }.build()
+    }
+
+    /** Dynamic Search magnifying glass Enter key icon. */
+    val SearchKey: ImageVector by lazy {
+        ImageVector.Builder("SearchKey", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(10.8f, 4.5f)
+                curveTo(14.3f, 4.5f, 17.1f, 7.3f, 17.1f, 10.8f)
+                curveTo(17.1f, 14.3f, 14.3f, 17.1f, 10.8f, 17.1f)
+                curveTo(7.3f, 17.1f, 4.5f, 14.3f, 4.5f, 10.8f)
+                curveTo(4.5f, 7.3f, 7.3f, 4.5f, 10.8f, 4.5f)
+                close()
+                moveTo(15.5f, 15.5f)
+                lineTo(20f, 20f)
+            }
+        }.build()
+    }
+
+    /** Dynamic Send paper-plane Enter key icon. */
+    val SendKey: ImageVector by lazy {
+        ImageVector.Builder("SendKey", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.95f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(20.5f, 4.0f)
+                lineTo(3.5f, 10.8f)
+                lineTo(10.6f, 13.4f)
+                lineTo(13.2f, 20.5f)
+                close()
+                moveTo(10.6f, 13.4f)
+                lineTo(20.5f, 4.0f)
+            }
+        }.build()
+    }
+
+    /** Dynamic Done checkmark Enter key icon. */
+    val DoneCheck: ImageVector by lazy {
+        ImageVector.Builder("DoneCheck", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2.3f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(5.0f, 12.6f)
+                lineTo(9.8f, 17.4f)
+                lineTo(19.2f, 7.4f)
+            }
+        }.build()
+    }
+
+    /** Dynamic Next / Go right arrow Enter key icon. */
+    val NextArrow: ImageVector by lazy {
+        ImageVector.Builder("NextArrow", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2.1f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(5f, 12f)
+                horizontalLineTo(19f)
+                moveTo(13.2f, 6.2f)
+                lineTo(19f, 12f)
+                lineTo(13.2f, 17.8f)
+            }
+        }.build()
+    }
+
+    /** Crisp Undo curved arrow icon. */
+    val UndoIcon: ImageVector by lazy {
+        ImageVector.Builder("UndoIcon", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(9.2f, 7.5f)
+                lineTo(4.5f, 12f)
+                lineTo(9.2f, 16.5f)
+                moveTo(5.2f, 12f)
+                horizontalLineTo(14.5f)
+                curveTo(17.5f, 12f, 19.5f, 14.0f, 19.5f, 16.8f)
+            }
+        }.build()
+    }
+
+    /** Crisp Expand diagonal arrows icon for One-Handed exit. */
+    val ExpandIcon: ImageVector by lazy {
+        ImageVector.Builder("ExpandIcon", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(14.5f, 4.5f)
+                horizontalLineTo(19.5f)
+                verticalLineTo(9.5f)
+                moveTo(19.5f, 4.5f)
+                lineTo(13.5f, 10.5f)
+                moveTo(9.5f, 19.5f)
+                horizontalLineTo(4.5f)
+                verticalLineTo(14.5f)
+                moveTo(4.5f, 19.5f)
+                lineTo(10.5f, 13.5f)
+            }
+        }.build()
+    }
+
+    /** Crisp Left arrow icon for One-Handed flip and side rails. */
+    val ArrowLeft: ImageVector by lazy {
+        ImageVector.Builder("ArrowLeft", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2.1f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(19f, 12f)
+                horizontalLineTo(5f)
+                moveTo(10.8f, 6.2f)
+                lineTo(5f, 12f)
+                lineTo(10.8f, 17.8f)
+            }
+        }.build()
+    }
 }

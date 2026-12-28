@@ -160,8 +160,10 @@ fun SuggestionToolbar(
                             "FlipCoverMicro" -> "1-Key Cover"
                             else -> "1-Key • Zero Tracking"
                         },
-                        color = glass.textSecondary.copy(alpha = 0.55f),
+                        color = glass.textSecondary.copy(alpha = 0.58f),
                         fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 0.2.sp,
                         modifier = Modifier.padding(horizontal = 8.dp),
                     )
                 } else {
@@ -170,7 +172,7 @@ fun SuggestionToolbar(
                             Box(
                                 modifier = Modifier
                                     .width(1.dp)
-                                    .height(18.dp)
+                                    .height(16.dp)
                                     .background(glass.divider)
                             )
                         }
@@ -190,11 +192,11 @@ fun SuggestionToolbar(
 
                         Row(
                             modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .padding(horizontal = 3.dp)
+                                .clip(RoundedCornerShape(10.dp))
                                 .background(chipColor)
                                 .clickable { onApplySuggestion(item) }
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(

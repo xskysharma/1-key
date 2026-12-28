@@ -2,8 +2,8 @@ use std::collections::VecDeque;
 
 use onekey_grammar::{GrammarEngine, WritingStudio};
 use onekey_layout::{
-    compute_keyboard_layout, ComputedKeyboard, DeviceMetrics, KeyAction, KeyGeometry, KeyRole,
-    LanguageId, LayoutLayer, LayoutMode, Point2D,
+    compute_keyboard_layout_for_field, ComputedKeyboard, DeviceMetrics, InputFieldKind, KeyAction,
+    KeyGeometry, KeyRole, LanguageId, LayoutLayer, LayoutMode, Point2D,
 };
 use onekey_swipe::{SwipeDecoder, SwipePoint};
 use onekey_translate::{
@@ -62,7 +62,7 @@ impl KeyboardEngine {
             ..Default::default()
         };
         let active_layer = LayoutLayer::AlphaUpper; // Start capitalized at start of empty field
-        let computed_layout = compute_keyboard_layout(
+        let computed_layout = compute_keyboard_layout_for_field(
             &metrics,
             &config.layout,
             config.primary_language,
@@ -70,6 +70,7 @@ impl KeyboardEngine {
             config.layout_variant,
             active_layer,
             &field.enter_label,
+            InputFieldKind::Normal,
         );
 
         let crypto = match master_seed {
@@ -144,7 +145,14 @@ impl KeyboardEngine {
         } else {
             &self.field.enter_label
         };
-        self.computed_layout = compute_keyboard_layout(
+        let field_kind = if self.field.is_email_field {
+            InputFieldKind::Email
+        } else if self.field.is_uri_field {
+            InputFieldKind::Uri
+        } else {
+            InputFieldKind::Normal
+        };
+        self.computed_layout = compute_keyboard_layout_for_field(
             &self.metrics,
             &self.config.layout,
             self.config.primary_language,
@@ -152,6 +160,7 @@ impl KeyboardEngine {
             self.config.layout_variant,
             self.active_layer,
             enter_label,
+            field_kind,
         );
     }
 

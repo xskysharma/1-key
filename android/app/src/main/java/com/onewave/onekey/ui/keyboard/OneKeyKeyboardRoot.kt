@@ -72,7 +72,7 @@ fun OneKeyKeyboardRoot(
             .clip(sheetShape)
             .background(sheetBg)
             .border(width = 1.dp, brush = rimBrush, shape = sheetShape)
-            .padding(top = 4.dp),
+            .padding(top = 3.dp, bottom = 2.dp),
     ) {
         // Dual-mode Suggestion Bar + Collapsible Gboard/Samsung Tool Ribbon + iOS `=A` trigger
         if (!config.focus_mode) {
@@ -157,6 +157,7 @@ fun OneKeyKeyboardRoot(
                     layout = layout,
                     swipeEnabled = config.swipe_typing,
                     flickEnabled = config.flick_gestures,
+                    longPressDelayMs = config.long_press_delay_ms,
                     onTap = onTap,
                     onFlickUp = onFlickUp,
                     onSwipe = onSwipe,

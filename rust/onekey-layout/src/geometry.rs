@@ -105,6 +105,14 @@ pub struct TrackPointAnchor {
     pub enabled: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum InputFieldKind {
+    #[default]
+    Normal,
+    Email,
+    Uri,
+}
+
 /// Complete computed keyboard frame sent to Android Compose renderer and Rust hit-tester.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ComputedKeyboard {
@@ -137,6 +145,30 @@ pub fn compute_keyboard_layout(
     variant: LayoutVariant,
     layer: LayoutLayer,
     enter_label: &str,
+) -> ComputedKeyboard {
+    compute_keyboard_layout_for_field(
+        metrics,
+        cfg,
+        language,
+        active_languages,
+        variant,
+        layer,
+        enter_label,
+        InputFieldKind::Normal,
+    )
+}
+
+/// Context-aware variant supplying smart `@`, `/`, and `.com` bottom-row keys for Email & URL fields.
+#[allow(clippy::too_many_arguments)]
+pub fn compute_keyboard_layout_for_field(
+    metrics: &DeviceMetrics,
+    cfg: &LayoutConfig,
+    language: LanguageId,
+    active_languages: &[LanguageId],
+    variant: LayoutVariant,
+    layer: LayoutLayer,
+    enter_label: &str,
+    field_kind: InputFieldKind,
 ) -> ComputedKeyboard {
     let posture = detect_posture(metrics);
     let mode = resolve_layout_mode(posture, cfg);
@@ -339,7 +371,7 @@ pub fn compute_keyboard_layout(
     cursor_y += base_row_h + gap_v;
     row_idx += 1;
 
-    // Row 3 (Bottom functional row: 123, Emoji/Comma, Spacebar, Period, Enter)
+    // Row 3 (Bottom functional row: 123, context-aware ,/@//, Spacebar, ., Enter)
     let spacebar_label = build_spacebar_label(language, active_languages, variant);
     layout_bottom_row(
         &mut keys,
@@ -356,6 +388,7 @@ pub fn compute_keyboard_layout(
         show_dock,
         &spacebar_label,
         enter_label,
+        field_kind,
     );
     cursor_y += base_row_h;
 
@@ -695,6 +728,7 @@ fn layout_bottom_row(
     show_dock: bool,
     spacebar_label: &str,
     enter_label: &str,
+    field_kind: InputFieldKind,
 ) {
     let layer_toggle_label = if matches!(layer, LayoutLayer::SymbolsPrimary | LayoutLayer::SymbolsSecondary | LayoutLayer::Numpad) {
         "ABC"
@@ -705,6 +739,18 @@ fn layout_bottom_row(
         LayoutLayer::AlphaLower
     } else {
         LayoutLayer::SymbolsPrimary
+    };
+
+    // Context-aware left/right punctuation keys (fixes Gboard's awkward Email/URL typing!)
+    let (left_punct_label, left_punct_alts): (&str, Vec<&str>) = match field_kind {
+        InputFieldKind::Email => ("@", vec![".", "_", "-", "+"]),
+        InputFieldKind::Uri => ("/", vec![":", "?", "&", "=", "#"]),
+        InputFieldKind::Normal => (",", vec!["?", "!", ";", ":"]),
+    };
+    let (right_punct_label, right_punct_alts): (&str, Vec<&str>) = match field_kind {
+        InputFieldKind::Email => (".", vec![".com", ".org", ".net", ".io", ".me"]),
+        InputFieldKind::Uri => (".com", vec![".", ".org", ".net", ".io", ".dev", ".co"]),
+        InputFieldKind::Normal => (".", vec![",", "?", "!", "…", "@", ".com"]),
     };
 
     if let Some(gap) = split_gap {
@@ -731,13 +777,13 @@ fn layout_bottom_row(
         });
         out.push(KeyGeometry {
             id: "bottom_comma".to_string(),
-            label: ",".to_string(),
+            label: left_punct_label.to_string(),
             secondary_label: None,
-            flick_up: Some("?".to_string()),
-            alternates: vec!["!".to_string(), "?".to_string(), ";".to_string(), ":".to_string()],
+            flick_up: left_punct_alts.first().map(|s| (*s).to_string()),
+            alternates: left_punct_alts.iter().map(|s| (*s).to_string()).collect(),
             rect: RectF { x: start_x + sym_w + gap_h, y, width: comma_w, height: h },
             role: KeyRole::Punctuation,
-            action: KeyAction::Text(",".to_string()),
+            action: KeyAction::Text(left_punct_label.to_string()),
             rotation_deg: 0.0,
             row: row_idx,
         });
@@ -773,13 +819,13 @@ fn layout_bottom_row(
         });
         out.push(KeyGeometry {
             id: "bottom_period".to_string(),
-            label: ".".to_string(),
+            label: right_punct_label.to_string(),
             secondary_label: None,
-            flick_up: Some("!".to_string()),
-            alternates: vec![",".to_string(), "?".to_string(), "!".to_string(), "…".to_string(), "@".to_string(), ".com".to_string()],
+            flick_up: right_punct_alts.first().map(|s| (*s).to_string()),
+            alternates: right_punct_alts.iter().map(|s| (*s).to_string()).collect(),
             rect: RectF { x: right_x + r_space_w + gap_h, y, width: dot_w, height: h },
             role: KeyRole::Punctuation,
-            action: KeyAction::Text(".".to_string()),
+            action: KeyAction::Text(right_punct_label.to_string()),
             rotation_deg: 0.0,
             row: row_idx,
         });
@@ -801,22 +847,24 @@ fn layout_bottom_row(
     // Standard contiguous bottom row (supports Left-Handed / Right-Handed ergonomic priority!)
     // Weights: [?123] [Globe/Emoji or ,] [Spacebar] [.] [Enter]
     let items: Vec<(&str, &str, f32, KeyRole, KeyAction, Vec<&str>)> = if show_dock {
-        // When iOS utility dock is below, keep bottom row ultra-clean with dedicated comma & period
+        let lp_w = if left_punct_label.len() > 1 { 1.15 } else { 0.95 };
+        let rp_w = if right_punct_label.len() > 1 { 1.25 } else { 0.95 };
+        let space_w = (6.60 - lp_w - rp_w).max(3.80);
+        // When iOS utility dock is below, keep bottom row ultra-clean with smart context punctuation
         if handedness == Handedness::LeftHanded {
-            // Left-handers get instant Enter/Return option awareness & comma/period ergonomically mirrored
             vec![
                 ("bottom_layer", layer_toggle_label, 1.45, KeyRole::LayerSwitch, KeyAction::SwitchLayer(layer_toggle_target), vec!["123"]),
-                ("bottom_period", ".", 0.95, KeyRole::Punctuation, KeyAction::Text(".".to_string()), vec![",", "?", "!", "…", ".com"]),
-                ("bottom_space", spacebar_label, 4.70, KeyRole::Space, KeyAction::Space, vec![]),
-                ("bottom_comma", ",", 0.95, KeyRole::Punctuation, KeyAction::Text(",".to_string()), vec!["?", "!", ";", ":"]),
+                ("bottom_period", right_punct_label, rp_w, KeyRole::Punctuation, KeyAction::Text(right_punct_label.to_string()), right_punct_alts),
+                ("bottom_space", spacebar_label, space_w, KeyRole::Space, KeyAction::Space, vec![]),
+                ("bottom_comma", left_punct_label, lp_w, KeyRole::Punctuation, KeyAction::Text(left_punct_label.to_string()), left_punct_alts),
                 ("bottom_enter", enter_label, 1.95, KeyRole::Enter, KeyAction::Enter, vec![]),
             ]
         } else {
             vec![
                 ("bottom_layer", layer_toggle_label, 1.45, KeyRole::LayerSwitch, KeyAction::SwitchLayer(layer_toggle_target), vec!["123"]),
-                ("bottom_comma", ",", 0.95, KeyRole::Punctuation, KeyAction::Text(",".to_string()), vec!["?", "!", ";", ":"]),
-                ("bottom_space", spacebar_label, 4.70, KeyRole::Space, KeyAction::Space, vec![]),
-                ("bottom_period", ".", 0.95, KeyRole::Punctuation, KeyAction::Text(".".to_string()), vec![",", "?", "!", "…", "@", ".com"]),
+                ("bottom_comma", left_punct_label, lp_w, KeyRole::Punctuation, KeyAction::Text(left_punct_label.to_string()), left_punct_alts),
+                ("bottom_space", spacebar_label, space_w, KeyRole::Space, KeyAction::Space, vec![]),
+                ("bottom_period", right_punct_label, rp_w, KeyRole::Punctuation, KeyAction::Text(right_punct_label.to_string()), right_punct_alts),
                 ("bottom_enter", enter_label, 1.95, KeyRole::Enter, KeyAction::Enter, vec![]),
             ]
         }
@@ -1007,7 +1055,9 @@ fn add_one_handed_controls(
     });
 }
 
-/// Anchors the iconic Lumia Windows 10 Mobile virtual TrackPoint nub between G, H, and B.
+/// Anchors the iconic Lumia Windows 10 Mobile virtual TrackPoint nub as a compact
+/// subtle translucent ring tucked neatly in the vertical gap between G/H and B/N —
+/// NEVER blocking letter glyphs while keeping effortless 360° cursor control!
 fn compute_trackpoint_anchor(keys: &[KeyGeometry], enabled: bool) -> TrackPointAnchor {
     let find_key = |ch: &str| {
         keys.iter().find(|k| {
@@ -1017,16 +1067,16 @@ fn compute_trackpoint_anchor(keys: &[KeyGeometry], enabled: bool) -> TrackPointA
 
     if let (Some(g), Some(h)) = (find_key("g"), find_key("h")) {
         let cx = (g.rect.x + g.rect.width + h.rect.x) * 0.5;
-        let cy = g.rect.y + g.rect.height + 2.0;
+        let cy = g.rect.y + g.rect.height + 3.2;
         TrackPointAnchor {
             center: Point2D { x: cx, y: cy },
-            radius_dp: 12.0,
+            radius_dp: 8.5,
             enabled,
         }
     } else {
         TrackPointAnchor {
             center: Point2D { x: 0.0, y: 0.0 },
-            radius_dp: 12.0,
+            radius_dp: 8.5,
             enabled: false,
         }
     }
