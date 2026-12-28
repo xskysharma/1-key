@@ -9,6 +9,9 @@ use once_cell::sync::Lazy;
 use onekey_core::{EngineConfig, FieldContext, KeyboardEngine, KeyboardPanel, SuggestionItem};
 use onekey_layout::DeviceMetrics;
 use onekey_swipe::SwipePoint;
+use onekey_translate::{
+    PiiRedactionMap, ProviderCredentials, TranslateProviderId, TranslateRequest,
+};
 
 static ENGINE: Lazy<Mutex<KeyboardEngine>> = Lazy::new(|| Mutex::new(KeyboardEngine::new(None)));
 
@@ -460,4 +463,98 @@ pub extern "system" fn Java_com_onewave_onekey_bridge_OneKeyNative_nativeWipePer
         let mut guard = ENGINE.lock().unwrap_or_else(|p| p.into_inner());
         guard.wipe_personal_data();
     }));
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_onewave_onekey_bridge_OneKeyNative_nativeTranslateOffline(
+    mut env: JNIEnv,
+    _class: JClass,
+    req_json: JString,
+) -> jstring {
+    let raw = read_jstring(&mut env, &req_json);
+    safe_json(&mut env, |eng| {
+        if let Ok(req) = serde_json::from_str::<TranslateRequest>(&raw) {
+            let res = eng.translate_offline(&req);
+            serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+        } else {
+            "{}".to_string()
+        }
+    })
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_onewave_onekey_bridge_OneKeyNative_nativeCompareTranslations(
+    mut env: JNIEnv,
+    _class: JClass,
+    req_json: JString,
+) -> jstring {
+    let raw = read_jstring(&mut env, &req_json);
+    safe_json(&mut env, |eng| {
+        if let Ok(req) = serde_json::from_str::<TranslateRequest>(&raw) {
+            let res = eng.compare_translations_offline(&req);
+            serde_json::to_string(&res).unwrap_or_else(|_| "[]".to_string())
+        } else {
+            "[]".to_string()
+        }
+    })
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_onewave_onekey_bridge_OneKeyNative_nativeBuildTranslateHttpRequest(
+    mut env: JNIEnv,
+    _class: JClass,
+    req_json: JString,
+    creds_json: JString,
+) -> jstring {
+    let req_raw = read_jstring(&mut env, &req_json);
+    let creds_raw = read_jstring(&mut env, &creds_json);
+    safe_json(&mut env, |eng| {
+        let Ok(req) = serde_json::from_str::<TranslateRequest>(&req_raw) else {
+            return "null".to_string();
+        };
+        let Ok(creds) = serde_json::from_str::<ProviderCredentials>(&creds_raw) else {
+            return "null".to_string();
+        };
+        let built = eng.build_translate_http_request(&req, &creds);
+        serde_json::to_string(&built).unwrap_or_else(|_| "null".to_string())
+    })
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_onewave_onekey_bridge_OneKeyNative_nativeParseTranslateHttpResponse(
+    mut env: JNIEnv,
+    _class: JClass,
+    provider_json: JString,
+    raw_response_json: JString,
+    req_json: JString,
+    redaction_json: JString,
+) -> jstring {
+    let p_raw = read_jstring(&mut env, &provider_json);
+    let resp_raw = read_jstring(&mut env, &raw_response_json);
+    let req_raw = read_jstring(&mut env, &req_json);
+    let red_raw = read_jstring(&mut env, &redaction_json);
+    safe_json(&mut env, |eng| {
+        let Ok(prov) = serde_json::from_str::<TranslateProviderId>(&p_raw) else {
+            return "null".to_string();
+        };
+        let Ok(req) = serde_json::from_str::<TranslateRequest>(&req_raw) else {
+            return "null".to_string();
+        };
+        let red = serde_json::from_str::<PiiRedactionMap>(&red_raw).unwrap_or_default();
+        let parsed = eng.parse_translate_http_response(prov, &resp_raw, &req, &red);
+        serde_json::to_string(&parsed).unwrap_or_else(|_| "null".to_string())
+    })
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_onewave_onekey_bridge_OneKeyNative_nativeDetectLanguage(
+    mut env: JNIEnv,
+    _class: JClass,
+    text: JString,
+) -> jstring {
+    let input = read_jstring(&mut env, &text);
+    safe_json(&mut env, |eng| {
+        let lang = eng.detect_text_language(&input);
+        serde_json::to_string(&lang).unwrap_or_else(|_| "\"English\"".to_string())
+    })
 }

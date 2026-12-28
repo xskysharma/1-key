@@ -40,7 +40,24 @@ impl AdaptiveHitboxSolver {
             .find(|k| k.rect.contains(touch.x, touch.y))
             .or_else(|| nearest_key(touch, keys));
 
-        // Non-letter controls (Shift, Backspace, Enter, Layer, Space, Spine, Rail) NEVER get hijacked by letters
+        // Non-letter controls (Shift, Backspace, Enter, Layer, Space, Spine, Rail) NEVER get hijacked by letters.
+        // Additionally, protect Spacebar top border (2.5dp cushion) so rapid thumbs tapping the top rim
+        // of the spacebar don't accidentally drop 'v'/'b'/'n' into the middle of sentences!
+        if let Some(space_key) = keys.iter().find(|k| {
+            k.role == KeyRole::Space
+                && touch.x >= k.rect.x
+                && touch.x <= k.rect.x + k.rect.width
+                && touch.y >= (k.rect.y - 2.5)
+                && touch.y <= k.rect.y + k.rect.height + 6.0
+        }) {
+            if visual_hit.map(|v| v.role != KeyRole::Letter || touch.y >= space_key.rect.y - 2.2).unwrap_or(true) {
+                return Some(HitResolution {
+                    key: space_key,
+                    rescued_near_miss: visual_hit.map(|v| v.id != space_key.id).unwrap_or(false),
+                });
+            }
+        }
+
         if let Some(vh) = visual_hit {
             if vh.role != KeyRole::Letter {
                 return Some(HitResolution {

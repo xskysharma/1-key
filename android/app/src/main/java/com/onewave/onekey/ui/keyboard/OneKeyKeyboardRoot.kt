@@ -77,6 +77,7 @@ fun OneKeyKeyboardRoot(
         // Dual-mode Suggestion Bar + Collapsible Gboard/Samsung Tool Ribbon + iOS `=A` trigger
         if (!config.focus_mode) {
             SuggestionToolbar(
+                toolbarHeightDp = layout.toolbar_height_dp.coerceIn(30f, 44f),
                 suggestions = suggestions,
                 activePanel = activePanel,
                 privacy = privacy,
@@ -89,7 +90,7 @@ fun OneKeyKeyboardRoot(
             )
         }
 
-        val panelHeightDp = layout.total_height_dp.coerceIn(220f, 380f).dp
+        val panelHeightDp = layout.total_height_dp.coerceIn(180f, 360f).dp
 
         AnimatedContent(
             targetState = activePanel,
@@ -99,6 +100,18 @@ fun OneKeyKeyboardRoot(
             when (panel) {
                 "WritingAssist" -> WritingAssistPanel(
                     height = panelHeightDp,
+                    initialText = getCurrentFieldText(),
+                    onInsert = { text ->
+                        onReplaceFieldText(text)
+                        onSelectPanel("Keys")
+                    },
+                    onCopy = onCopyText,
+                    onClose = { onSelectPanel("Keys") },
+                )
+
+                "Translate" -> TranslateStudioPanel(
+                    height = panelHeightDp,
+                    config = config,
                     initialText = getCurrentFieldText(),
                     onInsert = { text ->
                         onReplaceFieldText(text)

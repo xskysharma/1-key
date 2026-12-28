@@ -5,6 +5,7 @@ members = [
     "onekey-layout",
     "onekey-swipe",
     "onekey-grammar",
+    "onekey-translate",
     "onekey-vault",
     "onekey-jni",
 ]

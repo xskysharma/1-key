@@ -262,6 +262,7 @@ fun KeyboardCanvasView(
                 isPressed = isPressed,
                 isUpperLayer = layout.layer == "AlphaUpper" || layout.layer == "AlphaCapsLock",
                 showSpacebarSlider = layout.show_spacebar_slider,
+                calibratedFontSp = layout.key_font_sp,
             )
         }
 
@@ -402,6 +403,7 @@ private fun LiquidGlassKeyCap(
     isPressed: Boolean,
     isUpperLayer: Boolean,
     showSpacebarSlider: Boolean,
+    calibratedFontSp: Float,
 ) {
     val glass = LocalLiquidGlass.current
     val isDockIcon = key.id.startsWith("dock_")
@@ -506,12 +508,13 @@ private fun LiquidGlassKeyCap(
             }
 
             else -> {
+                val baseSp = calibratedFontSp.coerceIn(16f, 22.5f)
                 val fontSize = when {
-                    key.role == "Letter" -> if (isUpperLayer) 20.sp else 21.sp
-                    key.role == "Number" -> 16.sp
-                    key.role == "RailMacro" || key.role == "SpineTool" -> 12.sp
-                    key.label.length > 2 -> 13.sp
-                    else -> 18.sp
+                    key.role == "Letter" -> if (isUpperLayer) (baseSp - 0.6f).sp else baseSp.sp
+                    key.role == "Number" -> (baseSp * 0.80f).sp
+                    key.role == "RailMacro" || key.role == "SpineTool" -> 11.5.sp
+                    key.label.length > 2 -> 12.5.sp
+                    else -> (baseSp * 0.88f).sp
                 }
                 Text(
                     text = key.label,

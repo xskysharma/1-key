@@ -6,6 +6,10 @@ use onekey_layout::{
     LanguageId, LayoutLayer, LayoutMode, Point2D,
 };
 use onekey_swipe::{SwipeDecoder, SwipePoint};
+use onekey_translate::{
+    detect_language, ExternalHttpRequest, PiiRedactionMap, ProviderCredentials, TranslateLang,
+    TranslateProviderId, TranslateRequest, TranslateResult, TranslationHub,
+};
 use onekey_vault::{ClipItem, ClipboardVault, VaultCrypto};
 
 use crate::calculator::evaluate_inline;
@@ -440,6 +444,38 @@ impl KeyboardEngine {
         }
     }
 
+    // --- Deep Multi-Engine Translation Delegation (Offline, Proton, DeepL, Google, Microsoft Bing) ---
+
+    pub fn translate_offline(&self, req: &TranslateRequest) -> TranslateResult {
+        TranslationHub::translate_offline(req)
+    }
+
+    pub fn compare_translations_offline(&self, req: &TranslateRequest) -> Vec<TranslateResult> {
+        TranslationHub::compare_providers_offline(req)
+    }
+
+    pub fn build_translate_http_request(
+        &self,
+        req: &TranslateRequest,
+        creds: &ProviderCredentials,
+    ) -> Option<ExternalHttpRequest> {
+        TranslationHub::build_external_request(req, creds)
+    }
+
+    pub fn parse_translate_http_response(
+        &self,
+        provider: TranslateProviderId,
+        raw_json: &str,
+        req: &TranslateRequest,
+        redaction_map: &PiiRedactionMap,
+    ) -> Option<TranslateResult> {
+        TranslationHub::parse_external_response(provider, raw_json, req, redaction_map)
+    }
+
+    pub fn detect_text_language(&self, text: &str) -> TranslateLang {
+        detect_language(text)
+    }
+
     // --- Clipboard Vault Delegation ---
 
     pub fn vault_push(&mut self, text: &str, now_ms: u64, sensitive: bool) -> Option<ClipItem> {
@@ -616,14 +652,19 @@ impl KeyboardEngine {
                     let replacement = if let Some(snip) = self.snippets.lookup(&typed) {
                         Some(snip.expansion.clone())
                     } else if self.config.auto_correct {
-                        self.grammar.quick_fix_word(
-                            &typed,
-                            if self.last_committed_word.is_empty() {
-                                None
-                            } else {
-                                Some(self.last_committed_word.as_str())
-                            },
-                        )
+                        self.grammar
+                            .quick_fix_word(
+                                &typed,
+                                if self.last_committed_word.is_empty() {
+                                    None
+                                } else {
+                                    Some(self.last_committed_word.as_str())
+                                },
+                            )
+                            .or_else(|| {
+                                self.lexicon
+                                    .try_split_missed_space(&typed, &self.config.active_languages)
+                            })
                     } else {
                         None
                     };
@@ -939,8 +980,20 @@ impl KeyboardEngine {
             }
         }
 
-        // Priority 5: Prefix completions & multilingual autocorrect OR Bigram next-word
+        // Priority 5: Zero-mistake space-slip split + Prefix completions & multilingual autocorrect
         if !self.composing_word.is_empty() {
+            if let Some(split) = self
+                .lexicon
+                .try_split_missed_space(&self.composing_word, &self.config.active_languages)
+            {
+                out.push(SuggestionItem {
+                    label: split.clone(),
+                    insert_text: split,
+                    kind: SuggestionKind::AutoCorrect,
+                    badge: Some("split".to_string()),
+                    confidence: 9.6,
+                });
+            }
             let preds = self
                 .lexicon
                 .predict_completions(&self.composing_word, &self.config.active_languages, 4);

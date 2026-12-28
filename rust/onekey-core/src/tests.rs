@@ -188,4 +188,66 @@ mod unit_tests {
         assert_eq!(engine.privacy_status().bytes_transmitted, 0);
         assert!(engine.vault_push("SuperSecretPass123!", 2_000, false).is_none());
     }
+
+    #[test]
+    fn oem_dpi_calibration_keeps_oppo_363_vivo_380_pixel_412_consistent() {
+        let cfg = LayoutConfig::default();
+
+        // 6.8" Oppo / Realme / OnePlus (1080x2412, ~394 ppi, OEM smallestWidth = 363dp, density = 2.975)
+        let oppo_363 = DeviceMetrics {
+            screen_width_dp: 363.0,
+            screen_height_dp: 811.0,
+            density: 2.975,
+            xdpi: 394.0,
+            ydpi: 394.0,
+            ..Default::default()
+        };
+        // 6.8" Vivo / iQOO (1080x2412, ~394 ppi, OEM smallestWidth = 380dp, density = 2.842)
+        let vivo_380 = DeviceMetrics {
+            screen_width_dp: 380.0,
+            screen_height_dp: 849.0,
+            density: 2.842,
+            xdpi: 394.0,
+            ydpi: 394.0,
+            ..Default::default()
+        };
+        // 6.8" Pixel / Samsung (1080x2412, ~394 ppi, smallestWidth = 412dp, density = 2.621)
+        let pixel_412 = DeviceMetrics {
+            screen_width_dp: 412.0,
+            screen_height_dp: 920.0,
+            density: 2.621,
+            xdpi: 394.0,
+            ydpi: 394.0,
+            ..Default::default()
+        };
+
+        let kb_oppo = compute_keyboard_layout(&oppo_363, &cfg, LanguageId::English, &[LanguageId::English], LayoutVariant::Qwerty, LayoutLayer::AlphaLower, "↵");
+        let kb_vivo = compute_keyboard_layout(&vivo_380, &cfg, LanguageId::English, &[LanguageId::English], LayoutVariant::Qwerty, LayoutLayer::AlphaLower, "↵");
+        let kb_pixel = compute_keyboard_layout(&pixel_412, &cfg, LanguageId::English, &[LanguageId::English], LayoutVariant::Qwerty, LayoutLayer::AlphaLower, "↵");
+
+        // All 3 OEMs stay inside the golden 31%-38% vertical screen budget (never bloated, never tiny!)
+        for kb in [&kb_oppo, &kb_vivo, &kb_pixel] {
+            assert!(kb.screen_height_fraction >= 0.31 && kb.screen_height_fraction <= 0.385,
+                "Expected golden fraction, got {}", kb.screen_height_fraction);
+            assert!(kb.physical_total_height_mm >= 50.0 && kb.physical_total_height_mm <= 60.0,
+                "Expected golden mm height, got {}", kb.physical_total_height_mm);
+        }
+
+        // Physical height across 363dp Oppo, 380dp Vivo, and 412dp Pixel matches within 2.5mm!
+        assert!((kb_oppo.physical_total_height_mm - kb_vivo.physical_total_height_mm).abs() <= 2.5);
+        assert!((kb_oppo.physical_total_height_mm - kb_pixel.physical_total_height_mm).abs() <= 2.5);
+    }
+
+    #[test]
+    fn zero_mistake_space_slip_splitter_recovers_missed_spaces() {
+        let lex = crate::lexicon::MultiLangLexicon::default();
+        assert_eq!(
+            lex.try_split_missed_space("goodmorning", &[LanguageId::English]),
+            Some("good morning".to_string())
+        );
+        assert_eq!(
+            lex.try_split_missed_space("thankbyou", &[LanguageId::English]),
+            Some("thank you".to_string())
+        );
+    }
 }

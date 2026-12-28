@@ -130,6 +130,75 @@ impl MultiLangLexicon {
         list.into_iter().map(|(w, _)| w.clone()).collect()
     }
 
+    /// Checks whether a word exists in any active language or personal vocabulary.
+    pub fn contains_word(&self, word: &str, active_langs: &[LanguageId]) -> bool {
+        let lower = word.to_lowercase();
+        if self.personal.contains_key(&lower) {
+            return true;
+        }
+        active_langs
+            .iter()
+            .any(|lang| self.dicts.get(lang).map(|m| m.contains_key(&lower)).unwrap_or(false))
+    }
+
+    /// Zero-Mistake Space-Slip Auto-Splitter!
+    /// Catches both missed spaces (`goodmorning` -> `good morning`) AND accidental `b`/`n`/`v` taps
+    /// right above the spacebar (`thankbyou` -> `thank you`, `thevquick` -> `the quick`)!
+    pub fn try_split_missed_space(
+        &self,
+        raw: &str,
+        active_langs: &[LanguageId],
+    ) -> Option<String> {
+        let w = raw.to_lowercase();
+        if w.len() < 4 || self.contains_word(&w, active_langs) {
+            return None;
+        }
+
+        let score_word = |part: &str| -> Option<f32> {
+            if let Some(&s) = self.personal.get(part) {
+                return Some(s + 0.5);
+            }
+            active_langs
+                .iter()
+                .filter_map(|l| self.dicts.get(l).and_then(|m| m.get(part).copied()))
+                .max_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal))
+        };
+
+        let mut best: Option<(String, f32)> = None;
+        let bytes = w.as_bytes();
+        if !w.is_ascii() {
+            return None;
+        }
+
+        // Case 1: Direct missed space ("helloworld" -> "hello world")
+        for i in 2..(bytes.len() - 1) {
+            let left = &w[..i];
+            let right = &w[i..];
+            if let (Some(sl), Some(sr)) = (score_word(left), score_word(right)) {
+                let total = sl + sr + 1.0;
+                if best.as_ref().map(|b| total > b.1).unwrap_or(true) {
+                    best = Some((format!("{} {}", left, right), total));
+                }
+            }
+        }
+
+        // Case 2: Accidental v/b/n hit instead of spacebar ("thankbyou" -> "thank you")
+        for i in 2..(bytes.len() - 2) {
+            if matches!(bytes[i], b'v' | b'b' | b'n') {
+                let left = &w[..i];
+                let right = &w[(i + 1)..];
+                if let (Some(sl), Some(sr)) = (score_word(left), score_word(right)) {
+                    let total = sl + sr + 0.4;
+                    if best.as_ref().map(|b| total > b.1).unwrap_or(true) {
+                        best = Some((format!("{} {}", left, right), total));
+                    }
+                }
+            }
+        }
+
+        best.map(|(s, _)| s)
+    }
+
     /// Yields `(word, freq_prior)` across all simultaneously active languages + personal vocab (for SwipeDecoder).
     pub fn active_words<'a>(&'a self, active_langs: &[LanguageId]) -> Vec<(&'a str, f32)> {
         let mut out = Vec::with_capacity(600);

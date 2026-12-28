@@ -45,6 +45,7 @@ import com.onewave.onekey.ui.theme.LocalLiquidGlass
  */
 @Composable
 fun SuggestionToolbar(
+    toolbarHeightDp: Float = 38f,
     suggestions: List<SuggestionItemDto>,
     activePanel: String,
     privacy: PrivacyStatusDto,
@@ -61,7 +62,7 @@ fun SuggestionToolbar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(toolbarHeightDp.dp)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -94,6 +95,9 @@ fun SuggestionToolbar(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                ToolButton(Icons1Key.Globe, "Translate", activePanel == "Translate") {
+                    onSelectPanel(if (activePanel == "Translate") "Keys" else "Translate")
+                }
                 ToolButton(Icons1Key.Clipboard, "Vault", activePanel == "Clipboard") {
                     onSelectPanel(if (activePanel == "Clipboard") "Keys" else "Clipboard")
                 }

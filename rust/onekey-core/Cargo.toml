@@ -12,4 +12,5 @@ once_cell.workspace = true
 onekey-layout = { path = "../onekey-layout" }
 onekey-swipe = { path = "../onekey-swipe" }
 onekey-grammar = { path = "../onekey-grammar" }
+onekey-translate = { path = "../onekey-translate" }
 onekey-vault = { path = "../onekey-vault" }

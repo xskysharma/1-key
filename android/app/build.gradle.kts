@@ -21,6 +21,20 @@ android {
         }
     }
 
+    flavorDimensions += "privacy"
+    productFlavors {
+        create("offline") {
+            dimension = "privacy"
+            // Default flagship flavor: 0 network permissions, kernel-enforced offline!
+        }
+        create("byokCloud") {
+            dimension = "privacy"
+            applicationIdSuffix = ".byok"
+            versionNameSuffix = "-byok"
+            // Optional opt-in flavor for users bringing their own DeepL / Proton / Google / Bing API keys
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true

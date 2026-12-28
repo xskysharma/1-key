@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::form_factor::{
-    detect_posture, resolve_layout_mode, DeviceMetrics, DevicePosture, Handedness, LayoutConfig,
-    LayoutMode,
+    compute_ergonomic_vertical_budget, detect_posture, resolve_layout_mode, DeviceMetrics,
+    DevicePosture, Handedness, LayoutConfig, LayoutMode,
 };
 use crate::languages::{rows_for, LanguageId, LayoutLayer, LayoutVariant, PhysicalKeySpec};
 
@@ -116,6 +116,10 @@ pub struct ComputedKeyboard {
     pub is_rtl: bool,
     pub total_width_dp: f32,
     pub total_height_dp: f32,
+    pub toolbar_height_dp: f32,
+    pub key_font_sp: f32,
+    pub physical_total_height_mm: f32,
+    pub screen_height_fraction: f32,
     pub content_rect: RectF,
     pub split_gap_rect: Option<RectF>,
     pub keys: Vec<KeyGeometry>,
@@ -139,17 +143,6 @@ pub fn compute_keyboard_layout(
 
     let total_width = metrics.screen_width_dp.max(240.0);
 
-    // Form-factor-aware row height calculation
-    let base_row_h = match posture {
-        DevicePosture::FlipCoverMicro => 38.0,
-        DevicePosture::FoldableCoverCompact => 46.0,
-        DevicePosture::PhoneLandscape => 39.0,
-        DevicePosture::FoldableUnfoldedSplit => 52.0,
-        DevicePosture::PassportWide => 50.0,
-        DevicePosture::FoldableTabletopFlex => 45.0,
-        DevicePosture::FlipUnfoldedTall | DevicePosture::PhonePortrait => 50.0,
-    } * cfg.height_scale.clamp(0.75, 1.35);
-
     let show_num_row = cfg.show_number_row
         && matches!(
             layer,
@@ -161,27 +154,25 @@ pub fn compute_keyboard_layout(
         && posture != DevicePosture::FlipCoverMicro
         && posture != DevicePosture::PhoneLandscape;
 
-    let gap_h = match posture {
-        DevicePosture::FlipCoverMicro => (cfg.key_gap_h_dp * 0.65).max(2.0),
-        DevicePosture::FoldableCoverCompact => (cfg.key_gap_h_dp * 0.78).max(2.5),
-        _ => cfg.key_gap_h_dp.clamp(2.0, 9.0),
-    };
-    let gap_v = match posture {
-        DevicePosture::FlipCoverMicro => (cfg.key_gap_v_dp * 0.65).max(3.5),
-        DevicePosture::PhoneLandscape => (cfg.key_gap_v_dp * 0.7).max(4.0),
-        _ => cfg.key_gap_v_dp.clamp(3.5, 12.0),
-    };
+    // OEM DPI-Independent Physical-MM & Golden Screen-Fraction Ergonomic Budget!
+    // Keeps keyboard physically identical across Oppo/Realme/OnePlus (363dp), Vivo (380dp), and Pixel/Samsung (412dp).
+    let budget = compute_ergonomic_vertical_budget(metrics, posture, cfg, show_num_row, show_dock);
+    let base_row_h = budget.alpha_row_h_dp;
+    let gap_h = budget.gap_h_dp;
+    let gap_v = budget.gap_v_dp;
+    let pad = budget.side_pad_dp;
+    let top_pad = budget.top_pad_dp;
+    let dock_h = budget.dock_h_dp;
+    let bottom_pad = budget.bottom_pad_dp;
 
-    let pad = cfg.side_padding_dp.clamp(2.0, 16.0);
-    let top_pad = 6.0;
-    let dock_h = if show_dock { 40.0 } else { 0.0 };
-    let bottom_pad = cfg.bottom_lift_dp.max(4.0) + (metrics.bottom_inset_dp * 0.35).min(14.0);
-
-    let num_row_h = if show_num_row { base_row_h * 0.76 } else { 0.0 };
-    let num_row_gap = if show_num_row { gap_v * 0.85 } else { 0.0 };
+    let num_row_h = budget.num_row_h_dp;
+    let num_row_gap = if show_num_row { gap_v * 0.80 } else { 0.0 };
     let core_rows_count = 4.0; // 3 char rows + 1 bottom spacebar row
     let core_h = core_rows_count * base_row_h + 3.0 * gap_v;
     let total_height = top_pad + num_row_h + num_row_gap + core_h + dock_h + bottom_pad;
+    let total_with_toolbar = total_height + budget.toolbar_h_dp;
+    let physical_total_height_mm = total_with_toolbar / budget.dp_per_mm;
+    let screen_height_fraction = (total_with_toolbar / metrics.screen_height_dp.max(1.0)).clamp(0.15, 0.75);
 
     // Resolve horizontal content area based on One-Handed / Floating / Passport Rails
     let (content_x, content_w) = match mode {
@@ -368,11 +359,11 @@ pub fn compute_keyboard_layout(
     );
     cursor_y += base_row_h;
 
-    // Optional iOS 26 Bottom Utility Dock (Emoji/Globe left, Mic right — mirrored if LeftHanded!)
+    // Optional iOS 26 Bottom Utility Dock (compact zero-double-chin height)
     if show_dock {
-        let dock_y = cursor_y + 4.0;
-        let btn_w = 48.0;
-        let btn_h = 34.0;
+        let dock_y = cursor_y + 2.0;
+        let btn_w = 44.0;
+        let btn_h = (dock_h - 4.0).clamp(24.0, 32.0);
         let left_x = content_x + 8.0;
         let right_x = content_x + content_w - btn_w - 8.0;
 
@@ -455,6 +446,10 @@ pub fn compute_keyboard_layout(
         is_rtl: language.is_rtl(),
         total_width_dp: total_width,
         total_height_dp: total_height,
+        toolbar_height_dp: budget.toolbar_h_dp,
+        key_font_sp: budget.key_font_sp,
+        physical_total_height_mm,
+        screen_height_fraction,
         content_rect,
         split_gap_rect,
         keys,

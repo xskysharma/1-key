@@ -25,8 +25,9 @@ Built clean-room in **100% pure Rust** (`onekey-core`, `onekey-layout`, `onekey-
 
 ## Ergonomic & Intelligence Highlights
 
-- **Every Android Form Factor**: Auto-detects Standard Phones, Book-style Foldables (hinge-safe Split + Center Utility Spine), Clamshell Flips (Cover Micro + Tabletop Flex), and **Wide Passport-sized phones** (centered QWERTY + mirrored productivity rails), plus Left/Right Handedness, One-Handed modes, and **Lumia Word Flow Radial Arc**.
-- **Human-Perfect Touch & Gestures**: Microsoft Lumia-style **Bayesian dynamic invisible hitboxes** + per-user thumb drift calibration, Virtual **TrackPoint 360° cursor nub**, iOS/Yandex **spacebar 2D trackpad**, SwiftKey **backspace swipe-delete + 1-tap undo**, Yandex **flick-up instant symbols**, and **DTW + Shape + Lexicon Glide Swipe**.
+- **Every Android Form Factor + OEM DPI Millimeter Calibration**: Auto-detects Standard Phones, Book-style Foldables (hinge-safe Split + Center Utility Spine), Clamshell Flips (Cover Micro + Tabletop Flex), and **Wide Passport-sized phones** (centered QWERTY + mirrored productivity rails), plus Left/Right Handedness, One-Handed modes, and **Lumia Word Flow Radial Arc**. Hardware PPI (`xdpi`/`ydpi`) physical-mm calibration guarantees identical ergonomic key size (~51–56mm, 32–37% screen height) across **Oppo/Realme/OnePlus (363dp)**, **Vivo/iQOO (380dp)**, and **Pixel/Samsung (412dp)**!
+- **Human-Perfect Zero-Mistake Touch & Gestures**: Microsoft Lumia-style **Bayesian dynamic invisible hitboxes** + per-user thumb drift calibration + **Spacebar top-edge cushion & Space-Slip Auto-Splitter** (`goodmorning` → `good morning`, `thankbyou` → `thank you`), Virtual **TrackPoint 360° cursor nub**, iOS/Yandex **spacebar 2D trackpad**, SwiftKey **backspace swipe-delete + 1-tap undo**, Yandex **flick-up instant symbols**, and **DTW + Shape + Lexicon Glide Swipe**.
+- **Inbuilt Multi-Engine Translation Studio (`onekey-translate`)**: Built-in 100% offline Rust translator by default (0 bytes network!) + deep architectural integration of **Proton Zero-Knowledge PII Scrubber** (masks emails/OTPs/URLs/phones locally in Rust before translation and restores them locally!), **DeepL** (Formality Default/Formal/Informal + Context window), **Google Translate**, **Microsoft Bing v3.0** (Latin script transliteration for Hindi/Arabic/Russian/Japanese), and **Compare All 5** side-by-side view!
 - **Inbuilt Offline Grammar & Writing Studio (`=A`)**: Real-time Rust grammar analyzer (contractions, phonetic `a`/`an`, homophones, subject-verb agreement, clarity, punctuation) + 7 offline rewrite tones (*Proofread, Professional, Casual, Concise, Polite, Email Polish, Summarize*).
 - **Never Miss a Feature**: 220 WPM **On-Device Offline Voice Mode**, simultaneous multilingual typing (up to 4 languages at once), QWERTY/AZERTY/QWERTZ/Dvorak/Colemak/Workman/Programmer/RTL Arabic/Cyrillic/Hindi layouts, inline **Calculator & Unit Converter** (`24*7=`, `100km to mi=`), Text Expanders (`;shrug`, `;omw`), Emoji/Kaomoji fuzzy search, and Precision Text Edit Deck.
 
@@ -40,10 +41,11 @@ rust/
 │                    #   Flip Cover Micro, Wide Passport Side Rails, Lumia Radial Arc L/R, Floating)
 ├── onekey-swipe/    # Arc-length resampler, inflection detector, DTW + shape + prior glide decoder
 ├── onekey-grammar/  # Multi-pass offline grammar checker + Writing Assist tone rewriter (7 tones)
+├── onekey-translate/# Built-in offline translator + Proton PII scrubber + DeepL/Google/Bing adapters
 ├── onekey-vault/    # ChaCha20-Poly1305 AEAD encrypted clipboard vault + OTP auto-shredder
-├── onekey-core/     # Unified KeyboardEngine, Lumia Bayesian adaptive hitboxes, simultaneous
+├── onekey-core/     # Unified KeyboardEngine, Lumia Bayesian adaptive hitboxes, space-slip splitter,
 │                    #   multilingual lexicon, inline calculator/unit converter, emoji search, snippets
-└── onekey-jni/      # Panic-safe JNI bridge compiling to libonekey_jni.so (arm64-v8a/armeabi-v7a/x86_64)
+└── onekey-jni/      # Panic-safe JNI bridge (36 exports) compiling to libonekey_jni.so
 
 android/
 └── app/src/main/java/com/onewave/onekey/

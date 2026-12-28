@@ -70,15 +70,16 @@ jobs:
           fi
           echo "PASS: INTERNET permission is strictly stripped."
 
-      - name: Build Debug & Release Unsigned APKs
+      - name: Build Offline Flagship & BYOK APKs
         working-directory: android
         run: |
-          gradle assembleDebug assembleRelease
+          gradle assembleOfflineDebug assembleOfflineRelease assembleByokCloudDebug
 
       - name: Upload 1-Key APK artifacts
         uses: actions/upload-artifact@v4
         with:
           name: 1-Key-Android-APKs
           path: |
-            android/app/build/outputs/apk/debug/*.apk
-            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/apk/offline/debug/*.apk
+            android/app/build/outputs/apk/offline/release/*.apk
+            android/app/build/outputs/apk/byokCloud/debug/*.apk

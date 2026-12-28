@@ -21,10 +21,10 @@ Pop-Location
 Write-Host "[4/4] Building Android APK..." -ForegroundColor Cyan
 Push-Location $AndroidDir
 if (Test-Path ".\gradlew.bat") {
-    .\gradlew.bat assembleDebug
+    .\gradlew.bat assembleOfflineDebug
 } else {
-    gradle assembleDebug
+    gradle assembleOfflineDebug
 }
 Pop-Location
 
-Write-Host "Done! APK ready under android\app\build\outputs\apk\debug\" -ForegroundColor Green
+Write-Host "Done! Offline zero-tracking APK ready under android\app\build\outputs\apk\offline\debug\" -ForegroundColor Green

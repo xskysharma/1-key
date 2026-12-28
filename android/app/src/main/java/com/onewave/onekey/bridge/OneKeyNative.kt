@@ -55,6 +55,16 @@ object OneKeyNative {
     external fun nativeSetManualIncognito(enabled: Boolean): String
     external fun nativeListPersonalWords(): String
     external fun nativeWipePersonalData()
+    external fun nativeTranslateOffline(reqJson: String): String
+    external fun nativeCompareTranslations(reqJson: String): String
+    external fun nativeBuildTranslateHttpRequest(reqJson: String, credsJson: String): String
+    external fun nativeParseTranslateHttpResponse(
+        providerJson: String,
+        rawResponseJson: String,
+        reqJson: String,
+        redactionJson: String,
+    ): String
+    external fun nativeDetectLanguage(text: String): String
 }
 
 /**
@@ -324,6 +334,61 @@ object OneKeyRepository {
             OneKeyNative.nativeWipePersonalData()
             refreshStatsAndPrivacy()
         }
+    }
+
+    fun translateOffline(req: TranslateRequestDto): TranslateResultDto {
+        if (!OneKeyNative.isLoaded) return TranslateResultDto(original_text = req.text, translated_text = req.text)
+        return runCatching {
+            json.decodeFromString<TranslateResultDto>(
+                OneKeyNative.nativeTranslateOffline(json.encodeToString(req))
+            )
+        }.getOrElse { TranslateResultDto(original_text = req.text, translated_text = req.text) }
+    }
+
+    fun compareTranslationsOffline(req: TranslateRequestDto): List<TranslateResultDto> {
+        if (!OneKeyNative.isLoaded) return emptyList()
+        return runCatching {
+            json.decodeFromString<List<TranslateResultDto>>(
+                OneKeyNative.nativeCompareTranslations(json.encodeToString(req))
+            )
+        }.getOrElse { emptyList() }
+    }
+
+    fun buildTranslateHttpRequest(
+        req: TranslateRequestDto,
+        creds: ProviderCredentialsDto,
+    ): ExternalHttpRequestDto? {
+        if (!OneKeyNative.isLoaded) return null
+        val raw = OneKeyNative.nativeBuildTranslateHttpRequest(
+            json.encodeToString(req),
+            json.encodeToString(creds),
+        )
+        if (raw == "null" || raw.isBlank()) return null
+        return runCatching { json.decodeFromString<ExternalHttpRequestDto>(raw) }.getOrNull()
+    }
+
+    fun parseTranslateHttpResponse(
+        provider: String,
+        rawResponseJson: String,
+        req: TranslateRequestDto,
+        redactionMap: PiiRedactionMapDto,
+    ): TranslateResultDto? {
+        if (!OneKeyNative.isLoaded) return null
+        val raw = OneKeyNative.nativeParseTranslateHttpResponse(
+            "\"$provider\"",
+            rawResponseJson,
+            json.encodeToString(req),
+            json.encodeToString(redactionMap),
+        )
+        if (raw == "null" || raw.isBlank()) return null
+        return runCatching { json.decodeFromString<TranslateResultDto>(raw) }.getOrNull()
+    }
+
+    fun detectLanguage(text: String): String {
+        if (!OneKeyNative.isLoaded) return "English"
+        return runCatching {
+            json.decodeFromString<String>(OneKeyNative.nativeDetectLanguage(text))
+        }.getOrElse { "English" }
     }
 
     fun refreshStatsAndPrivacy() {

@@ -271,6 +271,8 @@ class OneKeyImeService : InputMethodService(), LifecycleOwner, SavedStateRegistr
                 screen_width_dp = widthDp,
                 screen_height_dp = heightDp,
                 density = density,
+                xdpi = dm.xdpi,
+                ydpi = dm.ydpi,
                 is_landscape = isLandscape,
                 has_vertical_hinge = hasVerticalHinge,
                 has_horizontal_hinge = hasHorizontalHinge,

@@ -3,6 +3,7 @@ package com.onewave.onekey.ui.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Slider
@@ -34,6 +36,7 @@ import com.onewave.onekey.bridge.EngineConfigDto
 import com.onewave.onekey.bridge.LocalStatsDto
 import com.onewave.onekey.bridge.OneKeyRepository
 import com.onewave.onekey.ui.components.LiquidGlassCard
+import com.onewave.onekey.ui.components.LiquidGlassChip
 import com.onewave.onekey.ui.components.LiquidGlassSettingRow
 import com.onewave.onekey.ui.theme.LocalLiquidGlass
 import kotlin.math.roundToInt
@@ -151,6 +154,70 @@ fun IntelligenceScreen(
                     subtitle = "Surfaces matching emoji while typing keywords like 'fire' or 'thanks'",
                     checked = config.emoji_predictions,
                     onCheckedChange = { onUpdateConfig(config.copy(emoji_predictions = it)) },
+                )
+            }
+        }
+
+        // Multi-Engine Translation (1-Key Offline, Proton Shield, DeepL, Google, Microsoft Bing)
+        item {
+            LiquidGlassCard {
+                Text(
+                    text = "MULTI-ENGINE TRANSLATION STUDIO",
+                    color = glass.textSecondary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.1.sp,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Built-in offline Rust engine by default; deeply integrates Proton PII Shield, DeepL Formality, Google Translate, and Microsoft Bing Transliteration.",
+                    color = glass.textSecondary,
+                    fontSize = 12.5.sp,
+                )
+                Spacer(Modifier.height(10.dp))
+                val providers = listOf(
+                    "OneKeyOffline" to "1-Key Offline",
+                    "ProtonPrivate" to "Proton Shield",
+                    "DeepL" to "DeepL",
+                    "GoogleTranslate" to "Google",
+                    "MicrosoftBing" to "Bing v3",
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    providers.forEach { (id, label) ->
+                        LiquidGlassChip(
+                            label = label,
+                            selected = config.translate_provider == id,
+                            onClick = { onUpdateConfig(config.copy(translate_provider = id)) },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Default", "Formal", "Informal").forEach { f ->
+                        LiquidGlassChip(
+                            label = "Tone: $f",
+                            selected = config.translate_formality == f,
+                            onClick = { onUpdateConfig(config.copy(translate_formality = f)) },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                LiquidGlassSettingRow(
+                    title = "Proton Zero-Knowledge PII Scrubber",
+                    subtitle = "Masks emails, OTPs, phones & URLs in Rust before translation and restores locally",
+                    checked = config.translate_scrub_pii,
+                    onCheckedChange = { onUpdateConfig(config.copy(translate_scrub_pii = it)) },
+                )
+                LiquidGlassSettingRow(
+                    title = "Microsoft Bing Script Transliteration",
+                    subtitle = "Displays readable phonetic Latin romanization for Hindi, Arabic, Russian & Japanese",
+                    checked = config.translate_include_transliteration,
+                    onCheckedChange = { onUpdateConfig(config.copy(translate_include_transliteration = it)) },
                 )
             }
         }

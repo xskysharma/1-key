@@ -278,11 +278,17 @@ fun LayoutsScreen(
         item {
             LiquidGlassCard {
                 Text(
-                    text = "DIMENSION PRECISION",
+                    text = "DIMENSION PRECISION (PHYSICAL MM AUTO-CALIBRATED)",
                     color = glass.textSecondary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 1.1.sp,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Normalized via hardware PPI (xdpi/ydpi) so 6.8\" Oppo/Realme/OnePlus (363dp), Vivo (380dp), and Pixel/Samsung (412dp) stay in the exact 51–56mm (32–37% screen) sweet spot.",
+                    color = glass.textSecondary,
+                    fontSize = 12.sp,
                 )
                 Spacer(Modifier.height(10.dp))
 

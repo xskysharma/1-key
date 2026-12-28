@@ -1,5 +1,6 @@
 use onekey_grammar::{GrammarReport, RewriteResult};
 use onekey_layout::{DeviceMetrics, Handedness, LanguageId, LayoutConfig, LayoutLayer, LayoutVariant};
+use onekey_translate::{TranslateFormality, TranslateLang, TranslateProviderId};
 use serde::{Deserialize, Serialize};
 
 /// Visual Liquid Glass theme presets (matching Apple iOS 26, Clear Glass, Focus Mode, Lumia Midnight).
@@ -39,7 +40,25 @@ pub struct EngineConfig {
     pub long_press_delay_ms: u32,
     pub learn_personal_words: bool,
     pub otp_auto_shred_sec: u64,
+    #[serde(default)]
+    pub translate_provider: TranslateProviderId,
+    #[serde(default = "default_translate_target")]
+    pub translate_target_lang: TranslateLang,
+    #[serde(default)]
+    pub translate_formality: TranslateFormality,
+    #[serde(default = "default_true")]
+    pub translate_scrub_pii: bool,
+    #[serde(default = "default_true")]
+    pub translate_include_transliteration: bool,
     pub private_app_packages: Vec<String>,
+}
+
+fn default_translate_target() -> TranslateLang {
+    TranslateLang::Spanish
+}
+
+fn default_true() -> bool {
+    true
 }
 
 impl Default for EngineConfig {
@@ -67,6 +86,11 @@ impl Default for EngineConfig {
             long_press_delay_ms: 260,
             learn_personal_words: true,
             otp_auto_shred_sec: 60,
+            translate_provider: TranslateProviderId::OneKeyOffline,
+            translate_target_lang: TranslateLang::Spanish,
+            translate_formality: TranslateFormality::Default,
+            translate_scrub_pii: true,
+            translate_include_transliteration: true,
             private_app_packages: vec![
                 "org.torproject.torbrowser".to_string(),
                 "com.duckduckgo.mobile.android".to_string(),
@@ -138,6 +162,7 @@ pub enum KeyboardPanel {
     Emoji,
     Clipboard,
     WritingAssist,
+    Translate,
     Voice,
     TextEdit,
 }

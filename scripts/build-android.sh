@@ -17,9 +17,9 @@ echo "[3/4] Building libonekey_jni.so for arm64-v8a, armeabi-v7a, x86_64..."
 
 echo "[4/4] Assembling Android Debug APK..."
 if [ -x "$ANDROID_DIR/gradlew" ]; then
-  (cd "$ANDROID_DIR" && ./gradlew assembleDebug)
+  (cd "$ANDROID_DIR" && ./gradlew assembleOfflineDebug)
 else
-  (cd "$ANDROID_DIR" && gradle assembleDebug)
+  (cd "$ANDROID_DIR" && gradle assembleOfflineDebug)
 fi
 
-echo "Done! APK located in android/app/build/outputs/apk/debug/"
+echo "Done! Offline APK located in android/app/build/outputs/apk/offline/debug/"

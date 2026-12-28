@@ -27,7 +27,9 @@ data class RectFDto(
 data class DeviceMetricsDto(
     val screen_width_dp: Float = 412f,
     val screen_height_dp: Float = 915f,
-    val density: Float = 3f,
+    val density: Float = 2.625f,
+    val xdpi: Float = 440f,
+    val ydpi: Float = 440f,
     val is_landscape: Boolean = false,
     val has_vertical_hinge: Boolean = false,
     val has_horizontal_hinge: Boolean = false,
@@ -80,6 +82,11 @@ data class EngineConfigDto(
     val long_press_delay_ms: Int = 260,
     val learn_personal_words: Boolean = true,
     val otp_auto_shred_sec: Long = 60L,
+    val translate_provider: String = "OneKeyOffline",
+    val translate_target_lang: String = "Spanish",
+    val translate_formality: String = "Default",
+    val translate_scrub_pii: Boolean = true,
+    val translate_include_transliteration: Boolean = true,
     val private_app_packages: List<String> = listOf(
         "org.torproject.torbrowser",
         "com.duckduckgo.mobile.android",
@@ -125,7 +132,11 @@ data class ComputedKeyboardDto(
     val variant: String = "Qwerty",
     val is_rtl: Boolean = false,
     val total_width_dp: Float = 412f,
-    val total_height_dp: Float = 290f,
+    val total_height_dp: Float = 270f,
+    val toolbar_height_dp: Float = 38f,
+    val key_font_sp: Float = 19.5f,
+    val physical_total_height_mm: Float = 54.5f,
+    val screen_height_fraction: Float = 0.35f,
     val content_rect: RectFDto = RectFDto(),
     val split_gap_rect: RectFDto? = null,
     val keys: List<KeyGeometryDto> = emptyList(),
@@ -261,4 +272,65 @@ data class LocalStatsDto(
     val swipes_decoded: Long = 0L,
     val personal_vocab_size: Int = 0,
     val calibrated_keys_count: Int = 0,
+)
+
+@Serializable
+data class RedactedTokenDto(
+    val placeholder: String = "",
+    val original: String = "",
+    val kind: String = "",
+)
+
+@Serializable
+data class PiiRedactionMapDto(
+    val scrubbed_text: String = "",
+    val tokens: List<RedactedTokenDto> = emptyList(),
+)
+
+@Serializable
+data class ProviderCredentialsDto(
+    val deepl_api_key: String = "",
+    val deepl_use_pro_endpoint: Boolean = false,
+    val google_api_key: String = "",
+    val bing_subscription_key: String = "",
+    val bing_region: String = "global",
+    val proton_relay_endpoint: String = "",
+    val proton_session_token: String = "",
+)
+
+@Serializable
+data class TranslateRequestDto(
+    val text: String = "",
+    val source_lang: String = "Auto",
+    val target_lang: String = "Spanish",
+    val provider: String = "OneKeyOffline",
+    val formality: String = "Default",
+    val context_hint: String? = null,
+    val scrub_pii: Boolean = true,
+    val include_transliteration: Boolean = true,
+)
+
+@Serializable
+data class TranslateResultDto(
+    val provider: String = "OneKeyOffline",
+    val provider_label: String = "1-Key Offline",
+    val detected_source: String = "English",
+    val target_lang: String = "Spanish",
+    val original_text: String = "",
+    val translated_text: String = "",
+    val transliteration: String? = null,
+    val pii_items_shielded: Int = 0,
+    val is_offline_result: Boolean = true,
+    val confidence: Float = 1.0f,
+    val engine_note: String = "",
+)
+
+@Serializable
+data class ExternalHttpRequestDto(
+    val provider: String = "",
+    val method: String = "POST",
+    val url: String = "",
+    val headers: List<List<String>> = emptyList(),
+    val body_json: String = "",
+    val redaction_map: PiiRedactionMapDto = PiiRedactionMapDto(),
 )
