@@ -143,6 +143,7 @@ jobs:
           EOF
 
           gh release create "$TAG_NAME" release-assets/* \
+            -R "${{ github.repository }}" \
             --title "1-Key $TAG_NAME — Privacy-First Rust Android Keyboard" \
             --notes-file release-notes.md \
             --latest
