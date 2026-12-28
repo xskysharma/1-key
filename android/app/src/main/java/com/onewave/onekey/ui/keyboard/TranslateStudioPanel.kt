@@ -183,7 +183,7 @@ fun TranslateStudioPanel(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val langs = listOf("Spanish", "French", "German", "Hindi", "Arabic", "Russian", "Japanese", "Portuguese", "Italian", "English")
+            val langs = listOf("Hinglish", "Hindi", "English", "Spanish", "French", "German", "Arabic", "Russian", "Japanese", "Portuguese", "Italian")
             langs.forEach { lang ->
                 LiquidGlassChip(
                     label = lang.take(2).uppercase() + " " + lang,

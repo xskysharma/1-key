@@ -22,12 +22,56 @@
     --glass-blur: 24px;
   }
   body.clear-glass {
-    --sheet: rgba(34, 42, 68, 0.44);
-    --card: rgba(32, 40, 64, 0.38);
-    --key: rgba(255, 255, 255, 0.14);
-    --key-mod: rgba(255, 255, 255, 0.08);
+    --sheet: rgba(24, 30, 48, 0.70);
+    --card: rgba(22, 27, 42, 0.68);
+    --key: rgba(54, 62, 86, 0.72);
+    --key-mod: rgba(34, 40, 58, 0.76);
     --rim-top: rgba(255, 255, 255, 0.56);
+    --text: #ffffff;
+    --muted: #dce4f5;
     --glass-blur: 32px;
+  }
+  body.pure-white {
+    --bg: #ffffff;
+    --sheet: rgba(242, 244, 248, 0.96);
+    --card: rgba(255, 255, 255, 0.96);
+    --key: rgba(255, 255, 255, 0.98);
+    --key-mod: rgba(226, 230, 238, 0.95);
+    --key-press: rgba(0, 122, 255, 0.20);
+    --rim-top: #ffffff;
+    --rim-bot: rgba(15, 23, 42, 0.14);
+    --text: #090c10;
+    --muted: #475569;
+    --accent: #007aff;
+    background-image: radial-gradient(circle at 18% 15%, rgba(0, 122, 255, 0.08), transparent 44%);
+  }
+  body.off-white {
+    --bg: #f4f1ea;
+    --sheet: rgba(233, 228, 218, 0.96);
+    --card: rgba(250, 247, 242, 0.96);
+    --key: rgba(253, 251, 247, 0.98);
+    --key-mod: rgba(223, 216, 203, 0.95);
+    --key-press: rgba(29, 78, 216, 0.18);
+    --rim-top: #fffdf9;
+    --rim-bot: rgba(63, 52, 38, 0.16);
+    --text: #1c1712;
+    --muted: #5e5243;
+    --accent: #1d4ed8;
+    background-image: radial-gradient(circle at 82% 80%, rgba(29, 78, 216, 0.07), transparent 44%);
+  }
+  body.pure-amoled {
+    --bg: #000000;
+    --sheet: rgba(0, 0, 0, 0.98);
+    --card: rgba(9, 11, 15, 0.96);
+    --key: rgba(17, 20, 27, 0.96);
+    --key-mod: rgba(10, 12, 16, 0.96);
+    --key-press: rgba(56, 189, 248, 0.30);
+    --rim-top: rgba(255, 255, 255, 0.22);
+    --rim-bot: rgba(255, 255, 255, 0.08);
+    --text: #ffffff;
+    --muted: #9aa5ba;
+    --accent: #38bdf8;
+    background-image: none;
   }
   body.focus-mode {
     --bg: #050608;
@@ -345,6 +389,12 @@
       <div class="toggle-row" onclick="toggleFocusMode()">
         <span>🌙 Focus mode</span><div id="sw-focus" class="switch"></div>
       </div>
+      <div class="pill-row" style="margin:8px 0 10px">
+        <button class="chip" onclick="setTheme('pure-amoled', this)">AMOLED Black</button>
+        <button class="chip" onclick="setTheme('pure-white', this)">Pure White</button>
+        <button class="chip" onclick="setTheme('off-white', this)">Off-White</button>
+        <button class="chip active" onclick="setTheme('', this)">Liquid Dark</button>
+      </div>
       <div class="toggle-row" onclick="toggleLumiaOled()">
         <span>⚡ Lumia OLED theme</span><div id="sw-lumia" class="switch"></div>
       </div>
@@ -364,6 +414,7 @@
         <button class="chip" onclick="loadSample('hey thanks for the good news, i cant sleep waiting for the results!')">Test Tone =A</button>
         <button class="chip" onclick="loadSample('total is 24*7=')">Test Calc 24*7=</button>
         <button class="chip" onclick="loadSample(';shrug')">Test Macro</button>
+        <button class="chip" onclick="loadSample('kya haal hai bhai')">Test Hinglish</button>
         <button class="chip" onclick="cycleFieldMode(this)">Field: Normal</button>
       </div>
     </div>
@@ -642,6 +693,12 @@ function setForm(f, btn) {
 function toggleClearGlass() { document.body.classList.toggle('clear-glass'); document.getElementById('sw-clear').classList.toggle('on'); }
 function toggleFocusMode() { document.body.classList.toggle('focus-mode'); document.getElementById('sw-focus').classList.toggle('on'); }
 function toggleLumiaOled() { document.body.classList.toggle('lumia-oled'); document.getElementById('sw-lumia').classList.toggle('on'); }
+function setTheme(cls, btn) {
+  document.body.classList.remove('pure-white', 'off-white', 'pure-amoled', 'lumia-oled');
+  if (cls) document.body.classList.add(cls);
+  btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+}
 function toggleNumberRow() { state.showNum = !state.showNum; document.getElementById('sw-num').classList.toggle('on'); render(); }
 function toggleTrackpoint() { state.showTp = !state.showTp; document.getElementById('sw-tp').classList.toggle('on'); render(); }
 function toggleLeftHanded() { state.leftHanded = !state.leftHanded; document.getElementById('sw-left').classList.toggle('on'); render(); }

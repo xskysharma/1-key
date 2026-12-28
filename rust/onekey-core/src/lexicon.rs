@@ -54,6 +54,19 @@ impl MultiLangLexicon {
             let prior = 9.4 - ((idx as f32 + 1.0).ln() * 1.1);
             de.insert((*word).to_string(), prior.max(2.0));
         }
+
+        // Rich Hinglish (Romanized Hindi + everyday Indian English code-switching)
+        let hg = self.dicts.entry(LanguageId::Hinglish).or_default();
+        for (idx, word) in CORE_HINGLISH_WORDS.iter().enumerate() {
+            let prior = 9.7 - ((idx as f32 + 1.0).ln() * 0.92);
+            hg.insert((*word).to_string(), prior.max(2.8));
+        }
+        // Also merge core Hinglish words into Hindi dictionary so Romanized typing predicts seamlessly
+        let hi = self.dicts.entry(LanguageId::Hindi).or_default();
+        for (idx, word) in CORE_HINGLISH_WORDS.iter().take(120).enumerate() {
+            let prior = 9.2 - ((idx as f32 + 1.0).ln() * 1.0);
+            hi.entry((*word).to_string()).or_insert(prior.max(2.4));
+        }
     }
 
     fn load_embedded_bigrams(&mut self) {
@@ -95,6 +108,44 @@ impl MultiLangLexicon {
             ("quick", &[("brown", 8.5), ("question", 9.3), ("update", 9.1), ("check", 8.7)]),
             ("brown", &[("fox", 9.2)]),
             ("fox", &[("jumps", 9.4), ("jumped", 9.1)]),
+            // Natural Hinglish everyday code-switching bigrams
+            ("kya", &[("haal", 9.8), ("kar", 9.5), ("baat", 9.4), ("hua", 9.3), ("scene", 9.1), ("bol", 8.8)]),
+            ("haal", &[("hai", 9.9), ("chaal", 9.4)]),
+            ("kaise", &[("ho", 9.9), ("hain", 9.5), ("karna", 9.0), ("lag", 8.7)]),
+            ("kahan", &[("ho", 9.8), ("hai", 9.6), ("ja", 9.2), ("pahunche", 8.9)]),
+            ("kab", &[("aa", 9.5), ("milte", 9.3), ("tak", 9.2), ("start", 8.8)]),
+            ("theek", &[("hai", 9.9), ("hoon", 9.6), ("tha", 9.0), ("lag", 8.7)]),
+            ("thik", &[("hai", 9.9), ("hoon", 9.5)]),
+            ("accha", &[("hai", 9.7), ("laga", 9.5), ("bhai", 9.4), ("theek", 9.1)]),
+            ("achha", &[("hai", 9.7), ("laga", 9.4), ("yaar", 9.2)]),
+            ("bahut", &[("accha", 9.8), ("badhiya", 9.6), ("zyada", 9.3), ("der", 9.0), ("shukriya", 8.9)]),
+            ("bohot", &[("accha", 9.7), ("mast", 9.5), ("zyada", 9.2)]),
+            ("bhai", &[("kya", 9.6), ("sun", 9.4), ("kal", 9.2), ("abhi", 9.0), ("please", 8.8)]),
+            ("yaar", &[("kya", 9.5), ("kal", 9.3), ("bahut", 9.1), ("abhi", 8.9)]),
+            ("main", &[("abhi", 9.7), ("kal", 9.4), ("ghar", 9.3), ("aa", 9.1), ("theek", 9.0)]),
+            ("mein", &[("hoon", 9.6), ("hu", 9.5), ("aa", 9.1), ("nahi", 9.0)]),
+            ("aap", &[("kaise", 9.8), ("kahan", 9.4), ("theek", 9.2), ("batao", 9.0)]),
+            ("tum", &[("kaise", 9.7), ("kahan", 9.4), ("kab", 9.1), ("kya", 9.0)]),
+            ("chalo", &[("phir", 9.6), ("kal", 9.4), ("milte", 9.3), ("bhai", 9.1), ("chai", 8.8)]),
+            ("kal", &[("milte", 9.8), ("subah", 9.5), ("shaam", 9.3), ("baat", 9.1), ("office", 8.9)]),
+            ("aaj", &[("shaam", 9.6), ("raat", 9.4), ("office", 9.1), ("ghar", 8.9), ("meeting", 8.7)]),
+            ("abhi", &[("ghar", 9.5), ("office", 9.3), ("free", 9.2), ("busy", 9.1), ("aa", 9.0)]),
+            ("koi", &[("baat", 9.9), ("problem", 9.6), ("dikkat", 9.5), ("tension", 9.2)]),
+            ("baat", &[("nahi", 9.7), ("hai", 9.5), ("karni", 9.3), ("suno", 9.0)]),
+            ("ghar", &[("par", 9.7), ("pahunch", 9.5), ("ja", 9.3), ("mein", 9.1), ("aa", 9.0)]),
+            ("pahunch", &[("gaya", 9.8), ("gayi", 9.6), ("raha", 9.2)]),
+            ("raha", &[("hoon", 9.9), ("hu", 9.7), ("tha", 9.2), ("hai", 9.0)]),
+            ("rahi", &[("hoon", 9.8), ("hu", 9.6), ("thi", 9.2), ("hai", 9.0)]),
+            ("kar", &[("raha", 9.7), ("rahi", 9.5), ("do", 9.3), ("dunga", 9.2), ("lo", 9.0)]),
+            ("nahi", &[("hai", 9.7), ("pata", 9.6), ("yaar", 9.3), ("bhai", 9.2), ("ho", 9.0)]),
+            ("sab", &[("theek", 9.9), ("badhiya", 9.6), ("mast", 9.3), ("log", 9.1)]),
+            ("mera", &[("naam", 9.5), ("ghar", 9.3), ("phone", 9.2), ("kaam", 9.0)]),
+            ("meri", &[("baat", 9.6), ("family", 9.2), ("class", 9.0)]),
+            ("jaldi", &[("aao", 9.6), ("karo", 9.4), ("milte", 9.2), ("batao", 9.1)]),
+            ("thoda", &[("time", 9.6), ("ruk", 9.4), ("wait", 9.3), ("der", 9.1)]),
+            ("batao", &[("kya", 9.5), ("bhai", 9.2), ("kab", 9.1), ("kahan", 9.0)]),
+            ("tension", &[("mat", 9.8), ("nahi", 9.4)]),
+            ("mat", &[("lo", 9.7), ("karo", 9.6), ("bhoolna", 9.2)]),
         ];
         for &(prev, nexts) in pairs {
             self.bigrams.insert(prev.to_string(), nexts.to_vec());
@@ -432,4 +483,42 @@ const CORE_DE_WORDS: &[&str] = &[
     "heute", "morgen", "jetzt", "immer", "nie", "freund", "familie", "haus", "arbeit", "projekt",
     "nachricht", "telefon", "tastatur", "schnell", "perfekt", "klar", "super", "warum", "wann",
     "mit", "ohne", "für", "und", "oder", "aber", "auch", "noch", "schon", "wirklich", "einfach",
+];
+
+/// High-frequency Romanized Hindi / Hinglish dictionary for seamless code-switching typing & swiping.
+const CORE_HINGLISH_WORDS: &[&str] = &[
+    "kya", "hai", "hain", "nahi", "nahin", "haan", "hoon", "hu", "tha", "thi", "the", "ho",
+    "aur", "bhi", "toh", "par", "mein", "main", "hum", "tum", "aap", "woh", "yeh", "ye", "wo",
+    "ka", "ki", "ke", "ko", "se", "ne", "pe", "bhai", "yaar", "dost", "arre", "arey", "oye",
+    "accha", "achha", "theek", "thik", "bahut", "bohot", "badhiya", "badiya", "mast", "zabardast",
+    "bindaas", "pakka", "bilkul", "zaroor", "shayad", "sach", "asli", "sahi", "galat", "sab",
+    "kuch", "koi", "kaise", "kaisa", "kaisi", "kahan", "kaha", "kab", "kaun", "kyun", "kyu",
+    "kitna", "kitni", "kitne", "haal", "chaal", "scene", "baat", "kaam", "ghar", "kal", "aaj",
+    "abhi", "baad", "pehle", "subah", "shaam", "raat", "dophar", "waqt", "der", "jaldi", "aaram",
+    "dheere", "thoda", "thodi", "zyada", "jyada", "kam", "bada", "chhota", "chota", "naya", "purana",
+    "mera", "meri", "mere", "tera", "teri", "tere", "tumhara", "tumhari", "apka", "aapka", "aapki",
+    "hamara", "hamari", "uska", "uski", "unka", "unki", "apna", "apni", "kar", "karo", "karna",
+    "karne", "karni", "kiya", "kiye", "karunga", "karungi", "karenge", "karta", "karti", "karte",
+    "raha", "rahi", "rahe", "hoga", "hogi", "honge", "hona", "hone", "hota", "hoti", "hote",
+    "gaya", "gayi", "gaye", "ja", "jao", "jana", "jaunga", "jaungi", "aaya", "aayi", "aaye",
+    "aa", "aao", "aana", "aaunga", "aaungi", "mila", "mili", "mile", "milte", "milenge", "milega",
+    "pahunch", "pahunche", "pahuncha", "chalo", "chal", "chalte", "chalega", "ruk", "ruko",
+    "dekh", "dekho", "dekha", "sun", "suno", "suna", "bol", "bolo", "bola", "bata", "batao",
+    "bataya", "samajh", "samjha", "samjhe", "lag", "lagta", "lagti", "laga", "chahiye", "sakta",
+    "sakti", "sakte", "pata", "maloom", "dikkat", "pareshani", "tension", "mat", "bhool", "bhoolna",
+    "yaad", "soch", "socha", "liya", "diya", "dena", "dunga", "lena", "lunga", "bhej", "bhejo",
+    "bheja", "paani", "pani", "chai", "coffee", "khana", "nashta", "bhook", "neend", "paisa",
+    "paise", "kharcha", "shukriya", "dhanyavaad", "namaste", "pranam", "maaf", "alvida", "pyaar",
+    "pyar", "dil", "khushi", "khush", "gussa", "maza", "mazza", "masti", "jugaad", "timepass",
+    "bakwaas", "faltu", "bewakoof", "pagal", "naam", "zindagi", "duniya", "sapna", "mehnat",
+    "safar", "jagah", "raasta", "sadak", "gaadi", "train", "metro", "traffic", "baarish", "barish",
+    "garmi", "sardi", "mausam", "hawa", "dhoop", "mummy", "papa", "bhaiya", "didi", "beta",
+    "beti", "dada", "dadi", "nana", "nani", "family", "office", "college", "school", "class",
+    "exam", "meeting", "project", "phone", "call", "message", "reply", "send", "photo", "video",
+    "wait", "free", "busy", "ready", "done", "problem", "sorry", "please", "thanks", "okay",
+    "haanji", "ji", "saath", "akela", "seedha", "upar", "neeche", "andar", "bahar", "paas",
+    "door", "pehla", "dusra", "aakhri", "ek", "do", "teen", "chaar", "paanch", "chhah", "saat",
+    "aath", "nau", "das", "sau", "hazaar", "lakh", "crore", "rupaye", "baje", "ghanta", "minute",
+    "din", "mahina", "saal", "hafta", "somwar", "mangalwar", "budhwar", "shukrawar", "shanivar",
+    "ravivar", "birthday", "party", "weekend", "plan", "trip", "movie", "gaana", "khayal",
 ];

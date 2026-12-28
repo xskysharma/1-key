@@ -68,11 +68,19 @@ fun LiquidGlassFloatingNavbar(
 
     val outerShape = RoundedCornerShape(36.dp)
     val rimGradient = Brush.verticalGradient(
-        colors = listOf(
-            Color.White.copy(alpha = if (glass.isDark) 0.52f else 0.92f),
-            Color.White.copy(alpha = 0.10f),
-            Color.White.copy(alpha = if (glass.isDark) 0.30f else 0.65f),
-        )
+        colors = if (glass.isDark) {
+            listOf(
+                Color.White.copy(alpha = if (glass.clearGlassEnabled) 0.58f else 0.44f),
+                Color.White.copy(alpha = 0.14f),
+                Color.White.copy(alpha = 0.28f),
+            )
+        } else {
+            listOf(
+                Color.White,
+                Color(0xFF0F172A).copy(alpha = 0.16f),
+                Color(0xFF0F172A).copy(alpha = 0.20f),
+            )
+        }
     )
     val capsuleFill = Brush.verticalGradient(
         colors = listOf(
@@ -133,11 +141,19 @@ fun LiquidGlassFloatingNavbar(
                     .border(
                         width = 1.dp,
                         brush = Brush.verticalGradient(
-                            listOf(
-                                Color.White.copy(alpha = 0.45f),
-                                Color.White.copy(alpha = 0.08f),
-                                Color.White.copy(alpha = 0.22f),
-                            )
+                            if (glass.isDark) {
+                                listOf(
+                                    Color.White.copy(alpha = 0.48f),
+                                    Color.White.copy(alpha = 0.10f),
+                                    Color.White.copy(alpha = 0.24f),
+                                )
+                            } else {
+                                listOf(
+                                    glass.accent.copy(alpha = 0.42f),
+                                    glass.accent.copy(alpha = 0.18f),
+                                    glass.accent.copy(alpha = 0.26f),
+                                )
+                            }
                         ),
                         shape = bubbleShape,
                     )
@@ -162,13 +178,12 @@ fun LiquidGlassFloatingNavbar(
                         contentAlignment = Alignment.Center,
                     ) {
                         if (tab.badgeMonogram != null && !isSelected) {
-                            // Subtle frosted circular badge matching the 4th pill slot aesthetic!
                             Box(
                                 modifier = Modifier
                                     .size(34.dp)
                                     .clip(CircleShape)
-                                    .background(glass.textSecondary.copy(alpha = 0.28f))
-                                    .border(0.75.dp, Color.White.copy(alpha = 0.25f), CircleShape),
+                                    .background(if (glass.isDark) glass.textSecondary.copy(alpha = 0.28f) else Color(0xFF0F172A).copy(alpha = 0.12f))
+                                    .border(0.85.dp, if (glass.isDark) Color.White.copy(alpha = 0.34f) else Color(0xFF0F172A).copy(alpha = 0.22f), CircleShape),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
@@ -182,7 +197,7 @@ fun LiquidGlassFloatingNavbar(
                             Icon(
                                 imageVector = tab.icon,
                                 contentDescription = tab.title,
-                                tint = if (isSelected) glass.textPrimary else glass.textPrimary.copy(alpha = 0.72f),
+                                tint = if (isSelected) glass.textPrimary else glass.textPrimary.copy(alpha = if (glass.clearGlassEnabled) 0.86f else 0.72f),
                                 modifier = Modifier.size(25.dp),
                             )
                         }

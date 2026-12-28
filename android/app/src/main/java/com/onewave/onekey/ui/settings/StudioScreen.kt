@@ -192,8 +192,10 @@ fun StudioScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val themes = listOf(
+                        "PureAmoled" to "AMOLED Black",
+                        "PureWhite" to "Pure White",
+                        "OffWhite" to "Off-White",
                         "LiquidGlassDark" to "Liquid Dark",
-                        "LiquidGlassLight" to "Liquid Light",
                         "LumiaMidnight" to "Lumia OLED",
                         "MaterialYouGlass" to "Material You",
                         "FocusMonolith" to "Monolith",

@@ -100,7 +100,7 @@ jobs:
         run: |
           TAG_NAME="${GITHUB_REF_NAME}"
           if [[ "$TAG_NAME" != v* ]]; then
-            TAG_NAME="v1.1.0"
+            TAG_NAME="v1.2.0"
           fi
           mkdir -p release-assets
           if [ -f android/app/build/outputs/apk/offline/release/app-offline-release.apk ]; then
@@ -142,33 +142,34 @@ jobs:
           TAG_NAME: ${{ github.ref_name }}
         run: |
           cat << EOF > release-notes.md
-          # 1-Key ${TAG_NAME} — Redesigned Human-Perfection Release
+          # 1-Key ${TAG_NAME} — Clear Glass Clarity, 3 Flagship Themes & Deep Hinglish
 
-          **Clean-room redesign fixing every core mobile keyboard UX flaw: true two-thumb rollover multi-touch, SF-style custom vector modifier icons, hardware-verified haptics, real WindowInsets, iOS glass trackpad dimming, smart URL/Email keys, and compact Lumia TrackPoint ring.**
+          **Readability-first Clear Glass overhaul, Pure White / Off-White / Pure AMOLED Black themes, in-depth Hinglish engine (250+ vocabulary + natural bigrams + Hinglish ↔ English ↔ Devanagari Hindi offline translation), zero floating tracker dot, and production release signing support.**
 
           ---
 
           ## Which APK Should I Install?
 
-          - **\`1-Key-${TAG_NAME}-offline-installable.apk\` (Recommended Flagship)** — Ready to install immediately on Android 8.0+ (\`arm64-v8a\`, \`armeabi-v7a\`, \`x86_64\`). **Zero \`INTERNET\` permission** — Android's Linux kernel physically blocks all network access (\`0 bytes sent\`).
-          - **\`1-Key-${TAG_NAME}-byokCloud-installable.apk\` (Optional BYOK Translation)** — Optional flavor for connecting personal **DeepL / Proton Private Relay / Google Translate / Microsoft Bing** API keys with automatic Rust PII secret scrubbing.
-          - **\`1-Key-${TAG_NAME}-offline-release-unsigned.apk\`** — R8-minified unsigned offline release APK for F-Droid or personal release keystore signing.
+          - **\`1-Key-${TAG_NAME}-offline-release-signed.apk\`** *(when release keystore secrets are set)* OR **\`1-Key-${TAG_NAME}-offline-installable.apk\` (Recommended Flagship)** — Android 8.0+ (\`arm64-v8a\`, \`armeabi-v7a\`, \`x86_64\`). **Zero \`INTERNET\` permission** — Android's Linux kernel blocks all network access (\`0 bytes sent\`).
+          - **\`1-Key-${TAG_NAME}-byokCloud-installable.apk\` (Optional BYOK Translation)** — For users bringing their own **DeepL / Proton Private Relay / Google Translate / Microsoft Bing** API keys with automatic Rust PII scrubbing.
           - **\`SHA256SUMS.txt\`** — Cryptographic SHA-256 verification checksums for all APKs.
 
           ---
 
-          ## What's New & Fixed in ${TAG_NAME}
+          ## Highlights in ${TAG_NAME}
 
-          - **True Two-Thumb Rollover Multi-Touch**: Fast overlapping thumb taps commit immediately instead of dropping letters.
-          - **Slide-to-Select Long-Press Accents + Accelerated Hold-to-Delete**: Time-driven 16ms gesture loop fires reliably even when your finger is still; slide directly onto any accent/symbol and release to commit, or hold Backspace to accelerate from characters to whole words.
-          - **Live Backspace Swipe-Left Word Delete Badge**: Shows \`−1 word\`, \`−2 words\`, etc. above Backspace before release.
-          - **iOS 18/26 Glass Trackpad Dimming Mode**: Dragging on the Spacebar or Lumia TrackPoint ring smoothly dims keycaps and shows a crisp frosted \`Cursor Trackpad\` HUD.
-          - **100% Custom SF-Symbols-Grade Modifier Vector Icons**: Replaced inconsistent OEM Unicode glyphs with crisp custom vector icons for Shift (Outline/Filled/Caps Lock with active high-contrast highlight), Backspace, dynamic Enter (Return/Search/Send/Done/Next), Undo, Expand, and Flip.
-          - **Hardware-Verified Haptics + Key Click Sound**: Checks \`areAllPrimitivesSupported()\` before invoking \`VibrationEffect.Composition\` so Oppo/Realme/OnePlus/Vivo/Samsung linear actuators always respond crisply; wired optional system click sound toggle.
-          - **Real \`WindowInsets\` Navigation-Bar Detection & Flash-Free Batch Edits**: Reads true gesture-pill vs 3-button nav-bar height and wraps edits in \`beginBatchEdit()\` / \`endBatchEdit()\`.
-          - **Context-Aware Email & URL Keys**: Automatically surfaces \`@\` in email fields and \`/\` + \`.com\` in URL bars, fixing Gboard's clunky bottom row.
-          - **Refined Lumia TrackPoint Ring**: Compact subtle translucent ring tucked neatly between G/H and B/N that illuminates on touch without blocking letter glyphs.
-          - **All v1.0.0 Features Included**: OEM DPI physical-mm calibration (363/380/412dp), Foldable Split Spine, Wide Passport Side Rails, Flip Cover Micro, Space-Slip Auto-Splitter, Offline Grammar & 7-tone Writing Studio (\`=A\`), Multi-Engine Translation (\`onekey-translate\`), ChaCha20-Poly1305 Vault, and 220 WPM Offline Voice Mode.
+          - **Clear Glass Readability Fix**: Re-engineered translucent glass alpha floors, boosted icon/subtitle contrast, softened background orbs, and fixed invisible white-on-white toggles on light themes. Every icon, chip, navbar item, and keycap stays razor-sharp when Clear Glass is ON.
+          - **3 New Flagship Themes**:
+            - **AMOLED Black (\`PureAmoled\`)**: True pixel-off \`#000000\` OLED black with crisp hairline glass rims and electric cyan accent.
+            - **Pure White (\`PureWhite\`)**: Crisp Apple porcelain white with dark ink glyphs and adaptive dark status-bar icons.
+            - **Off-White (\`OffWhite\`)**: Warm editorial ceramic paper (\`#F4F1EA\`) designed for zero eye fatigue day & night.
+          - **In-Depth Hinglish Engine (\`EN • HG\`)**:
+            - 250+ high-frequency Romanized Hindi words + 35+ natural code-switching bigrams (\`kya haal hai\`, \`kal milte hain\`, \`ghar pahunch gaya\`, \`tension mat lo\`).
+            - Automatic **Hinglish language detector** inside \`onekey-translate\`.
+            - Offline **Hinglish ↔ English ↔ Devanagari Hindi** phrase bank (36 expressions) + instant word-level **Hinglish → Devanagari** (\`main abhi ghar mein hoon\` → \`मैं अभी घर में हूँ\`) and reverse transliteration!
+            - Smart **Hinglish grammar guard**: prevents bogus English grammar warnings on Romanized Hindi messages!
+          - **Clean Keyboard UI**: Removed floating TrackPoint dot by default (still optionally available in Layouts) and removed noisy empty-bar banners; added one-tap **Hide Keyboard chevron (\`⌄\`)** and **Globe switcher** when multilingual.
+          - **All v1.1.0 Redesign Fixes Included**: True two-thumb rollover multi-touch, slide-to-select long-press accents, accelerated hold-to-delete + swipe-left delete preview badge, SF-style custom vector icons, hardware-safe haptics (\`areAllPrimitivesSupported\`), key click sound toggle, real \`WindowInsets\`, smart \`@\` / \`/\` / \`.com\` fields, and OEM physical-mm calibration (363 / 380 / 412dp).
           EOF
 
           gh release create "$TAG_NAME" release-assets/* \

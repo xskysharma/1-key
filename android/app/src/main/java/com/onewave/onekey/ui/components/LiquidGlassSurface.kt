@@ -87,7 +87,11 @@ fun LiquidGlassToggle(
 ) {
     val glass = LocalLiquidGlass.current
     val trackColor by animateColorAsState(
-        targetValue = if (checked) glass.accent else Color.White.copy(alpha = if (glass.isDark) 0.18f else 0.35f),
+        targetValue = when {
+            checked -> glass.accent
+            glass.isDark -> Color.White.copy(alpha = if (glass.clearGlassEnabled) 0.28f else 0.20f)
+            else -> Color(0xFF0F172A).copy(alpha = if (glass.clearGlassEnabled) 0.26f else 0.20f)
+        },
         label = "toggleTrack",
     )
     val thumbOffset by animateDpAsState(
@@ -103,8 +107,12 @@ fun LiquidGlassToggle(
             .clip(CircleShape)
             .background(trackColor)
             .border(
-                width = 0.8.dp,
-                color = Color.White.copy(alpha = if (checked) 0.35f else 0.18f),
+                width = 0.85.dp,
+                color = when {
+                    checked -> Color.White.copy(alpha = 0.35f)
+                    glass.isDark -> Color.White.copy(alpha = 0.24f)
+                    else -> Color(0xFF0F172A).copy(alpha = 0.18f)
+                },
                 shape = CircleShape,
             )
             .clickable(
@@ -153,8 +161,8 @@ fun LiquidGlassSettingRow(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(glass.accentSoft)
-                        .border(0.75.dp, glass.sheetRimTop.copy(alpha = 0.35f), RoundedCornerShape(10.dp)),
+                        .background(if (checked) glass.accentSoft else glass.keyFill.copy(alpha = 0.72f))
+                        .border(0.85.dp, glass.cardBorder, RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -200,7 +208,11 @@ fun LiquidGlassChip(
 ) {
     val glass = LocalLiquidGlass.current
     val bg by animateColorAsState(
-        targetValue = if (selected) glass.accent.copy(alpha = 0.24f) else glass.keyFill.copy(alpha = 0.50f),
+        targetValue = if (selected) {
+            glass.accent.copy(alpha = if (glass.isDark) 0.28f else 0.16f)
+        } else {
+            glass.keyFill.copy(alpha = if (glass.clearGlassEnabled) 0.72f else 0.65f)
+        },
         label = "chipBg",
     )
     val borderColor by animateColorAsState(
@@ -219,7 +231,7 @@ fun LiquidGlassChip(
     ) {
         Text(
             text = label,
-            color = if (selected) glass.textPrimary else glass.textSecondary,
+            color = glass.textPrimary.copy(alpha = if (selected) 1.0f else 0.86f),
             fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
         )

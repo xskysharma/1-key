@@ -130,4 +130,37 @@ mod unit_tests {
         .unwrap();
         assert_eq!(p_parsed.translated_text, "Bonjour alice@proton.me");
     }
+
+    #[test]
+    fn hinglish_detection_translation_and_devanagari_transliteration_work() {
+        assert_eq!(detect_language("kya haal hai bhai"), TranslateLang::Hinglish);
+        assert_eq!(detect_language("kal milte hain yaar"), TranslateLang::Hinglish);
+
+        let to_en = TranslationHub::translate_offline(&TranslateRequest {
+            text: "kya haal hai bhai".into(),
+            source_lang: TranslateLang::Auto,
+            target_lang: TranslateLang::English,
+            provider: TranslateProviderId::OneKeyOffline,
+            formality: TranslateFormality::Informal,
+            context_hint: None,
+            scrub_pii: true,
+            include_transliteration: true,
+        });
+        assert_eq!(to_en.detected_source, TranslateLang::Hinglish);
+        assert_eq!(to_en.translated_text, "What's up, bro?");
+
+        let to_dev = TranslationHub::translate_offline(&TranslateRequest {
+            text: "main abhi ghar mein hoon bhai".into(),
+            source_lang: TranslateLang::Hinglish,
+            target_lang: TranslateLang::Hindi,
+            provider: TranslateProviderId::OneKeyOffline,
+            formality: TranslateFormality::Default,
+            context_hint: None,
+            scrub_pii: true,
+            include_transliteration: true,
+        });
+        assert!(to_dev.translated_text.contains("मैं"));
+        assert!(to_dev.translated_text.contains("घर"));
+        assert!(to_dev.translated_text.contains("भाई"));
+    }
 }

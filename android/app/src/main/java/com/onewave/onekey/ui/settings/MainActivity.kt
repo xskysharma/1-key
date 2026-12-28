@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import com.onewave.onekey.OneKeyApp
 import com.onewave.onekey.bridge.OneKeyRepository
 import com.onewave.onekey.ui.components.LiquidGlassFloatingNavbar
@@ -85,6 +88,14 @@ private fun OneKeySettingsRoot(
     privacy: com.onewave.onekey.bridge.PrivacyStatusDto,
 ) {
     val glass = LocalLiquidGlass.current
+    val view = LocalView.current
+    SideEffect {
+        val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = !glass.isDark
+            isAppearanceLightNavigationBars = !glass.isDark
+        }
+    }
     var selectedTab by rememberSaveable { mutableStateOf(SettingsTab.Studio) }
 
     Box(
@@ -92,9 +103,15 @@ private fun OneKeySettingsRoot(
             .fillMaxSize()
             .background(glass.canvasBg)
     ) {
-        // Atmospheric Liquid Glass ambient light orbs (gives Clear Glass real luminous depth!)
+        // Atmospheric Liquid Glass ambient light orbs (softened so Clear Glass stays ultra-readable!)
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val orbAlpha = if (glass.clearGlassEnabled) 0.30f else if (glass.focusModeEnabled) 0.06f else 0.18f
+            val orbAlpha = when {
+                glass.focusModeEnabled -> 0.04f
+                !glass.isDark -> if (glass.clearGlassEnabled) 0.14f else 0.08f
+                glass.canvasBg == Color(0xFF000000) -> if (glass.clearGlassEnabled) 0.12f else 0.0f
+                glass.clearGlassEnabled -> 0.20f
+                else -> 0.15f
+            }
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(glass.accent.copy(alpha = orbAlpha), Color.Transparent),

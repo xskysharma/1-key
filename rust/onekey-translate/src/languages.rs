@@ -14,6 +14,7 @@ pub enum TranslateLang {
     Russian,
     Arabic,
     Hindi,
+    Hinglish,
     Japanese,
     ChineseSimplified,
     Korean,
@@ -35,6 +36,7 @@ impl TranslateLang {
             Self::Russian => "ru",
             Self::Arabic => "ar",
             Self::Hindi => "hi",
+            Self::Hinglish => "hi-Latn",
             Self::Japanese => "ja",
             Self::ChineseSimplified => "zh-Hans",
             Self::Korean => "ko",
@@ -56,6 +58,7 @@ impl TranslateLang {
             Self::Russian => "RU",
             Self::Arabic => "AR",
             Self::Hindi => "HI",
+            Self::Hinglish => "HI",
             Self::Japanese => "JA",
             Self::ChineseSimplified => "ZH-HANS",
             Self::Korean => "KO",
@@ -76,6 +79,7 @@ impl TranslateLang {
             Self::Russian => "Русский",
             Self::Arabic => "العربية",
             Self::Hindi => "हिन्दी",
+            Self::Hinglish => "Hinglish",
             Self::Japanese => "日本語",
             Self::ChineseSimplified => "中文",
             Self::Korean => "한국어",
@@ -100,6 +104,7 @@ impl TranslateLang {
                 | Self::Russian
                 | Self::Japanese
                 | Self::Hindi
+                | Self::Hinglish
         )
     }
 }
@@ -190,6 +195,18 @@ pub fn detect_language(text: &str) -> TranslateLang {
             TranslateLang::Turkish,
             score_for(&["merhaba", "teşekkürler", "nasılsın", "evet", "hayır", "lütfen", "günaydın", "iyi", "çok", "bir", "ve"])
                 + usize::from(lower.contains('ğ') || lower.contains('ş') || lower.contains('ı')) * 3,
+        ),
+        (
+            TranslateLang::Hinglish,
+            score_for(&[
+                "kya", "hai", "hain", "nahi", "nahin", "haan", "hoon", "hu", "bhai", "yaar",
+                "accha", "achha", "theek", "thik", "bahut", "bohot", "kal", "aaj", "abhi",
+                "ghar", "kaam", "mera", "meri", "mere", "tera", "teri", "aap", "tum", "hum",
+                "mein", "aur", "bhi", "toh", "kaise", "kahan", "kab", "kyu", "kyun", "raha",
+                "rahi", "gaya", "gayi", "chalo", "milte", "baat", "batao", "karo", "kar",
+                "haanji", "shukriya", "namaste", "mast", "pakka", "bilkul", "dikkat", "paani",
+                "chai", "khana", "jaldi", "thoda", "zyada", "sab", "kuch", "koi", "haal",
+            ]) * 2,
         ),
         (
             TranslateLang::English,

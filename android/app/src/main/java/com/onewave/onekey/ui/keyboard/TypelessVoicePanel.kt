@@ -177,7 +177,7 @@ fun TypelessVoicePanel(
                 Icon(
                     imageVector = Icons1Key.Microphone,
                     contentDescription = "Toggle offline voice",
-                    tint = Color.White,
+                    tint = if (voiceState.isListening) Color.White else glass.textPrimary,
                     modifier = Modifier.size(26.dp),
                 )
             }

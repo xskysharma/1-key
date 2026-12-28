@@ -275,4 +275,13 @@ mod unit_tests {
         assert!(engine.computed_layout.keys.iter().any(|k| k.label == "/"));
         assert!(engine.computed_layout.keys.iter().any(|k| k.label == ".com"));
     }
+
+    #[test]
+    fn hinglish_lexicon_and_bigrams_predict_naturally() {
+        let lex = crate::lexicon::MultiLangLexicon::default();
+        assert!(lex.contains_word("bahut", &[LanguageId::Hinglish]));
+        assert!(lex.contains_word("theek", &[LanguageId::Hinglish]));
+        let nexts = lex.predict_next_words("kya", 3);
+        assert!(nexts.iter().any(|(w, _)| w == "haal"));
+    }
 }

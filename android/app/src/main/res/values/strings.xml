@@ -9,4 +9,5 @@
     <string name="subtype_ru">Русский (1-Key)</string>
     <string name="subtype_ar">العربية (1-Key)</string>
     <string name="subtype_hi">हिन्दी (1-Key)</string>
+    <string name="subtype_hinglish">Hinglish (HI-EN • 1-Key)</string>
 </resources>

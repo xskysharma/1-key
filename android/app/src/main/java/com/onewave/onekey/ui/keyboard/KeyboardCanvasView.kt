@@ -607,10 +607,11 @@ private fun LiquidGlassKeyCap(
         )
         isPressed -> Brush.verticalGradient(listOf(glass.keyPressedFill, glass.keyPressedFill))
         isShiftActive -> Brush.verticalGradient(
-            listOf(
-                Color.White.copy(alpha = if (glass.isDark) 0.94f else 0.98f),
-                Color.White.copy(alpha = if (glass.isDark) 0.80f else 0.90f),
-            )
+            if (glass.isDark) {
+                listOf(Color.White.copy(alpha = 0.96f), Color.White.copy(alpha = 0.84f))
+            } else {
+                listOf(glass.accent, glass.accent.copy(alpha = 0.86f))
+            }
         )
         isAccentEnter -> Brush.verticalGradient(
             listOf(
@@ -633,7 +634,7 @@ private fun LiquidGlassKeyCap(
     }
 
     val iconTint = when {
-        isShiftActive -> Color(0xFF0E121B)
+        isShiftActive -> if (glass.isDark) Color(0xFF0E121B) else Color.White
         isAccentEnter -> if (glass.focusModeEnabled) Color(0xFF0A0C10) else Color.White
         else -> glass.keyText
     }

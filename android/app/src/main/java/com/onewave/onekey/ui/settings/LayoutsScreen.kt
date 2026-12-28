@@ -209,7 +209,7 @@ fun LayoutsScreen(
                     letterSpacing = 1.1.sp,
                 )
                 Spacer(Modifier.height(8.dp))
-                val langs = listOf("English", "Spanish", "French", "German", "Russian", "Arabic", "Hindi")
+                val langs = listOf("English", "Hinglish", "Hindi", "Spanish", "French", "German", "Russian", "Arabic")
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

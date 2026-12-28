@@ -314,6 +314,17 @@ impl OfflineTranslator {
         let lower = trimmed.to_lowercase();
         let clean_key = lower.trim_matches(|c: char| matches!(c, '.' | '!' | '?' | ',' | ' '));
 
+        // 0. Dedicated In-Depth Hinglish Engine (Hinglish <-> English <-> Devanagari Hindi!)
+        if detected == TranslateLang::Hinglish
+            || target == TranslateLang::Hinglish
+        {
+            if let Some(hinglish_out) =
+                translate_hinglish_pair(trimmed, clean_key, detected, target, formality)
+            {
+                return hinglish_out;
+            }
+        }
+
         // Pass 1: Exact or sub-phrase idiom match with Formal/Informal register selection!
         let mut working = trimmed.to_string();
         let mut matched_phrases = 0usize;
@@ -441,4 +452,190 @@ fn capitalize_first(s: &str) -> String {
         Some(f) => format!("{}{}", f.to_uppercase(), chars.as_str()),
         None => String::new(),
     }
+}
+
+/// Rich bidirectional Hinglish phrase bank: (hinglish_key, english_formal, english_casual, devanagari_hindi).
+const HINGLISH_PHRASES: &[(&str, &str, &str, &str)] = &[
+    ("kya haal hai", "How are you doing?", "What's up?", "क्या हाल है?"),
+    ("kya haal hai bhai", "How are you doing, friend?", "What's up, bro?", "क्या हाल है भाई?"),
+    ("kaise ho", "How are you?", "How's it going?", "कैसे हो?"),
+    ("aap kaise hain", "How are you doing?", "How are you?", "आप कैसे हैं?"),
+    ("main theek hoon", "I am doing well.", "I'm good.", "मैं ठीक हूँ।"),
+    ("sab theek hai", "Everything is fine.", "All good!", "सब ठीक है।"),
+    ("sab badhiya hai", "Everything is going great.", "All great!", "सब बढ़िया है।"),
+    ("kal milte hain", "Let us meet tomorrow.", "See you tomorrow!", "कल मिलते हैं।"),
+    ("kal milte hain bhai", "See you tomorrow, friend.", "Catch you tomorrow, bro!", "कल मिलते हैं भाई।"),
+    ("main raste mein hoon", "I am on my way.", "On my way!", "मैं रास्ते में हूँ।"),
+    ("main raaste mein hoon", "I am on my way.", "On my way!", "मैं रास्ते में हूँ।"),
+    ("ghar pahunch gaya", "I have reached home.", "Reached home!", "घर पहुँच गया।"),
+    ("ghar pahunch gayi", "I have reached home.", "Reached home!", "घर पहुँच गई।"),
+    ("bahut accha", "That is very good.", "Awesome!", "बहुत अच्छा।"),
+    ("bahut badhiya", "Excellent work!", "So good!", "बहुत बढ़िया।"),
+    ("koi baat nahi", "No problem at all.", "No worries!", "कोई बात नहीं।"),
+    ("tension mat lo", "Please do not worry.", "Don't stress!", "टेंशन मत लो।"),
+    ("jaldi aao", "Please come quickly.", "Come fast!", "जल्दी आओ।"),
+    ("thoda wait karo", "Please wait a moment.", "Hold on a bit.", "थोड़ा इंतज़ार करो।"),
+    ("mujhe nahi pata", "I am not aware of that.", "I don't know.", "मुझे नहीं पता।"),
+    ("kya kar rahe ho", "What are you currently doing?", "What are you up to?", "क्या कर रहे हो?"),
+    ("kahan ho", "Where are you right now?", "Where are you?", "कहाँ हो?"),
+    ("bahut shukriya", "Thank you very much.", "Thanks a ton!", "बहुत शुक्रिया।"),
+    ("khana kha liya", "Have you had your meal?", "Did you eat?", "खाना खा लिया?"),
+    ("chai peete hain", "Let us have some tea.", "Let's grab chai!", "चाय पीते हैं।"),
+    ("abhi free hoon", "I am available right now.", "I'm free now.", "अभी फ़्री हूँ।"),
+    ("abhi busy hoon", "I am occupied at the moment.", "Busy right now.", "अभी बिज़ी हूँ।"),
+    ("baad mein baat karte hain", "Let us talk later.", "Talk later!", "बाद में बात करते हैं।"),
+    ("maaf karna", "Please excuse me.", "Sorry about that.", "माफ़ करना।"),
+    ("bilkul sahi", "That is completely right.", "Totally right!", "बिल्कुल सही।"),
+    ("pakka milte hain", "We will definitely meet.", "Definitely meeting up!", "पक्का मिलते हैं।"),
+    ("good morning", "Good morning.", "Morning!", "सुप्रभात।"),
+    ("how are you", "How are you?", "How's it going?", "आप कैसे हैं?"),
+    ("thank you", "Thank you.", "Thanks!", "धन्यवाद।"),
+    ("on my way", "On my way.", "OTW!", "मैं रास्ते में हूँ।"),
+    ("no problem", "No problem.", "No worries!", "कोई बात नहीं।"),
+];
+
+/// Instant Hinglish -> Devanagari Hindi word-level transliteration table (100% offline!).
+const HINGLISH_TO_DEVANAGARI: &[(&str, &str)] = &[
+    ("kya", "क्या"), ("hai", "है"), ("hain", "हैं"), ("nahi", "नहीं"), ("nahin", "नहीं"),
+    ("haan", "हाँ"), ("haanji", "हाँजी"), ("ji", "जी"), ("hoon", "हूँ"), ("hu", "हूँ"),
+    ("tha", "था"), ("thi", "थी"), ("the", "थे"), ("ho", "हो"), ("aur", "और"),
+    ("bhi", "भी"), ("toh", "तो"), ("par", "पर"), ("mein", "में"), ("main", "मैं"),
+    ("hum", "हम"), ("tum", "तुम"), ("aap", "आप"), ("woh", "वह"), ("wo", "वो"),
+    ("yeh", "यह"), ("ye", "ये"), ("ka", "का"), ("ki", "की"), ("ke", "के"),
+    ("ko", "को"), ("se", "से"), ("ne", "ने"), ("pe", "पे"), ("bhai", "भाई"),
+    ("bhaiya", "भैया"), ("didi", "दीदी"), ("yaar", "यार"), ("dost", "दोस्त"),
+    ("accha", "अच्छा"), ("achha", "अच्छा"), ("theek", "ठीक"), ("thik", "ठीक"),
+    ("bahut", "बहुत"), ("bohot", "बहुत"), ("badhiya", "बढ़िया"), ("badiya", "बढ़िया"),
+    ("mast", "मस्त"), ("pakka", "पक्का"), ("bilkul", "बिल्कुल"), ("zaroor", "ज़रूर"),
+    ("shayad", "शायद"), ("sach", "सच"), ("sahi", "सही"), ("galat", "गलत"),
+    ("sab", "सब"), ("kuch", "कुछ"), ("koi", "कोई"), ("kaise", "कैसे"),
+    ("kahan", "कहाँ"), ("kaha", "कहाँ"), ("kab", "कब"), ("kaun", "कौन"),
+    ("kyun", "क्यों"), ("kyu", "क्यों"), ("kitna", "कितना"), ("haal", "हाल"),
+    ("chaal", "चाल"), ("baat", "बात"), ("kaam", "काम"), ("ghar", "घर"),
+    ("kal", "कल"), ("aaj", "आज"), ("abhi", "अभी"), ("baad", "बाद"),
+    ("pehle", "पहले"), ("subah", "सुबह"), ("shaam", "शाम"), ("raat", "रात"),
+    ("waqt", "वक्त"), ("der", "देर"), ("jaldi", "जल्दी"), ("aaram", "आराम"),
+    ("thoda", "थोड़ा"), ("zyada", "ज़्यादा"), ("kam", "कम"), ("bada", "बड़ा"),
+    ("chhota", "छोटा"), ("naya", "नया"), ("purana", "पुराना"), ("mera", "मेरा"),
+    ("meri", "मेरी"), ("mere", "मेरे"), ("tera", "तेरा"), ("teri", "तेरी"),
+    ("aapka", "आपका"), ("tumhara", "तुम्हारा"), ("hamara", "हमारा"), ("apna", "अपना"),
+    ("kar", "कर"), ("karo", "करो"), ("karna", "करना"), ("kiya", "किया"),
+    ("raha", "रहा"), ("rahi", "रही"), ("rahe", "रहे"), ("gaya", "गया"),
+    ("gayi", "गई"), ("gaye", "गये"), ("aaya", "आया"), ("aayi", "आयी"),
+    ("milte", "मिलते"), ("milega", "मिलेगा"), ("pahunch", "पहुँच"), ("chalo", "चलो"),
+    ("dekho", "देखो"), ("suno", "सुनो"), ("bolo", "बोलो"), ("batao", "बताओ"),
+    ("samajh", "समझ"), ("pata", "पता"), ("dikkat", "दिक्कत"), ("mat", "मत"),
+    ("yaad", "याद"), ("bhejo", "भेजो"), ("paani", "पानी"), ("chai", "चाय"),
+    ("khana", "खाना"), ("neend", "नींद"), ("paisa", "पैसा"), ("shukriya", "शुक्रिया"),
+    ("dhanyavaad", "धन्यवाद"), ("namaste", "नमस्ते"), ("maaf", "माफ़"),
+    ("pyaar", "प्यार"), ("dil", "दिल"), ("khushi", "ख़ुशी"), ("khush", "ख़ुश"),
+    ("maza", "मज़ा"), ("naam", "नाम"), ("raaste", "रास्ते"), ("raste", "रास्ते"),
+    ("baarish", "बारिश"), ("garmi", "गर्मी"), ("sardi", "सर्दी"), ("saath", "साथ"),
+    ("ek", "एक"), ("do", "दो"), ("teen", "तीन"), ("das", "दस"), ("sau", "सौ"),
+];
+
+fn hinglish_word_to_devanagari(word: &str) -> Option<&'static str> {
+    let lower = word.to_lowercase();
+    HINGLISH_TO_DEVANAGARI
+        .iter()
+        .find(|&&(rom, _)| rom == lower)
+        .map(|&(_, dev)| dev)
+}
+
+fn translate_hinglish_pair(
+    trimmed: &str,
+    clean_key: &str,
+    detected: TranslateLang,
+    target: TranslateLang,
+    formality: TranslateFormality,
+) -> Option<OfflineTranslationOutput> {
+    let formal = formality != TranslateFormality::Informal;
+
+    // Exact phrase match first
+    for &(hg, en_f, en_c, dev) in HINGLISH_PHRASES {
+        let hg_match = detected == TranslateLang::Hinglish && clean_key == hg;
+        let en_match = detected == TranslateLang::English
+            && (clean_key == en_f.to_lowercase().trim_matches(|c: char| matches!(c, '.' | '!' | '?'))
+                || clean_key == en_c.to_lowercase().trim_matches(|c: char| matches!(c, '.' | '!' | '?')));
+        let hi_match = detected == TranslateLang::Hindi && trimmed.trim_matches(|c: char| matches!(c, '।' | '?' | '!')) == dev.trim_matches(|c: char| matches!(c, '।' | '?' | '!'));
+
+        if hg_match || en_match || hi_match {
+            let (out, translit) = match target {
+                TranslateLang::English => (if formal { en_f } else { en_c }.to_string(), None),
+                TranslateLang::Hindi => (dev.to_string(), Some(capitalize_first(hg))),
+                TranslateLang::Hinglish => (capitalize_first(hg), Some(dev.to_string())),
+                _ => return None,
+            };
+            return Some(OfflineTranslationOutput {
+                detected_source: detected,
+                translated_text: out,
+                transliteration: translit,
+                confidence: 0.97,
+                matched_phrases: 1,
+            });
+        }
+    }
+
+    // Word-level Hinglish -> Devanagari Hindi instant script conversion!
+    if detected == TranslateLang::Hinglish && target == TranslateLang::Hindi {
+        let mut hits = 0usize;
+        let mut total = 0usize;
+        let converted: Vec<String> = trimmed
+            .split_whitespace()
+            .map(|raw| {
+                if raw.contains('⟦') && raw.contains('⟧') {
+                    return raw.to_string();
+                }
+                total += 1;
+                let core = raw.trim_matches(|c: char| matches!(c, ',' | '.' | '!' | '?' | ';' | ':'));
+                let lead_len = raw.find(core).unwrap_or(0);
+                let trail_start = lead_len + core.len();
+                let lead = &raw[..lead_len];
+                let trail = &raw[trail_start..];
+                if let Some(dev) = hinglish_word_to_devanagari(core) {
+                    hits += 1;
+                    format!("{}{}{}", lead, dev, trail)
+                } else {
+                    raw.to_string()
+                }
+            })
+            .collect();
+        if hits > 0 {
+            return Some(OfflineTranslationOutput {
+                detected_source: TranslateLang::Hinglish,
+                translated_text: converted.join(" "),
+                transliteration: Some(trimmed.to_string()),
+                confidence: (0.55 + 0.42 * (hits as f32 / total.max(1) as f32)).min(0.96),
+                matched_phrases: hits,
+            });
+        }
+    }
+
+    // Reverse Devanagari Hindi -> Hinglish Romanization!
+    if detected == TranslateLang::Hindi && target == TranslateLang::Hinglish {
+        let mut hits = 0usize;
+        let converted: Vec<String> = trimmed
+            .split_whitespace()
+            .map(|raw| {
+                let core = raw.trim_matches(|c: char| matches!(c, '।' | ',' | '.' | '!' | '?'));
+                if let Some(&(rom, _)) = HINGLISH_TO_DEVANAGARI.iter().find(|&&(_, dev)| dev == core) {
+                    hits += 1;
+                    rom.to_string()
+                } else {
+                    raw.to_string()
+                }
+            })
+            .collect();
+        if hits > 0 {
+            return Some(OfflineTranslationOutput {
+                detected_source: TranslateLang::Hindi,
+                translated_text: converted.join(" "),
+                transliteration: Some(trimmed.to_string()),
+                confidence: 0.90,
+                matched_phrases: hits,
+            });
+        }
+    }
+
+    None
 }

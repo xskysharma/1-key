@@ -862,6 +862,7 @@ impl KeyboardEngine {
                 LanguageId::Russian,
                 LanguageId::Arabic,
                 LanguageId::Hindi,
+                LanguageId::Hinglish,
             ];
             let pos = all
                 .iter()
@@ -923,7 +924,27 @@ impl KeyboardEngine {
 
     fn build_response(&mut self, mut commands: Vec<InputCommand>, now_ms: u64) -> EngineResponse {
         let suggestions = self.compute_suggestions(now_ms);
-        let live_grammar_issues = if self.config.grammar_check_live && !self.config.focus_mode {
+        let is_hinglish_text = self
+            .config
+            .active_languages
+            .contains(&LanguageId::Hinglish)
+            && self
+                .field
+                .text_before_cursor
+                .to_lowercase()
+                .split_whitespace()
+                .any(|w| {
+                    matches!(
+                        w.trim_matches(|c: char| !c.is_alphabetic()),
+                        "kya" | "hai" | "hain" | "nahi" | "nahin" | "haan" | "hoon" | "bhai"
+                            | "yaar" | "theek" | "accha" | "achha" | "bahut" | "mein" | "toh"
+                            | "kaise" | "kahan" | "chalo" | "milte"
+                    )
+                });
+        let live_grammar_issues = if self.config.grammar_check_live
+            && !self.config.focus_mode
+            && !is_hinglish_text
+        {
             self.grammar.analyze(&self.field.text_before_cursor).issues.len()
         } else {
             0
@@ -1000,8 +1021,15 @@ impl KeyboardEngine {
             }
         }
 
-        // Priority 4: Live Grammar Fix Pill when issues exist in current sentence
-        if self.config.grammar_check_live && self.composing_word.is_empty() {
+        // Priority 4: Live Grammar Fix Pill when issues exist in current sentence (skipped for Hinglish code-switching!)
+        let is_hinglish_ctx = self.config.active_languages.contains(&LanguageId::Hinglish)
+            && self.field.text_before_cursor.to_lowercase().split_whitespace().any(|w| {
+                matches!(
+                    w.trim_matches(|c: char| !c.is_alphabetic()),
+                    "kya" | "hai" | "nahi" | "haan" | "hoon" | "bhai" | "yaar" | "theek" | "accha" | "mein" | "toh"
+                )
+            });
+        if self.config.grammar_check_live && self.composing_word.is_empty() && !is_hinglish_ctx {
             let report = self.grammar.analyze(&self.field.text_before_cursor);
             if let Some(first_issue) = report.issues.first() {
                 out.push(SuggestionItem {

@@ -38,4 +38,9 @@
         android:imeSubtypeLocale="hi_IN"
         android:imeSubtypeMode="keyboard"
         android:label="@string/subtype_hi" />
+    <subtype
+        android:icon="@mipmap/ic_launcher"
+        android:imeSubtypeLocale="en_IN"
+        android:imeSubtypeMode="keyboard"
+        android:label="@string/subtype_hinglish" />
 </input-method>
