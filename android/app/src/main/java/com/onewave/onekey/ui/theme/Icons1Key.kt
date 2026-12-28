@@ -592,4 +592,20 @@ object Icons1Key {
             }
         }.build()
     }
+
+    /** Crisp Android Keyboard Dismiss down chevron icon. */
+    val HideKeyboard: ImageVector by lazy {
+        ImageVector.Builder("HideKeyboard", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(6.5f, 9.5f)
+                lineTo(12f, 15f)
+                lineTo(17.5f, 9.5f)
+            }
+        }.build()
+    }
 }

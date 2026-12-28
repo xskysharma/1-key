@@ -210,6 +210,17 @@ class OneKeyImeService : InputMethodService(), LifecycleOwner, SavedStateRegistr
                         onSendAction = {
                             performEditorEnter()
                         },
+                        onHideKeyboard = {
+                            requestHideSelf(0)
+                        },
+                        onCycleLanguage = {
+                            val langs = cfg.active_languages
+                            if (langs.size > 1) {
+                                val nextIdx = (langs.indexOf(cfg.primary_language) + 1) % langs.size
+                                OneKeyRepository.updateConfig(cfg.copy(primary_language = langs[nextIdx]))
+                                triggerHaptic("ModifierTap")
+                            }
+                        },
                     )
                 }
             }

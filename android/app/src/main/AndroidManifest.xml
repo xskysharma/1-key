@@ -17,6 +17,7 @@
 
     <!-- Optional: exclusively for user-triggered on-device offline Typeless Voice Mode -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <queries>
         <intent>

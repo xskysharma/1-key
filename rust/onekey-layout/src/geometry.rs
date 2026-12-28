@@ -847,9 +847,9 @@ fn layout_bottom_row(
     // Standard contiguous bottom row (supports Left-Handed / Right-Handed ergonomic priority!)
     // Weights: [?123] [Globe/Emoji or ,] [Spacebar] [.] [Enter]
     let items: Vec<(&str, &str, f32, KeyRole, KeyAction, Vec<&str>)> = if show_dock {
-        let lp_w = if left_punct_label.len() > 1 { 1.15 } else { 0.95 };
-        let rp_w = if right_punct_label.len() > 1 { 1.25 } else { 0.95 };
-        let space_w = (6.60 - lp_w - rp_w).max(3.80);
+        let lp_w: f32 = if left_punct_label.len() > 1 { 1.15 } else { 0.95 };
+        let rp_w: f32 = if right_punct_label.len() > 1 { 1.25 } else { 0.95 };
+        let space_w: f32 = (6.60f32 - lp_w - rp_w).max(3.80f32);
         // When iOS utility dock is below, keep bottom row ultra-clean with smart context punctuation
         if handedness == Handedness::LeftHanded {
             vec![

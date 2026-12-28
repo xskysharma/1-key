@@ -611,8 +611,33 @@ impl KeyboardEngine {
                     }
                 } else {
                     self.flush_composing_into(&mut cmds);
-                    cmds.push(InputCommand::CommitText { text: text.clone() });
-                    self.field.text_before_cursor.push_str(text);
+                    // Zero-mistake punctuation snap: if user taps `. , ! ? ; :` right after an auto-inserted
+                    // trailing space (e.g. after picking a suggestion), cleanly pull punctuation back onto the word!
+                    if matches!(text.as_str(), "." | "," | "!" | "?" | ";" | ":")
+                        && self.field.text_before_cursor.ends_with(' ')
+                        && self
+                            .field
+                            .text_before_cursor
+                            .trim_end()
+                            .chars()
+                            .next_back()
+                            .map(|c| c.is_alphanumeric())
+                            .unwrap_or(false)
+                    {
+                        self.trim_tail_chars(1);
+                        cmds.push(InputCommand::DeleteSurrounding {
+                            before_chars: 1,
+                            after_chars: 0,
+                        });
+                        cmds.push(InputCommand::CommitText {
+                            text: format!("{} ", text),
+                        });
+                        self.field.text_before_cursor.push_str(text);
+                        self.field.text_before_cursor.push(' ');
+                    } else {
+                        cmds.push(InputCommand::CommitText { text: text.clone() });
+                        self.field.text_before_cursor.push_str(text);
+                    }
 
                     // Auto-capitalize after sentence-ending punctuation
                     if matches!(text.as_str(), "." | "!" | "?") && self.should_auto_capitalize() {

@@ -173,7 +173,7 @@ impl Default for LayoutConfig {
             forced_mode: None,
             show_number_row: true,
             show_bottom_utility_dock: true,
-            show_trackpoint_nub: true,
+            show_trackpoint_nub: false,
             show_spacebar_slider_hint: true,
             split_center_spine: true,
             passport_side_rails: true,

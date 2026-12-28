@@ -71,10 +71,30 @@ jobs:
           fi
           echo "PASS: INTERNET permission is strictly stripped."
 
+      - name: Decode permanent release keystore (when GitHub Secrets are configured)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "${KEYSTORE_BASE64}" ] && [ -n "${KEYSTORE_PASSWORD}" ] && [ -n "${KEY_ALIAS}" ] && [ -n "${KEY_PASSWORD}" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "${RUNNER_TEMP}/onekey-release.jks"
+            echo "ONEKEY_KEYSTORE_PATH=${RUNNER_TEMP}/onekey-release.jks" >> "$GITHUB_ENV"
+            echo "ONEKEY_KEYSTORE_PASSWORD=${KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+            echo "ONEKEY_KEY_ALIAS=${KEY_ALIAS}" >> "$GITHUB_ENV"
+            echo "ONEKEY_KEY_PASSWORD=${KEY_PASSWORD}" >> "$GITHUB_ENV"
+            echo "HAS_RELEASE_KEYSTORE=true" >> "$GITHUB_ENV"
+            echo "Release keystore configured — building production signed non-debuggable APKs."
+          else
+            echo "HAS_RELEASE_KEYSTORE=false" >> "$GITHUB_ENV"
+            echo "No release keystore secrets set — building unsigned release + debug APKs."
+          fi
+
       - name: Build Offline Flagship & BYOK APKs
         working-directory: android
         run: |
-          gradle assembleOfflineDebug assembleOfflineRelease assembleByokCloudDebug
+          gradle assembleOfflineDebug assembleOfflineRelease assembleByokCloudDebug assembleByokCloudRelease
 
       - name: Prepare versioned release APK bundle & SHA256SUMS
         run: |
@@ -83,9 +103,17 @@ jobs:
             TAG_NAME="v1.1.0"
           fi
           mkdir -p release-assets
+          if [ -f android/app/build/outputs/apk/offline/release/app-offline-release.apk ]; then
+            cp android/app/build/outputs/apk/offline/release/app-offline-release.apk "release-assets/1-Key-${TAG_NAME}-offline-release-signed.apk"
+          fi
+          if [ -f android/app/build/outputs/apk/byokCloud/release/app-byokCloud-release.apk ]; then
+            cp android/app/build/outputs/apk/byokCloud/release/app-byokCloud-release.apk "release-assets/1-Key-${TAG_NAME}-byokCloud-release-signed.apk"
+          fi
+          if [ -f android/app/build/outputs/apk/offline/release/app-offline-release-unsigned.apk ]; then
+            cp android/app/build/outputs/apk/offline/release/app-offline-release-unsigned.apk "release-assets/1-Key-${TAG_NAME}-offline-release-unsigned.apk"
+          fi
           cp android/app/build/outputs/apk/offline/debug/app-offline-debug.apk "release-assets/1-Key-${TAG_NAME}-offline-installable.apk"
           cp android/app/build/outputs/apk/byokCloud/debug/app-byokCloud-debug.apk "release-assets/1-Key-${TAG_NAME}-byokCloud-installable.apk"
-          cp android/app/build/outputs/apk/offline/release/app-offline-release-unsigned.apk "release-assets/1-Key-${TAG_NAME}-offline-release-unsigned.apk"
           (cd release-assets && sha256sum *.apk > SHA256SUMS.txt)
           ls -lh release-assets
 

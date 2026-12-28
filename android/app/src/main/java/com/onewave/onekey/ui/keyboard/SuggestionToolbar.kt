@@ -153,19 +153,8 @@ fun SuggestionToolbar(
                 }
 
                 if (suggestions.isEmpty()) {
-                    Text(
-                        text = when (posture) {
-                            "FoldableUnfoldedSplit" -> "1-Key Split • Offline"
-                            "PassportWide" -> "1-Key Passport • Offline"
-                            "FlipCoverMicro" -> "1-Key Cover"
-                            else -> "1-Key • Zero Tracking"
-                        },
-                        color = glass.textSecondary.copy(alpha = 0.58f),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        letterSpacing = 0.2.sp,
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                    )
+                    // Clean, distraction-free frosted suggestion strip (zero noisy tracker banners!)
+                    Spacer(Modifier.weight(1f))
                 } else {
                     suggestions.forEachIndexed { index, item ->
                         if (index > 0) {

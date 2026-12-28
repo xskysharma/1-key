@@ -45,7 +45,7 @@ data class LayoutConfigDto(
     val forced_mode: String? = null,
     val show_number_row: Boolean = true,
     val show_bottom_utility_dock: Boolean = true,
-    val show_trackpoint_nub: Boolean = true,
+    val show_trackpoint_nub: Boolean = false,
     val show_spacebar_slider_hint: Boolean = true,
     val split_center_spine: Boolean = true,
     val passport_side_rails: Boolean = true,

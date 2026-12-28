@@ -6,11 +6,19 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -21,6 +29,7 @@ import com.onewave.onekey.bridge.PrivacyStatusDto
 import com.onewave.onekey.bridge.SuggestionItemDto
 import com.onewave.onekey.bridge.SwipePointDto
 import com.onewave.onekey.service.VoiceUiState
+import com.onewave.onekey.ui.theme.Icons1Key
 import com.onewave.onekey.ui.theme.LocalLiquidGlass
 
 /**
@@ -53,6 +62,8 @@ fun OneKeyKeyboardRoot(
     onToggleStealth: () -> Unit,
     onOpenSettings: () -> Unit,
     onSendAction: () -> Unit,
+    onHideKeyboard: () -> Unit = {},
+    onCycleLanguage: () -> Unit = {},
 ) {
     val glass = LocalLiquidGlass.current
     val sheetShape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
@@ -165,6 +176,49 @@ fun OneKeyKeyboardRoot(
                     onCursorMove = onCursorMove,
                     onCommitAlternate = { alt -> onCommitRawText(alt) },
                 )
+            }
+        }
+
+        // Clean zero-waste Android system navigation strip: Hide Keyboard chevron + Language switcher (when multilingual!)
+        if (config.layout.show_bottom_utility_dock && activePanel == "Keys") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 1.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onHideKeyboard),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons1Key.HideKeyboard,
+                        contentDescription = "Hide keyboard",
+                        tint = glass.keyHintText.copy(alpha = 0.72f),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+
+                if (config.active_languages.size > 1) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .clickable(onClick = onCycleLanguage),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons1Key.Globe,
+                            contentDescription = "Switch language",
+                            tint = glass.keyHintText.copy(alpha = 0.72f),
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
             }
         }
     }

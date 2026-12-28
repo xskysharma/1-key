@@ -35,14 +35,28 @@ android {
         }
     }
 
+    signingConfigs {
+        val ksPath = System.getenv("ONEKEY_KEYSTORE_PATH")
+        if (!ksPath.isNullOrBlank() && file(ksPath).exists()) {
+            create("release") {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("ONEKEY_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ONEKEY_KEY_ALIAS")
+                keyPassword = System.getenv("ONEKEY_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
         debug {
             applicationIdSuffix = ".debug"
