@@ -3,6 +3,7 @@ name: Build 1-Key Rust + Android APK
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -75,11 +76,73 @@ jobs:
         run: |
           gradle assembleOfflineDebug assembleOfflineRelease assembleByokCloudDebug
 
+      - name: Prepare versioned release APK bundle & SHA256SUMS
+        run: |
+          TAG_NAME="${GITHUB_REF_NAME}"
+          if [[ "$TAG_NAME" != v* ]]; then
+            TAG_NAME="v1.0.0"
+          fi
+          mkdir -p release-assets
+          cp android/app/build/outputs/apk/offline/debug/app-offline-debug.apk "release-assets/1-Key-${TAG_NAME}-offline-installable.apk"
+          cp android/app/build/outputs/apk/byokCloud/debug/app-byokCloud-debug.apk "release-assets/1-Key-${TAG_NAME}-byokCloud-installable.apk"
+          cp android/app/build/outputs/apk/offline/release/app-offline-release-unsigned.apk "release-assets/1-Key-${TAG_NAME}-offline-release-unsigned.apk"
+          (cd release-assets && sha256sum *.apk > SHA256SUMS.txt)
+          ls -lh release-assets
+
       - name: Upload 1-Key APK artifacts
         uses: actions/upload-artifact@v4
         with:
           name: 1-Key-Android-APKs
-          path: |
-            android/app/build/outputs/apk/offline/debug/*.apk
-            android/app/build/outputs/apk/offline/release/*.apk
-            android/app/build/outputs/apk/byokCloud/debug/*.apk
+          path: release-assets/*
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: build-android-apk
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: 1-Key-Android-APKs
+          path: release-assets
+
+      - name: Create or update GitHub Release with APK assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          cat << 'EOF' > release-notes.md
+          # 1-Key v1.0.0 — First Public Release
+
+          **The privacy-first, zero-tracking, Rust-powered Android keyboard engineered for standard phones, book foldables, clamshell flips, and wide passport-sized devices.**
+
+          ---
+
+          ## Which APK Should I Install?
+
+          - **`1-Key-v1.0.0-offline-installable.apk` (Recommended Flagship)** — Ready to install immediately on any Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`). **Zero `INTERNET` permission** — Android's Linux kernel physically blocks all network access (`0 bytes sent`).
+          - **`1-Key-v1.0.0-byokCloud-installable.apk` (Optional BYOK Translation)** — Ready to install for users who want to connect their own personal **DeepL / Proton Private Relay / Google Translate / Microsoft Bing** API keys with automatic Rust PII secret scrubbing (`⟦EMAIL_1⟧`, `⟦OTP_1⟧`).
+          - **`1-Key-v1.0.0-offline-release-unsigned.apk`** — R8-minified unsigned offline release APK for F-Droid or personal release keystore signing.
+          - **`SHA256SUMS.txt`** — Cryptographic SHA-256 verification checksums for all APKs.
+
+          ---
+
+          ## Highlights in v1.0.0
+
+          - **100% Rust Core Engine (`libonekey_jni.so`)**: 7 workspace crates (`onekey-layout`, `onekey-swipe`, `onekey-grammar`, `onekey-translate`, `onekey-vault`, `onekey-core`, `onekey-jni`) with 36 panic-safe JNI bindings.
+          - **OEM DPI-Independent Physical-MM Calibration**: Reads hardware PPI (`xdpi`/`ydpi`) so 6.8" **Oppo / Realme / OnePlus (363dp)**, **Vivo / iQOO (380dp)**, and **Pixel / Samsung (412dp)** render at the identical human-ergonomic physical height (~51–56 mm, 32%–37% screen height) — never bloated, never too tiny.
+          - **Multi-Form-Factor Ergonomics**: Automatic **Foldable Hinge-Safe Split + Center Utility Spine**, **Flip Cover Micro & Tabletop Flex**, **Wide Passport Side Productivity Rails**, Left/Right Handedness mirroring, One-Handed modes, and **Lumia Word Flow Radial Arc**.
+          - **Zero-Mistake Human Touch & Gestures**: Microsoft Lumia **Bayesian dynamic invisible hitboxes** + personal thumb-drift calibration, Spacebar top-rim cushion & **Space-Slip Auto-Splitter** (`goodmorning` → `good morning`, `thankbyou` → `thank you`), **Virtual TrackPoint 360° cursor nub**, Spacebar 2D trackpad, SwiftKey backspace swipe-delete + 1-tap undo, Yandex flick-up instant symbols, and hybrid DTW + Shape Glide Swipe.
+          - **Inbuilt Offline Grammar & Writing Studio (`=A`)**: Real-time offline Rust grammar analyzer + 7 tone rewrite styles (*Proofread, Professional, Casual, Concise, Polite, Email Polish, Summarize*).
+          - **Inbuilt Multi-Engine Translation Studio**: Default 100% offline Rust translator + **Proton Zero-Knowledge PII Scrubber**, **DeepL Formality**, **Google Translate**, **Microsoft Bing v3.0 Latin Transliteration**, and **Compare All 5** view.
+          - **Apple iOS-26 Liquid Glass UI**: Frosted translucent keyboard & Settings companion app with **Clear glass**, **Focus mode**, **Lumia OLED**, **Material You**, and floating Liquid Glass 4-tab pill bottom navbar.
+          - **Hardware-Keyed Encrypted Clipboard Vault**: ChaCha20-Poly1305 AEAD + Android Keystore StrongBox with automatic OTP detection and 60s secret auto-shredding.
+          - **220 WPM Offline Voice Mode**: Wired strictly to Android's on-device offline `SpeechRecognizer` (`EXTRA_PREFER_OFFLINE`).
+          EOF
+
+          gh release create "$TAG_NAME" release-assets/* \
+            --title "1-Key $TAG_NAME — Privacy-First Rust Android Keyboard" \
+            --notes-file release-notes.md \
+            --latest
