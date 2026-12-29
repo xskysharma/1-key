@@ -18,7 +18,7 @@ def field(nodes):
     return next(n for n in nodes if n.get('class')=='android.widget.EditText')
 ime='com.onewave.onekey/.service.OneKeyImeService'
 print(adb('shell','ime','enable',ime),adb('shell','ime','set',ime))
-for width,height,density in [(1080,2400,476),(1080,2400,455),(1768,2208,420)]:
+for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
     adb('shell','wm','size',f'{width}x{height}')
     adb('shell','wm','density',density)
     name=str(density)
@@ -30,8 +30,20 @@ for width,height,density in [(1080,2400,476),(1080,2400,455),(1768,2208,420)]:
         tap(field(dump()));time.sleep(2)
         shot(name+'-typing')
         nodes=dump()
+        # UIAutomator's default window is the activity, so derive key centres
+        # from the fixed bottom navigation and Android logical display size.
+        nav=next(n for n in nodes if n.get('text')=='Privacy')
+        base=int(re.findall(r'\d+',nav.get('bounds'))[-1])
+        d=density/160
+        split=width/d>=595
+        unit=(width-4*d)/(12 if split else 10)
+        print('Layout',width,height,d,base,unit,flush=True)
         for c in 'kaise':
-            tap(next(n for n in nodes if n.get('content-desc')==c))
+            row=0 if c in 'qwertyuiop' else 1
+            index=['qwertyuiop','asdfghjkl'][row].index(c)
+            x=2*d+unit*(.5+index+.5*row+(2 if split and index>=(4 if row else 5) else 0))
+            y=base+d*(7+46+55*(row+.5))
+            adb('shell','input','tap',int(x),int(y))
         time.sleep(1)
         shot(name+'-result')
         actual=field(dump()).get('text')

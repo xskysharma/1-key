@@ -85,16 +85,16 @@ public class OneKeyImeService extends InputMethodService {
   if(data.startsWith("a "))u.add(l,new View(this),.5f,-1,0);
   for(int i=0;i<names.length;i++){
    String s=names[i];
-   if(split && i==names.length/2)u.add(l,new View(this),2,-1,0);
+   if(split && i==names.length/2 && !data.contains("SPACE"))u.add(l,new View(this),2,-1,0);
    if(split && s.equals("SPACE")){cell(l,s,1.65f);u.add(l,new View(this),2,-1,0);cell(l,s,1.65f);continue;}
    cell(l,s,s.equals("SPACE")?4:s.length()>1||"⌫⇧↵".contains(s)?1.5f:1);
   }
   if(data.startsWith("a "))u.add(l,new View(this),.5f,-1,0);
  }
- String enter(){switch(action){case 2:return "Go";case 3:return "⌕";case 4:return "➤";case 5:return "⇥";case 6:return "✓";case 7:return "⇤";default:return "↵";}}
+ String enter(){switch(action){case 2:return "Go";case 3:return "Go";case 4:return "➤";case 5:return "⇥";case 6:return "✓";case 7:return "⇤";default:return "↲";}}
  void cell(LinearLayout l,String s,float w){
   boolean space=s.equals("SPACE"),go=s.equals("↵"),special=w>1&&!space;
-  String title=space?(language==0?"EN  ·  हि":"English"):go?enter():s.equals("⇧")&&caps?"⇪":s;
+  String title=s.equals("☺")?"☺︎":space?(language==0?"EN  ·  हि":"English"):go?enter():s.equals("⇧")&&caps?"⇪":s;
   TextView t=u.label(title,space?13:s.length()>1||title.equals("Go")?15:new int[]{22,25,19}[pref("Letters")],go?0xff06251b:space?u.sub:u.ink);
   t.setAutoSizeTextTypeUniformWithConfiguration(10,Math.round(t.getTextSize()/getResources().getDisplayMetrics().scaledDensity),1,android.util.TypedValue.COMPLEX_UNIT_SP);
   t.setTag(s);t.setClickable(true);t.setFocusable(true);t.setContentDescription(space?"Space":go?"Enter":s.equals("⌫")?"Delete":s.equals("⇧")?"Shift":s);
@@ -129,7 +129,7 @@ public class OneKeyImeService extends InputMethodService {
    }
   }
   if(words.length>0){for(String word:words){String captured=token;tool(word,()->replace(captured,word),1);}}
-  else {tool("A✓",()->review(false),1);tool("अ⇄A",()->review(true),1);tool("Edit",()->go(3),1);tool("☺",()->go(2),1);}
+  else {tool("A✓",()->review(false),1);tool("अ⇄A",()->review(true),1);tool("Edit",()->go(3),1);tool("☺︎",()->go(2),1);}
   tool("⚙",this::studio,.75f);
  }
  void replace(String was,String word){
