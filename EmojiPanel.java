@@ -20,7 +20,7 @@ public final class EmojiPanel {
   for(String[] row:all)if(row.length==4)groups.add(row[0]);
   HorizontalScrollView tabs=new HorizontalScrollView(u.c);tabs.setHorizontalScrollBarEnabled(false);
   LinearLayout bar=u.line(false);tabs.addView(bar);panel.addView(tabs,-1,u.dp(41));
-  GridView grid=new GridView(u.c);grid.setColumnWidth(u.dp(43));grid.setNumColumns(GridView.AUTO_FIT);grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+  int size=u.p.getInt("emojiSize",26);GridView grid=new GridView(u.c);grid.setColumnWidth(u.dp(size+17));grid.setNumColumns(GridView.AUTO_FIT);grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
   grid.setVerticalSpacing(u.dp(2));grid.setGravity(Gravity.CENTER);u.add(panel,grid,1,0,0);
   ArrayList<String[]> rows=new ArrayList<>();Paint font=new Paint();font.setTextSize(u.dp(25));
   BaseAdapter list=new BaseAdapter(){
@@ -29,9 +29,9 @@ public final class EmojiPanel {
    public long getItemId(int i){return i;}
    public View getView(int i,View old,ViewGroup root){
     TextView t=old==null?u.label("",25,u.ink):(TextView)old;String[] row=rows.get(i);
-    boolean ok=font.hasGlyph(row[2]);t.setText(ok?row[2]:row[3]);t.setTextSize(ok?25:10);
+    EmojiArt.bind(t,u,row[2],size);if(t.getText().length()>0)t.setTextSize(size);
     t.setMaxLines(3);t.setEllipsize(android.text.TextUtils.TruncateAt.END);t.setContentDescription(row[3]);
-    t.setLayoutParams(new AbsListView.LayoutParams(-1,u.dp(48)));return t;
+    t.setLayoutParams(new AbsListView.LayoutParams(-1,u.dp(size+22)));return t;
    }
   };
   grid.setAdapter(list);grid.setOnItemClickListener((p,v,i,id)->send.accept(rows.get(i)[2]));
@@ -41,7 +41,7 @@ public final class EmojiPanel {
    tab.setOnClickListener(v->{
     for(int i=0;i<bar.getChildCount();i++)bar.getChildAt(i).setBackground(null);
     tab.setBackground(u.box(u.tint,22));rows.clear();
-    for(String[] row:all)if(row.length==4&&(group.equals("New")?row[1].equals("E18.0")||row[1].equals("E17.0"):row[0].equals(group)))rows.add(row);
+    for(String[] row:all)if(row.length==4&&(group.equals("New")?row[1].equals("E17.0"):row[0].equals(group)))rows.add(row);
     list.notifyDataSetChanged();grid.setSelection(0);
    });bar.addView(tab,-2,u.dp(39));
   }

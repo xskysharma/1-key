@@ -16,6 +16,7 @@ public final class KeyIcon extends TextView{
   float k=Math.min(Math.min(getWidth(),getHeight())*.81f,getResources().getDisplayMetrics().density*(id.equals("Settings")?23:30))/24;
   c.save();c.translate(getWidth()/2f,getHeight()/2f);c.scale(k,k);c.translate(-12,-12);
   switch(id){
+   case "Sticker":lines(c,3,3,21,3,21,15,15,21,3,21,3,3);lines(c,15,21,15,15,21,15);lines(c,8,9,8,10);lines(c,14,9,14,10);c.drawArc(7,10,15,16,25,130,false,p);break;
    case "⇧":lines(c,3,12,12,3,21,12,16.5f,12,16.5f,20,7.5f,20,7.5f,12,3,12);
     if(getText().length()>0&&!"⇧".contentEquals(getText()))lines(c,10,15,14,15);break;
    case "⌫":lines(c,2,12,8,4.5f,22,4.5f,22,19.5f,8,19.5f,2,12);lines(c,12,9,18,15);lines(c,12,15,18,9);break;

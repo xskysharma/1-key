@@ -87,6 +87,7 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
             expect('kaise to to')
             adb('shell','input','tap',int(2*d+unit*2),int(base+d*(56+57*3.5)))
             time.sleep(1)
+            time.sleep(.7)
             shot('emoji')
             adb('shell','input','tap',int(24*d),int(base+d*120))
             time.sleep(.5)
@@ -95,7 +96,8 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
             print('Emoji inserted',value,flush=True)
             adb('shell','input','tap',width-int(24*d),int(base+d*32))
             time.sleep(1)
-            assert any(n.get('text')=='Preferences' for n in dump()),'Gear missing'
+            assert any(n.get('text')=='1-key settings' for n in dump()),'Gear missing'
+            adb('shell','input','keyevent','4');time.sleep(.6)
             page('Privacy');page('Private mode');page('Setup')
             tap(field(dump()));time.sleep(1.5);shot('private')
             press('t');press('e');press('h');press('space')
@@ -150,8 +152,3 @@ def rollover():
     print(result,flush=True)
     assert 'typed=qoqoqoqoqo' in result
 if 'RUNNER_TEMP' in __import__('os').environ:rollover()
-adb('shell','am','start','-W','-n','com.onewave.onekey.translate/.Updates')
-time.sleep(1)
-shot('updates')
-assert any(n.get('text')=='Check now' for n in dump()),'Update screen unavailable'
-

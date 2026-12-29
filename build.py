@@ -13,6 +13,8 @@ def build():
     out.mkdir()
     from languages import generate
     generate()
+    from artwork import pack
+    pack(out/"data")
     run('rustc','--edition=2021','--test','engine.rs','-o','out/tests')
     run('./out/tests')
     for abi,target,cc in [('arm64-v8a','aarch64-linux-android','aarch64-linux-android'),('armeabi-v7a','armv7-linux-androideabi','armv7a-linux-androideabi'),('x86_64','x86_64-linux-android','x86_64-linux-android')]:
@@ -29,7 +31,7 @@ def build():
         folder.mkdir(parents=True,exist_ok=True)
         shutil.copy(f,folder)
     run(bt/'aapt2','compile','--dir',out/'res','-o',out/'res.zip')
-    for main in [True,False]:
+    for main in [True]:
         name='1-key' if main else '1-key-Translate'
         folder=out/name
         folder.mkdir()
@@ -42,9 +44,9 @@ def build():
         with zipfile.ZipFile(tmp,'a',zipfile.ZIP_DEFLATED) as z:
             z.write(folder/'classes.dex','classes.dex')
             if main:
-                for f in out.glob("data/*"): z.write(f,"assets/"+f.name)
+                for f in out.glob("data/*"): z.write(f,"assets/"+f.name,zipfile.ZIP_STORED if f.suffix==".bin" else zipfile.ZIP_DEFLATED)
                 for f in out.glob('lib/*/*.so'): z.write(f,f.relative_to(out))
-        apk=out/(name+'-1.0.6.apk')
+        apk=out/(name+'-1.0.7.apk')
         run(bt/'zipalign','-f','4',tmp,apk)
         permissions=subprocess.check_output([bt/'aapt','dump','permissions',apk]).decode()
         print(permissions)

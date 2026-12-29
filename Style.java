@@ -13,13 +13,23 @@ public final class Style {
   c=ctx;p=c.getSharedPreferences("layout5",0);
   int theme=p.getInt("Theme",0);
   dark=theme==2 || theme==3 || theme==0 && (c.getResources().getConfiguration().uiMode&48)==Configuration.UI_MODE_NIGHT_YES;
-  bg=dark?0xff09090b:0xffeaeef7; ink=dark?0xfff7fafb:0xff121a20;
-  key=dark?0xff1c1c20:0xffffffff;tint=dark?0xff414958:0xffdae3fa;
-  accent=theme==3?0xff006859:0xff385bd6;sub=dark?0xffbebec8:0xff555965;
+  bg=dark?0xff15151f:0xffededf7; ink=dark?0xfff7fafb:0xff121a20;
+  key=dark?0xff232431:0xffffffff;tint=dark?0xff414958:0xffdae3fa;
+  accent=theme==3?0xff006859:0xff46628c;sub=dark?0xffbebec8:0xff555965;
+  if(theme>=4){
+   accent=new int[]{0xff006b67,0xff875037,0xff6c518e,0xff36643a,0xff963646,0xff245ca1}[theme-4];
+   bg=android.graphics.Color.rgb(221+android.graphics.Color.red(accent)/6,221+android.graphics.Color.green(accent)/6,221+android.graphics.Color.blue(accent)/6);
+   tint=bg-0x101010;
+  }
   if(ctx instanceof android.inputmethodservice.InputMethodService && dark){
    bg=theme==3?0xff102421:0xff15171d;key=theme==3?0xff213e3b:0xff30343c;
    if(theme==3)tint=0xff345956;
   }
+ }
+ public GradientDrawable raised(int colour,int r){
+  int top=android.graphics.Color.argb(255,Math.min(255,android.graphics.Color.red(colour)+9),Math.min(255,android.graphics.Color.green(colour)+9),Math.min(255,android.graphics.Color.blue(colour)+9));
+  GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{top,colour,colour,colour,colour-0x070707});
+  g.setCornerRadius(dp(r));return g;
  }
  public int dp(float n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
  public GradientDrawable box(int colour,int r){GradientDrawable g=new GradientDrawable();g.setColor(colour);g.setCornerRadius(dp(r));return g;}

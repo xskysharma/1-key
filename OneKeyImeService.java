@@ -86,6 +86,12 @@ public class OneKeyImeService extends InputMethodService {
     if(!trail.isEmpty()){pen.setColor(u.dark?0xe084afff:0xc6385bd6);pen.setStrokeWidth(u.dp(5));pen.setStrokeJoin(Paint.Join.ROUND);pen.setStrokeCap(Paint.Cap.ROUND);pen.setStyle(Paint.Style.STROKE);c.drawPath(trail,pen);}
    }
    public boolean dispatchTouchEvent(MotionEvent e){
+    if(page==1&&!locked){
+     if(e.getActionMasked()==0)startMenu=e.getX();
+     if(e.getActionMasked()==1&&Math.abs(startMenu-e.getX())>u.dp(60)){
+      MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(3);super.dispatchTouchEvent(cancel);cancel.recycle();second=!second;draw();return true;
+     }
+    }
     if(e.getActionMasked()==MotionEvent.ACTION_POINTER_DOWN){
      for(Touch t:new ArrayList<>(active))t.flush();
     }
@@ -98,7 +104,7 @@ public class OneKeyImeService extends InputMethodService {
   return frame;
  }
  public void onStartInputView(EditorInfo info,boolean restarting){
-  super.onStartInputView(info,restarting);
+  super.onStartInputView(info,restarting);clearSession();
   u=new Style(this);
   int type=info.inputType,cls=type&15,var=type&4080;
   numeric=cls==2||cls==3||cls==4;
@@ -110,11 +116,12 @@ public class OneKeyImeService extends InputMethodService {
   caps=symbols=alt=false;clearUndo();loadLanguage();page=0;lastShift=lastSpace=0;selected=token="";draw();
  }
  public void onFinishInputView(boolean finishing){
-  resetTouches();clearUndo();timer.removeCallbacksAndMessages(null);selected=token="";keys.clear();if(frame!=null)frame.removeAllViews();strip=null;super.onFinishInputView(finishing);
+  clearSession();resetTouches();clearUndo();timer.removeCallbacksAndMessages(null);selected=token="";keys.clear();if(frame!=null)frame.removeAllViews();strip=null;super.onFinishInputView(finishing);
  }
  void draw(){
   if(frame==null || u==null)return;
   timer.removeCallbacksAndMessages(null);
+  if(session!=null)session.cancel();
   resetTouches();frame.removeAllViews();keys.clear();strip=null;frame.setBackgroundColor(u.bg);
   float density=getResources().getDisplayMetrics().density;
   int width=frame.getWidth()-frame.getPaddingLeft()-frame.getPaddingRight();
@@ -126,12 +133,18 @@ public class OneKeyImeService extends InputMethodService {
   toolbar=u.dp(height<450?40:49);
   rowH=Math.min(u.dp(new int[]{57,49,64}[pref("Height")]),Math.max(u.dp(30),(u.dp(height*(height<480?.59f:.44f))-toolbar)/count));
   int reach=pref("Reach");
-  int span=reach==1||reach==2?Math.min(width,Math.max(u.dp(300),Math.min(u.dp(360),(int)(width*.81)))):width;
+  int span=reach==5?Math.min(width,u.dp(322)):reach==1||reach==2?Math.min(width,Math.max(u.dp(300),Math.min(u.dp(360),(int)(width*.81)))):width;
   board=u.line(true);board.setPadding(u.dp(2),0,u.dp(2),u.dp(3));board.setMotionEventSplittingEnabled(true);
   frame.addView(board,new FrameLayout.LayoutParams(span,-2,reach==1?Gravity.LEFT:reach==2?Gravity.RIGHT:Gravity.CENTER_HORIZONTAL));
+  if(page==1&&!locked||page==0&&query==null&&!numeric&&u.p.getBoolean(symbols?"Emoji in symbols keyboard":"Emoji fast-access row",false))emojiRow(board);
+  if(reach==5){
+   board.setBackground(u.raised(u.bg,18));board.setElevation(u.dp(4));
+   TextView handle=u.label("━━━━",15,u.sub);handle.setContentDescription("Move keyboard");board.addView(handle,-1,u.dp(28));
+   handle.setOnTouchListener(new View.OnTouchListener(){float origin;public boolean onTouch(View v,MotionEvent e){if(e.getActionMasked()==0)origin=e.getRawX()-board.getTranslationX();float limit=(frame.getWidth()-board.getWidth())/2f;board.setTranslationX(Math.max(-limit,Math.min(limit,e.getRawX()-origin)));return true;}});
+  }
   strip=u.line(false);board.addView(strip,-1,toolbar);refresh();
   if(page!=0){panel(count*rowH);return;}
-  if(numeric){row("1 2 3 ⌫");row("4 5 6 -");row("7 8 9 +");row(". 0 , ↵");return;}
+  if(numeric){row("1 2 3 -");row("4 5 6 SPACE");row("7 8 9 ⌫");row(", 0 . ↵");return;}
   if(nativePage&&!symbols){alphabetRows();return;}
   if(numbers)row("1 2 3 4 5 6 7 8 9 0");
   if(symbols){
@@ -154,7 +167,7 @@ public class OneKeyImeService extends InputMethodService {
    if(split && i==names.length/2 && !data.contains("SPACE"))u.add(l,new View(this),2,-1,0);
    if(split && s.equals("SPACE")){cell(l,s,1.65f);u.add(l,new View(this),2,-1,0);cell(l,s,1.65f);continue;}
    boolean edge=data.startsWith("a ")&&(i==0||i==names.length-1);
-   cell(l,s,edge?1.5f:s.equals("SPACE")?4:s.equals("⌫")||s.equals("⇧")||s.equals("↵")||s.equals("ABC")||s.equals("?123")||s.equals("=/<")?1.5f:1);
+   cell(l,s,numeric?1:edge?1.5f:s.equals("SPACE")?4:s.equals("⌫")||s.equals("⇧")||s.equals("↵")||s.equals("ABC")||s.equals("?123")||s.equals("=/<")?1.5f:1);
    if(edge){View v=l.getChildAt(l.getChildCount()-1);v.setPadding(i==0?halfPitch:0,0,i==0?0:halfPitch,0);}
   }
   
@@ -162,7 +175,7 @@ public class OneKeyImeService extends InputMethodService {
  String enter(){switch(action){case 2:return "Go";case 3:return "Go";case 4:return "➤";case 5:return "⇥";case 6:return "✓";case 7:return "⇤";default:return "↲";}}
  void cell(LinearLayout l,String s,float w){
   boolean space=s.equals("SPACE"),go=s.equals("↵"),special=!space&&w>1&&!s.equals("a")&&!s.equals("l");
-  String title=s.equals("☺")?"☺︎":space?(nativePage?locale.toUpperCase(Locale.ROOT)+"   "+(sheet+1)+"/"+((alphabet.length+26)/27):language==0?"EN  ·  हि":"English"):go?enter():s.equals("⇧")&&caps?"⇪":s;
+  String title=numeric&&space?"␣":s.equals("☺")?"☺︎":space?(nativePage?locale.toUpperCase(Locale.ROOT)+"   "+(sheet+1)+"/"+((alphabet.length+26)/27):language==0?"EN  ·  हि":"English"):go?enter():s.equals("⇧")&&caps?"⇪":s;
   TextView t=u.label(title,space?13:s.length()>1||title.equals("Go")?15:new int[]{24,27,21}[pref("Letters")],go?0xffffffff:space?u.sub:u.ink);
   int digit="qwertyuiop".indexOf(s);
   if(digit>=0&&!nativePage&&!symbols&&rowH>=u.dp(46)&&!(u.p.getBoolean("Number row",false)||password&&u.p.getBoolean("Password numbers",false))){
@@ -200,12 +213,12 @@ public class OneKeyImeService extends InputMethodService {
   if(s.matches("[a-z]")||nativePage&&Character.isLetter(s.charAt(0))){keys.add(t);if(shift||caps)t.setText(s.toUpperCase(Locale.ROOT));}
   if(s.equals("⇧"))keys.add(t);
   int color=go?u.accent:special?u.tint:on("Key outlines")||space?u.key:u.bg;
-  int radius=go||s.equals("ABC")||s.equals("?123")?25:space?13:9;
+  int radius=numeric?30:go||s.equals("ABC")||s.equals("?123")?25:space?6:6;
   StateListDrawable surface=new StateListDrawable();
-  surface.addState(new int[]{android.R.attr.state_pressed},u.box(u.dark?0xff516a99:0xffb1caff,radius));
-  surface.addState(new int[]{},u.box(color,radius));
-  int gap=u.dp(1.6f);
-  t.setBackground(new InsetDrawable(surface,gap+(w>1&&s.equals("a")?halfPitch:0),u.dp(2.8f),gap+(w>1&&s.equals("l")?halfPitch:0),u.dp(2.8f)));
+  surface.addState(new int[]{android.R.attr.state_pressed},u.box(u.dark?0xff516a99:0xffa5c6fa,radius));
+  surface.addState(new int[]{},on("Raised keys")?u.raised(color,radius):u.box(color,radius));
+  int gap=u.dp(2.1f);
+  t.setBackground(new InsetDrawable(surface,gap+(w>1&&s.equals("a")?halfPitch:0),u.dp(3.7f),gap+(w>1&&s.equals("l")?halfPitch:0),u.dp(3.7f)));
   t.setPadding(0,0,0,0);
   t.setOnTouchListener(new Touch(s));u.add(l,t,w,-1,0);
  }
@@ -219,7 +232,7 @@ public class OneKeyImeService extends InputMethodService {
    gear.setOnClickListener(v->studio());strip.addView(gear,u.dp(48),toolbar);return;
   }
   TextView t=u.button(s,f);
-  if(Arrays.asList("Settings","Tools","Proofread","Paste","⌫","Edit","Language","☺").contains(s)){
+  if(Arrays.asList("Settings","Tools","Search","Proofread","Paste","⌫","Edit","Language","☺").contains(s)){
    t=new KeyIcon(this,s,u.ink);t.setOnClickListener(v->f.run());
   }t.setMinHeight(0);t.setBackground(null);t.setTextSize(16);t.setSingleLine();t.setEllipsize(android.text.TextUtils.TruncateAt.END);u.add(strip,t,weight,-1,1);
  }
@@ -227,7 +240,11 @@ public class OneKeyImeService extends InputMethodService {
  void refresh(){
   if(strip==null)return;
   strip.removeAllViews();
-  if(page!=0){tool("‹ ABC",()->go(0),1);strip.addView(u.label(new String[]{"","Tools","Emoji","Edit","Proofread","Translate","Reach"}[page],16,u.ink),new LinearLayout.LayoutParams(0,-1,2));if(page==2)tool("⌫",()->tap("⌫"),1);else tool("⌄",this::hide,1);tool("Settings",this::studio,1);return;}
+  if(query!=null&&!locked){searchBar();return;}
+  if(page==1&&!locked){
+   tool("×",()->go(0),1);tool("Paste",()->go(7),1);tool("Proofread",()->review(false),1);tool("अ⇄A",()->review(true),1);tool("Search",()->{query="";go(0);},1);return;
+  }
+  if(page!=0){tool("‹ ABC",()->go(0),1);strip.addView(u.label(new String[]{"","Tools","Emoji","Edit","Proofread","Translate","Reach","Clipboard","GIF","Sticker"}[page],16,u.ink),new LinearLayout.LayoutParams(0,-1,2));if(page==2)tool("⌫",()->tap("⌫"),1);else tool("⌄",this::hide,1);tool("Settings",this::studio,1);return;}
   
   TextView tools=new KeyIcon(this,"Tools",u.ink);tools.setOnClickListener(v->go(1));
   tools.setBackground(new InsetDrawable(u.box(u.tint,24),u.dp(5)));strip.addView(tools,toolbar,toolbar);
@@ -254,7 +271,7 @@ public class OneKeyImeService extends InputMethodService {
     TextView item=(TextView)strip.getChildAt(strip.getChildCount()-1);
     item.setAutoSizeTextTypeUniformWithConfiguration(11,16,1,android.util.TypedValue.COMPLEX_UNIT_SP);
     if(strip.getChildCount()==2){item.setTypeface(Typeface.DEFAULT_BOLD);item.setTextColor(u.dark?0xffa4c6ff:0xff2447ab);}}}
-  else {tool("Proofread",()->review(false),1);tool("अ⇄A",()->review(true),1);tool("Edit",()->go(3),1);if(on("Paste shortcut"))tool("Paste",()->getCurrentInputConnection().performContextMenuAction(android.R.id.paste),1);tool("Language",this::chooseLanguage,1);}
+  else {tool("Search",()->{query="";go(0);},1);tool("Proofread",()->review(false),1);tool("अ⇄A",()->review(true),1);tool("Edit",()->go(3),1);if(on("Paste shortcut"))tool("Paste",()->go(7),1);tool("Language",this::chooseLanguage,1);}
   tool("Settings",this::studio,.85f);
  }
  void replace(String was,String word){
@@ -266,7 +283,8 @@ public class OneKeyImeService extends InputMethodService {
   shift=false;updateShift();refresh();
  }
  void picker(){getSystemService(InputMethodManager.class).showInputMethodPicker();}
- void studio(){hide();startActivity(new Intent(this,Studio.class).putExtra("preferences",true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));}
+ void studio(){settings(5);}
+ void settings(int section){hide();startActivity(new Intent(this,Studio.class).putExtra("section",section).putExtra("preferences",true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));}
  void hide(){requestHideSelf(0);}
  void panelRow(LinearLayout parent,String items,java.util.function.Consumer<String> handler){
   LinearLayout r=u.line(false);u.add(parent,r,1,0,0);
@@ -284,11 +302,12 @@ public class OneKeyImeService extends InputMethodService {
    panelRow(p,"←|↑|↓|→|⌫",s->sendDownUpKeyEvents(new int[]{21,19,20,22,67}[Arrays.asList("←","↑","↓","→","⌫").indexOf(s)]));
    panelRow(p,"ABC|Hide",s->{if(s.equals("ABC"))go(0);else hide();});
   }else if(page==1){
-   for(String items:new String[]{"Proofread|Translate|Edit","Reach|Numbers|Emoji","Switch IME|Settings|Hide"})panelRow(p,items,s->{
-    switch(s){case "Proofread":review(false);break;case "Translate":review(true);break;case "Edit":go(3);break;case "Reach":go(6);break;
-     case "Numbers":u.p.edit().putBoolean("Number row",!u.p.getBoolean("Number row",false)).apply();go(0);break;
-     case "Emoji":go(2);break;case "Switch IME":picker();break;case "Settings":studio();break;default:hide();}
-   });
+   grid(p);
+  }else if(page==7&&!locked){clipboard(p);
+  }else if(page==5&&!locked){translation(p);
+  }else if(page==8||page==9){
+   u.add(p,u.label("Copy a "+(page==8?"GIF":"sticker")+" to the system clipboard, then paste it into a compatible editor.",16,u.sub),1,0,16);
+   panelRow(p,"Paste|Back",s->{if(s.equals("Paste")&&!locked)getCurrentInputConnection().performContextMenuAction(android.R.id.paste);go(0);});
   }else if(page==2){
    EmojiPanel.open(u,p,emoji->{InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.commitText(emoji,1);});
   }else if(page==3){
@@ -306,14 +325,122 @@ public class OneKeyImeService extends InputMethodService {
     TextView t=u.button(text,()->{InputConnection ic=getCurrentInputConnection();if(ic!=null&&selected.equals(String.valueOf(ic.getSelectedText(0))))ic.commitText(text,1);selected="";go(0);});
     t.setEllipsize(android.text.TextUtils.TruncateAt.END);t.setMaxLines(3);u.add(p,t,1,0,4);
    }
-   if(page==5)panelRow(p,"Open online translator",s->translate());
   }
  }
- void translate(){
-  String pkg="com.onewave.onekey.translate";
-  if(locked||getPackageManager().checkSignatures(getPackageName(),pkg)!=0){Toast.makeText(this,"Install the matching 1-key Translate app first",Toast.LENGTH_SHORT).show();return;}
-  Intent i=new Intent(Intent.ACTION_PROCESS_TEXT).setClassName(pkg,pkg+".Translate").setType("text/plain").putExtra(Intent.EXTRA_PROCESS_TEXT,(CharSequence)selected).putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY,true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK);
-  try{startActivity(i);}catch(ActivityNotFoundException e){Toast.makeText(this,"Translator unavailable",Toast.LENGTH_SHORT).show();}
+ String query=null;
+ CancellationSignal session;
+ ArrayList<String> clips=new ArrayList<>();
+ HashMap<String,Long> expiry=new HashMap<>();
+ void clearSession(){
+  query=null;clips.clear();expiry.clear();
+  if(session!=null)session.cancel();session=null;
+ }
+ void submitSearch(){
+  if(locked||query==null||query.trim().isEmpty())return;
+  android.net.Uri link=android.net.Uri.parse("https://duckduckgo.com/").buildUpon().appendQueryParameter("q",query.trim()).build();
+  query=null;go(0);
+  try{startActivity(new Intent(Intent.ACTION_VIEW,link).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}
+  catch(ActivityNotFoundException e){Toast.makeText(this,"No browser available",Toast.LENGTH_SHORT).show();}
+ }
+ void searchBar(){
+  tool("×",()->{query=null;go(0);},.6f);
+  TextView q=u.label(query.isEmpty()?"Search DuckDuckGo":query,15,u.ink);
+  q.setBackground(u.raised(u.key,22));q.setSingleLine();q.setEllipsize(android.text.TextUtils.TruncateAt.START);
+  u.add(strip,q,4,-1,4);tool("Search",this::submitSearch,1);
+ }
+ void emojiRow(LinearLayout parent){
+  HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setHorizontalScrollBarEnabled(false);
+  LinearLayout line=u.line(false);
+  for(String face:"😂 😘 😀 ❤️ 😭 😍 😁 👌 🕊️ 🙏 🔥 🎉 👍 😎".split(" ")){
+   TextView t=EmojiArt.tile(u,face,23);t.setOnClickListener(v->{if(getCurrentInputConnection()!=null)getCurrentInputConnection().commitText(face,1);});
+   line.addView(t,Math.max(u.dp(36),getMaxWidth()/10),u.dp(42));
+  }
+  scroll.addView(line);parent.addView(scroll,-1,u.dp(43));
+ }
+ void grid(LinearLayout p){
+  String[][] names=second?new String[][]{{"Clipboard","Search"},{"Proofread","Translate"},{"Layout","Switch"}}:
+    new String[][]{{"Settings","GIF"},{"Sticker","Emoji"},{"Theme","Editing"}};
+  String[][] icons=second?new String[][]{{"Paste","Search"},{"Proofread","Language"},{"Keys","Sliders"}}:
+    new String[][]{{"Settings","GIF"},{"Sticker","☺"},{"Display","Edit"}};
+  p.setPadding(u.dp(13),u.dp(3),u.dp(13),0);
+  for(int i=0;i<3;i++){
+   LinearLayout line=u.line(false);u.add(p,line,1,0,0);
+   for(int j=0;j<2;j++){
+    String name=names[i][j],id=icons[i][j];LinearLayout tile=u.line(false);
+    tile.setBackground(u.raised(u.key,32));tile.setPadding(u.dp(11),0,u.dp(9),0);
+    tile.addView(id.equals("GIF")?u.label("GIF",15,u.ink):new KeyIcon(this,id,u.ink),u.dp(32),-1);
+    TextView title=u.label(name,15,u.ink);title.setSingleLine();title.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+    title.setAutoSizeTextTypeUniformWithConfiguration(10,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+    u.add(tile,title,1,-1,5);tile.addView(u.label("›",24,u.sub));
+    tile.setOnClickListener(v->{switch(name){
+     case "Settings":studio();break;case "Theme":settings(6);break;
+     case "Emoji":go(2);break;case "Editing":go(3);break;case "Clipboard":go(7);break;
+     case "Search":query="";go(0);break;case "Proofread":review(false);break;
+     case "Translate":review(true);break;case "Switch":picker();break;case "Layout":go(6);break;
+     case "GIF":case "Sticker":go(name.equals("GIF")?8:9);break;
+    }});u.add(line,tile,1,-1,4);
+   }
+  }
+  TextView dots=u.label(second?"○   ●":"●   ○",16,u.sub);
+  dots.setContentDescription("Change tools page");dots.setOnClickListener(v->{second=!second;draw();});
+  p.addView(dots,-1,u.dp(36));
+ }
+ boolean second;
+ float startMenu;
+ void clipboard(LinearLayout p){
+  long now=SystemClock.elapsedRealtime();
+  clips.removeIf(s->expiry.get(s)<=now);expiry.keySet().retainAll(clips);
+  if(locked)return;
+  ClipboardManager cm=getSystemService(ClipboardManager.class);
+  ClipData clip=cm.getPrimaryClip();
+  boolean secret=clip!=null&&clip.getDescription().getExtras()!=null&&clip.getDescription().getExtras().getBoolean("android.content.extra.IS_SENSITIVE",false);
+  CharSequence text=clip!=null&&!secret&&clip.getItemCount()>0?clip.getItemAt(0).getText():null;
+  ArrayList<String> visible=new ArrayList<>(clips);
+  if(text!=null&&text.length()>0&&text.length()<=4096){
+   String value=text.toString();visible.remove(value);visible.add(0,value);
+   if(u.p.getBoolean("Session clips",false)&&!expiry.containsKey(value)){
+    clips.add(0,value);expiry.put(value,now+60000L*new int[]{60,5,15,30}[pref("Keep clips for")]);
+    if(clips.size()>10)expiry.remove(clips.remove(10));
+   }
+  }
+  ScrollView scroll=new ScrollView(this);LinearLayout items=u.line(true);scroll.addView(items);u.add(p,scroll,1,0,3);
+  if(visible.isEmpty())u.add(items,u.label("Copy text, then open Clipboard to paste it here.",15,u.sub),0,-2,16);
+  for(String value:visible){
+   TextView tile=u.button(value,()->{if(!locked&&getCurrentInputConnection()!=null)getCurrentInputConnection().commitText(value,1);go(0);});
+   tile.setMaxLines(3);tile.setPadding(u.dp(12),u.dp(9),u.dp(12),u.dp(9));u.add(items,tile,0,-2,4);
+  }
+  TextView clear=u.button("Clear session",()->{clips.clear();expiry.clear();go(0);});p.addView(clear,-1,u.dp(46));
+ }
+ void translation(LinearLayout p){
+  if(selected.isEmpty()){u.add(p,u.label("Select text in the editor first.",16,u.sub),1,0,4);return;}
+  String[] codes={"en","hi","fr","es","de","ru","it","pt","ja","ko","ar","bn","zh","tr","ur"};
+  String[] names=new String[codes.length];for(int i=0;i<codes.length;i++)names[i]=new Locale(codes[i]).getDisplayLanguage();
+  LinearLayout line=u.line(false);
+  Spinner from=new Spinner(this),to=new Spinner(this);
+  for(Spinner sp:new Spinner[]{from,to}){
+   sp.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,names){
+    public View getView(int i,View v,ViewGroup parent){return u.label(names[i],15,u.ink);}
+   });sp.setBackground(u.raised(u.tint,22));u.add(line,sp,1,-1,4);
+  }
+  to.setSelection(1);p.addView(line,-1,u.dp(50));
+  TextView result=u.label("Use the on-device translator. Tap the result to replace your selection.",15,u.ink);
+  result.setMaxLines(4);u.add(p,result,1,0,6);
+  TextView run=u.button("Translate on device",()->{
+   if(session!=null)session.cancel();
+   CancellationSignal current=session=new CancellationSignal();
+   String source=selected;
+   result.setOnClickListener(null);result.setText("Translating…");
+   java.util.function.Consumer<String> finish=value->{
+    if(current.isCanceled()||locked||page!=5)return;
+    current.cancel();
+    if(value.isEmpty()){result.setText("This language pair is unavailable on this phone.");return;}
+    result.setText(value);result.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();
+     if(!locked&&ic!=null&&source.equals(String.valueOf(ic.getSelectedText(0))))ic.commitText(value,1);go(0);});
+   };
+   timer.postDelayed(()->finish.accept(""),10000);
+   if(Build.VERSION.SDK_INT>=31)LocalTranslation.run(this,codes[from.getSelectedItemPosition()],codes[to.getSelectedItemPosition()],source,current,finish);
+   else finish.accept("");
+  });p.addView(run,-1,u.dp(46));
  }
  boolean swap(InputConnection ic,String was,String now){
   if(locked||ic==null||was.isEmpty()||ic.getSelectedText(0)!=null&&!android.text.TextUtils.isEmpty(ic.getSelectedText(0)))return false;
@@ -342,6 +469,19 @@ public class OneKeyImeService extends InputMethodService {
  }
  void tap(String s){
   InputConnection ic=getCurrentInputConnection();if(ic==null)return;
+  if(query!=null){
+   if(locked){query=null;return;}
+   switch(s){
+    case "⌫":if(!query.isEmpty())query=query.substring(0,query.offsetByCodePoints(query.length(),-1));break;
+    case "↵":submitSearch();return;
+    case "⇧":shift=!shift;updateShift();return;
+    case "?123":case "ABC":symbols=!symbols;draw();return;
+    case "=/<":alt=!alt;draw();return;
+    case "☺":case "→":return;
+    default:if(query.length()<512)query+=s.equals("SPACE")?" ":shift?s.toUpperCase(Locale.ROOT):s;shift=false;updateShift();
+   }
+   refresh();return;
+  }
   long now=SystemClock.uptimeMillis();
   if(s.equals("⌫")&&!after.isEmpty()&&swap(ic,after,before)){clearUndo();refresh();return;}
   clearUndo();
@@ -391,7 +531,7 @@ public class OneKeyImeService extends InputMethodService {
   final Runnable hold=()->longPress();
   void longPress(){
    int n="qwertyuiop".indexOf(s);if(n>=0&&!symbols&&!nativePage){held=true;tap("1234567890".substring(n,n+1));}
-   else if(s.equals("SPACE")){held=true;chooseLanguage();}
+   else if(query==null&&s.equals("SPACE")){held=true;chooseLanguage();}
   }
   boolean tracing,visible,erase,dragging;
   int originX,originY;
@@ -447,16 +587,26 @@ public class OneKeyImeService extends InputMethodService {
    }
    previousX=a;previousY=b;
   }
-  void deleteWord(){
+  String deletion="";
+  void preview(float distance){
+   int words=Math.max(1,Math.min(12,(int)(distance/u.dp(80))));
    InputConnection ic=getCurrentInputConnection();if(ic==null||locked)return;
-   CharSequence raw=ic.getTextBeforeCursor(256,0);
-   if(raw==null||raw.length()==0)return;
+   CharSequence raw=ic.getTextBeforeCursor(512,0);if(raw==null)return;
    String text=raw.toString();int i=text.length();
-   while(i>0&&text.charAt(i-1)==' ')i--;
-   while(i>0&&!Character.isWhitespace(text.charAt(i-1)))i--;
-   if(i==text.length()||i==0&&text.length()==256)return;
-   String removed=text.substring(i);
-   if(swap(ic,removed,"")){clearUndo();refresh();}
+   while(words-->0&&i>0){
+    while(i>0&&Character.isWhitespace(text.charAt(i-1)))i--;
+    while(i>0&&!Character.isWhitespace(text.charAt(i-1)))i--;
+   }
+   deletion=i==0&&text.length()==512?"":text.substring(i);
+   strip.removeAllViews();TextView label=u.label("←   "+deletion,16,u.ink);label.setSingleLine();label.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+   label.setBackground(u.raised(u.tint,24));u.add(strip,label,1,-1,4);
+  }
+  void deleteWord(){
+   if(swap(getCurrentInputConnection(),deletion,"")){clearUndo();String restore=deletion;strip.removeAllViews();
+    tool("Undo deletion",()->{InputConnection ic=getCurrentInputConnection();if(ic!=null&&!locked)ic.commitText(restore,1);refresh();},1);
+    tool("Settings",()->studio(),1);
+   }else refresh();
+   deletion="";
   }
   public boolean onTouch(View v,MotionEvent e){
    v.getLocationOnScreen(location);float a=e.getX()+location[0],b=e.getY()+location[1];
@@ -466,8 +616,8 @@ public class OneKeyImeService extends InputMethodService {
      for(int i=0;i<e.getHistorySize();i++)sample(ox+e.getHistoricalX(i),oy+e.getHistoricalY(i));
      sample(a,b);
     }
-    if(!held&&!locked&&s.equals("⌫")&&on("Glide delete")&&x-a>u.dp(44)){
-     timer.removeCallbacks(repeat);erase=true;
+    if(query==null&&!held&&!locked&&s.equals("⌫")&&on("Glide delete")&&x-a>u.dp(44)){
+     timer.removeCallbacks(repeat);timer.removeCallbacks(redraw);erase=true;preview(x-a);
     }
    }
    switch(e.getActionMasked()){
@@ -475,7 +625,7 @@ public class OneKeyImeService extends InputMethodService {
      if(held&&s.length()==1&&Character.isLetterOrDigit(s.charAt(0)))tap(s);break;
     case MotionEvent.ACTION_DOWN:
      held=false;x=a;y=b;path=s;feedback(v,true);view=v;active.add(this);travel=0;downTime=e.getEventTime();
-     dragging=erase=false;tracing=!locked&&!nativePage&&s.length()==1&&s.charAt(0)>='a'&&s.charAt(0)<='z'&&on("Glide typing");
+     dragging=erase=false;tracing=query==null&&!locked&&!nativePage&&s.length()==1&&s.charAt(0)>='a'&&s.charAt(0)<='z'&&on("Glide typing");
      if(tracing){
       visible=on("Glide trail");previousX=a;previousY=b;
       frame.getLocationOnScreen(location);originX=location[0];originY=location[1];
@@ -486,7 +636,7 @@ public class OneKeyImeService extends InputMethodService {
      if(on("Haptics"))v.performHapticFeedback(pref("Tap feel")==1?HapticFeedbackConstants.CLOCK_TICK:HapticFeedbackConstants.KEYBOARD_TAP);
      timer.postDelayed(s.equals("⌫")?repeat:hold,new int[]{350,250,500}[pref("Hold time")]);break;
     case MotionEvent.ACTION_MOVE:
-     if((!held||dragging)&&s.equals("SPACE")&&on("Glide cursor control")){
+     if(query==null&&(!held||dragging)&&s.equals("SPACE")&&on("Glide cursor control")){
       int step=u.dp(new int[]{13,8,20}[pref("Cursor speed")]);
       int dx=(int)((a-x)/step),dy=(int)((b-y)/u.dp(26));
       if(dx!=0||dy!=0){
@@ -498,6 +648,7 @@ public class OneKeyImeService extends InputMethodService {
      }break;
     case MotionEvent.ACTION_CANCEL:case MotionEvent.ACTION_UP:
      timer.removeCallbacks(hold);timer.removeCallbacks(repeat);feedback(v,false);active.remove(this);trail.reset();frame.invalidate();
+     if(erase&&(e.getActionMasked()==MotionEvent.ACTION_CANCEL||x-a<=u.dp(44))){deletion="";refresh();break;}
      if(!held&&e.getActionMasked()==MotionEvent.ACTION_UP){
       if(erase&&x-a>u.dp(44)){deleteWord();break;}
       if(tracing&&path.length()>=2&&travel>=Math.max(u.dp(41),halfPitch*2.15f)&&e.getEventTime()-downTime>=75){
