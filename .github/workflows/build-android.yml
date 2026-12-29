@@ -25,7 +25,7 @@ jobs:
           rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
           echo "ANDROID_NDK_HOME=$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)" >> "$GITHUB_ENV"
-      - name: Test Rust and package both apps
+      - name: Test Rust and package Android
         run: python3 build.py
       - name: Check packages and prepare open source signing library
         run: |
@@ -60,7 +60,7 @@ jobs:
           disable-animations: true
           script: |
             adb install out/1-key-[0-9]*.apk
-            adb install out/1-key-Translate-*.apk
+            if ls out/1-key-Translate-*.apk >/dev/null 2>&1; then adb install out/1-key-Translate-*.apk; fi
             adb shell settings put secure show_ime_with_hard_keyboard 1
             python3 smoke.py
       - uses: actions/upload-artifact@v4
