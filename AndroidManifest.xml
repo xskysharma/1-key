@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.onewave.onekey" android:versionCode="8" android:versionName="1.0.7">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
- <application android:allowBackup="false" android:fullBackupContent="false" android:label="1-key" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+ <application android:enableOnBackInvokedCallback="false" android:allowBackup="false" android:fullBackupContent="false" android:label="1-key" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.Light.NoActionBar">
   <activity android:name=".Studio" android:exported="true" android:windowSoftInputMode="adjustResize">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>

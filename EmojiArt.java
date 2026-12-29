@@ -21,7 +21,7 @@ public class EmojiArt {
      index.put(all[i][2],new int[]{Integer.parseInt(p[0]),Integer.parseInt(p[1])});
     }
     try(android.content.res.AssetFileDescriptor a=u.c.getAssets().openFd("emoji.bin");
-        FileInputStream f=a.createInputStream()){
+        FileInputStream f=new FileInputStream(a.getFileDescriptor())){
      pack=f.getChannel().map(FileChannel.MapMode.READ_ONLY,a.getStartOffset(),a.getLength());
     }
    }

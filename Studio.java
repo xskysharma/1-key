@@ -78,11 +78,12 @@ public class Studio extends Activity {
    toggle("Suggestions",true,"Show word and phrase suggestions");toggle("Double-space full stop",true);
    note("English and Hinglish support glide and correction. Hold Space to change languages.");
   }else if(tab==0){
-   section("");action("1-key settings",()->select(5));section("Get started");
-   action("Enable 1-key",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
-   action("Choose keyboard",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
+   section("");action("1-key settings",()->select(5));
    section("Try it here");
    EditText e=new EditText(this);e.setHint("Type kaise or hello…");e.setTextColor(u.ink);e.setHintTextColor(u.sub);e.setSaveEnabled(false);e.setBackground(u.box(u.key,20));e.setPadding(u.dp(16),0,u.dp(16),0);u.add(list,e,0,u.dp(92),4);
+   section("Get started");
+   action("Enable 1-key",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
+   action("Choose keyboard",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
    note("Hold the space bar for languages. Drag the space bar to move the cursor. Hold a top-row letter for a number. Double-tap Shift for capitals. Select a phrase and tap the four squares for writing tools.");
   }else if(tab==1){
    section("Appearance");

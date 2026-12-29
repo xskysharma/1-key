@@ -3,7 +3,9 @@ import hashlib, io, subprocess, sys, zipfile, struct
 from urllib.request import urlopen
 from pathlib import Path
 def pack(dest):
-    subprocess.check_call([sys.executable,'-m','pip','install','fonttools','pillow','uharfbuzz'])
+    subprocess.check_call([sys.executable,'-m','pip','install','--target','out/artdeps','fonttools','pillow','uharfbuzz'])
+    import site
+    site.addsitedir('out/artdeps')
     import uharfbuzz as hb
     from fontTools.ttLib import TTFont
     from PIL import Image
