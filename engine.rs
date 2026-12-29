@@ -106,17 +106,41 @@ fn suggest(s:&str,swipe:bool,en:bool)->String{
  if p.len()>64{return String::new()}
  if swipe{return glide(p,en)}
  let mut out=Vec::new();
- if !en && p.starts_with("namas") && p!="namaste" {return "namaste|नमस्ते|namaskar".into()}
+ if !en {
+   let choices=match p{
+    "nama"|"namas"|"namast"=>"namaste|नमस्ते|namaskar",
+    "namaste"=>"नमस्ते|namaste ji|namaste dost",
+    "namaskar"=>"नमस्कार|namaskar ji",
+    "kais"=>"kaise|kaisa|kaisi",
+    "kaise"=>"कैसे|kaise ho|kaise hain",
+    "kaisi"=>"कैसी|kaisi ho|kaisi hain",
+    "kaisa"=>"कैसा|kaisa hai|kaisa tha",
+    "aap"=>"आप|aap kaise|aap kya",
+    "kya"=>"क्या|kya hua|kya kar",
+    "kahan"=>"कहाँ|kahan ho|kahan hai",
+    "theek"=>"ठीक|theek hai|theek hoon",
+    "nahi"|"nhi"=>"नहीं|nahi hai|nahi hua",
+    "bahut"=>"बहुत|bahut achha|bahut accha",
+    "mujhe"=>"मुझे|mujhe bhi|mujhe nahi",
+    "kal"=>"कल|kal milte|kal subah",
+    "raha"=>"रहा|raha hai|raha hoon",
+    "rahe"=>"रहे|rahe ho|rahe hain",
+    "rahi"=>"रही|rahi hai|rahi hoon",
+    _=>""
+   };
+   if !choices.is_empty(){return choices.to_owned()}
+ }
  if !en {
     for row in HINDI.lines(){if let Some((r,h))=row.split_once(' '){if r==p{out.push(h)}}}
  }
  if !common(p).is_empty(){out.push(common(p))}
  let l=lex(en);
+ let known=l.known.contains(p);
  let mut ranked=Vec::new();
  for (i,&w) in l.words.iter().enumerate(){
    if w==p||out.contains(&w){continue}
    if w.starts_with(p){ranked.push((i.min(100000)+w.len().abs_diff(p.len())*18,w));}
-   else if p.len()>=3 && i<12000 && !l.known.contains(p) && w.as_bytes()[0]==p.as_bytes()[0] && distance(p.as_bytes(),w.as_bytes())==1{
+   else if p.len()>=3 && i<12000 && !known && w.as_bytes()[0]==p.as_bytes()[0] && distance(p.as_bytes(),w.as_bytes())==1{
       ranked.push((i+if p.len()>4{100}else{1800},w));
    }
  }
@@ -175,4 +199,7 @@ pub unsafe extern "C" fn predict(p:*const u16,n:usize,mode:i32,out:*mut u16,cap:
  assert_eq!(suggest("hello, namas",false,false),suggest("namas",false,false));
  assert!(suggest("hello",true,false).starts_with("hello"));
  assert!(lex(true).words.len()>20000);
+ assert_eq!(suggest("kaise",false,false),"कैसे|kaise ho|kaise hain");
+ assert!(suggest("namaskar",false,false).starts_with("नमस्कार"));
+ assert!(glide("tyuio",false).starts_with("to"));
 }
