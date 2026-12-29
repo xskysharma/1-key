@@ -12,10 +12,14 @@ public final class Style {
  public Style(Context ctx){
   c=ctx;p=c.getSharedPreferences("layout5",0);
   int theme=p.getInt("Theme",0);
-  dark=theme==2 || theme==0 && (c.getResources().getConfiguration().uiMode&48)==Configuration.UI_MODE_NIGHT_YES;
-  bg=dark?0xff101517:0xffeaf0f4; ink=dark?0xfff7fafb:0xff121a20;
-  key=dark?0xff283034:0xffffffff;tint=dark?0xff354b48:0xffcdece4;
-  accent=0xff23e0b4;sub=dark?0xffbbcdca:0xff485d60;
+  dark=theme==2 || theme==3 || theme==0 && (c.getResources().getConfiguration().uiMode&48)==Configuration.UI_MODE_NIGHT_YES;
+  bg=dark?0xff09090b:0xffefeff7; ink=dark?0xfff7fafb:0xff121a20;
+  key=dark?0xff1c1c20:0xffffffff;tint=dark?0xff484950:0xffdae3fa;
+  accent=theme==3?0xff006859:0xff385bd6;sub=dark?0xffbebec8:0xff555965;
+  if(ctx instanceof android.inputmethodservice.InputMethodService && dark){
+   bg=theme==3?0xff102421:0xff19191c;key=theme==3?0xff213e3b:0xff343437;
+   if(theme==3)tint=0xff345956;
+  }
  }
  public int dp(float n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
  public GradientDrawable box(int colour,int r){GradientDrawable g=new GradientDrawable();g.setColor(colour);g.setCornerRadius(dp(r));return g;}

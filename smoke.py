@@ -27,6 +27,10 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
         time.sleep(2)
         adb('shell','ime','set',ime)
         shot(name+'-studio')
+        if density==476:
+            def page(title):
+                tap(next(n for n in dump() if n.get('text')==title));time.sleep(.5)
+            page('Layout');shot('preferences');page('Typing');shot('typing-options');page('Setup')
         tap(field(dump()));time.sleep(2)
         shot(name+'-typing')
         nodes=dump()

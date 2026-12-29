@@ -8,8 +8,8 @@ A free Android keyboard with English and Hinglish suggestions. The keyboard runs
 
 Install **1-key-1.0.6.apk**, open 1-key, enable it in Android settings and choose it from the input picker. If you installed an earlier debug package, switch keyboards before removing that old app.
 
-* Type **kaise** and tap **कैसे**. Tap the logo for more tools. Drag across the space bar to move the cursor horizontally or vertically.
-* Hold a top-row letter for a digit. Double-tap Shift for capitals. Hold Delete to repeat. Tap **?123** for symbols.
+* Type **kaise** and tap **कैसे**. Tap the four squares for more tools. Drag across the space bar to move the cursor horizontally or vertically.
+* Hold a top-row letter for a digit. Double-tap Shift for capitals. Hold Delete to repeat. Swipe left from Delete to remove a word. Open Typing to configure the trail, cursor and clipboard shortcut. Tap **?123** for symbols.
 * In **Layout**, choose Auto, Left, Right, Full or Split. Auto splits at 595 dp. Set height and letter size separately.
 * Select text in an editor and open **Proofread** or **Translate**. Tap a proposed replacement to apply it. Proofreading uses a short list of English grammar and spelling rules. The offline phrasebook covers 20 everyday phrases.
 * **Private mode** turns off predictions, glide and writing tools. The keyboard also suppresses them for password fields marked by the host app. Only preferences are saved.
