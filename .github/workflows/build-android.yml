@@ -1,176 +1,44 @@
-name: Build 1-Key Rust + Android APK
-
+name: 1-key Android
 on:
   push:
-    branches: [ main ]
-    tags: [ 'v*' ]
-  pull_request:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
-
+permissions:
+  contents: read
 jobs:
-  rust-tests:
-    name: Rust Core Unit Tests
+  android:
+    if: github.repository == 'xskysharma/1-key'
     runs-on: ubuntu-latest
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Run full Rust workspace test suite
-        working-directory: rust
-        run: cargo test --workspace --verbose
-
-  build-android-apk:
-    name: Cross-Compile Rust NDK & Build Android APK
-    needs: rust-tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
-
-      - uses: gradle/actions/setup-gradle@v4
+          java-version: '17'
+      - name: Check source and logo
+        run: python3 checks.py
+      - name: Toolchain
+        run: |
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          echo "ANDROID_NDK_HOME=$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)" >> "$GITHUB_ENV"
+      - name: Test Rust and package both apps
+        run: python3 build.py
+      - name: Check packages and prepare open source signing library
+        run: |
+          for apk in out/*.apk; do
+            unzip -tq "$apk"
+            unzip -p "$apk" res/mipmap-nodpi-v4/ic_launcher.webp | cmp - logo.webp || unzip -p "$apk" 'res/*/ic_launcher.webp' | cmp - logo.webp
+          done
+          curl --fail --retry 3 -o out/apksig.jar https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/8.7.3/apksig-8.7.3.jar
+      - uses: actions/upload-artifact@v4
         with:
-          gradle-version: 8.11.1
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
-
-      - name: Install cargo-ndk
-        run: cargo install cargo-ndk --locked
-
-      - name: Locate or install Android NDK
-        run: |
-          if [ -z "${ANDROID_NDK_HOME:-}" ]; then
-            NDK_DIR=$(ls -d "${ANDROID_HOME}/ndk/"* 2>/dev/null | sort -V | tail -n 1 || true)
-            if [ -z "$NDK_DIR" ]; then
-              yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
-              NDK_DIR="${ANDROID_HOME}/ndk/27.2.12479018"
-            fi
-            echo "ANDROID_NDK_HOME=${NDK_DIR}" >> "$GITHUB_ENV"
-          fi
-
-      - name: Build libonekey_jni.so for all Android ABIs
-        working-directory: rust
-        run: |
-          cargo ndk \
-            -t arm64-v8a \
-            -t armeabi-v7a \
-            -t x86_64 \
-            -o ../android/app/src/main/jniLibs \
-            build --release -p onekey-jni
-
-      - name: Verify zero INTERNET permission in AndroidManifest
-        run: |
-          if grep 'android.permission.INTERNET"' android/app/src/main/AndroidManifest.xml | grep -qv 'tools:node="remove"'; then
-            echo "ERROR: INTERNET permission detected!"
-            exit 1
-          fi
-          echo "PASS: INTERNET permission is strictly stripped."
-
-      - name: Decode permanent release keystore (when GitHub Secrets are configured)
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          if [ -n "${KEYSTORE_BASE64}" ] && [ -n "${KEYSTORE_PASSWORD}" ] && [ -n "${KEY_ALIAS}" ] && [ -n "${KEY_PASSWORD}" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "${RUNNER_TEMP}/onekey-release.jks"
-            echo "ONEKEY_KEYSTORE_PATH=${RUNNER_TEMP}/onekey-release.jks" >> "$GITHUB_ENV"
-            echo "ONEKEY_KEYSTORE_PASSWORD=${KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
-            echo "ONEKEY_KEY_ALIAS=${KEY_ALIAS}" >> "$GITHUB_ENV"
-            echo "ONEKEY_KEY_PASSWORD=${KEY_PASSWORD}" >> "$GITHUB_ENV"
-            echo "HAS_RELEASE_KEYSTORE=true" >> "$GITHUB_ENV"
-            echo "Release keystore configured — building production signed non-debuggable APKs."
-          else
-            echo "HAS_RELEASE_KEYSTORE=false" >> "$GITHUB_ENV"
-            echo "No release keystore secrets set — building unsigned release + debug APKs."
-          fi
-
-      - name: Build Offline Flagship & BYOK APKs
-        working-directory: android
-        run: |
-          gradle assembleOfflineDebug assembleOfflineRelease assembleByokCloudDebug assembleByokCloudRelease
-
-      - name: Prepare versioned release APK bundle & SHA256SUMS
-        run: |
-          TAG_NAME="${GITHUB_REF_NAME}"
-          if [[ "$TAG_NAME" != v* ]]; then
-            TAG_NAME="v1.3.0"
-          fi
-          mkdir -p release-assets
-          if [ -f android/app/build/outputs/apk/offline/release/app-offline-release.apk ]; then
-            cp android/app/build/outputs/apk/offline/release/app-offline-release.apk "release-assets/1-Key-${TAG_NAME}-offline-release-signed.apk"
-          fi
-          if [ -f android/app/build/outputs/apk/byokCloud/release/app-byokCloud-release.apk ]; then
-            cp android/app/build/outputs/apk/byokCloud/release/app-byokCloud-release.apk "release-assets/1-Key-${TAG_NAME}-byokCloud-release-signed.apk"
-          fi
-          if [ -f android/app/build/outputs/apk/offline/release/app-offline-release-unsigned.apk ]; then
-            cp android/app/build/outputs/apk/offline/release/app-offline-release-unsigned.apk "release-assets/1-Key-${TAG_NAME}-offline-release-unsigned.apk"
-          fi
-          cp android/app/build/outputs/apk/offline/debug/app-offline-debug.apk "release-assets/1-Key-${TAG_NAME}-offline-installable.apk"
-          cp android/app/build/outputs/apk/byokCloud/debug/app-byokCloud-debug.apk "release-assets/1-Key-${TAG_NAME}-byokCloud-installable.apk"
-          (cd release-assets && sha256sum *.apk > SHA256SUMS.txt)
-          ls -lh release-assets
-
-      - name: Upload 1-Key APK artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: 1-Key-Android-APKs
-          path: release-assets/*
-
-  publish-release:
-    name: Publish GitHub Release
-    needs: build-android-apk
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: 1-Key-Android-APKs
-          path: release-assets
-
-      - name: Create or update GitHub Release with APK assets
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: ${{ github.ref_name }}
-        run: |
-          cat << EOF > release-notes.md
-          # 1-Key ${TAG_NAME} — Extreme Gboard-Style UI Integration + Apple Liquid Glass
-
-          **Flagship Gboard Material You Mint aesthetic fused with Apple iOS 26 Liquid Glass precision, 100% pure Rust core, zero tracking, zero ads, and kernel-enforced zero \`INTERNET\` permission.**
-
-          ---
-
-          ## Which APK Should I Install?
-
-          - **\`1-Key-${TAG_NAME}-offline-release-signed.apk\`** *(when release keystore secrets are configured)* OR **\`1-Key-${TAG_NAME}-offline-installable.apk\` (Recommended Flagship)** — Android 8.0+ (\`arm64-v8a\`, \`armeabi-v7a\`, \`x86_64\`). **Zero \`INTERNET\` permission** — Android's Linux kernel blocks all network access (\`0 bytes sent\`).
-          - **\`1-Key-${TAG_NAME}-byokCloud-installable.apk\` (Optional BYOK Translation)** — For users bringing their own **DeepL / Proton Private Relay / Google Translate / Microsoft Bing** API keys with automatic Rust PII scrubbing.
-          - **\`SHA256SUMS.txt\`** — Cryptographic SHA-256 verification checksums for all APKs.
-
-          ---
-
-          ## Highlights in ${TAG_NAME}
-
-          - **Extreme Gboard-Style Complete UI Integration**:
-            - **Gboard Mint Theme (\`GboardMint\`)**: Deep obsidian board (\`#14171A\`), charcoal rounded keycaps (\`#2A2E33\`), tonal sage-mint \`?123\` full stadium pill (\`#BBD3C4\`), and vibrant emerald-mint \`Enter\` full stadium pill (\`#8BE6B5\`) — toggleable with **Gboard Pill Keycaps** right in Studio!
-            - **Persistent Adaptive Gboard Toolbar**: Left circular accent \`⊞\` **Tools Grid** pill (switches to \`<\` back chevron when any panel is open), direct 1-tap Gboard action icons when idle (Translate, Emoji, Proofread \`=A\`, Clipboard Vault, Text Edit, Incognito, Settings) cross-fading smoothly to **balanced 3-slot bold predictions** while typing + dedicated far-right **Microphone** trigger!
-            - **4-Column Gboard Tools Grid Drawer**: Instant 1-tap control inside the keyboard for **Translate**, **Proofread**, **Clipboard Vault**, **Text Edit**, **One-Handed**, **Floating**, **Split**, **Theme Cycle**, **Number Row**, **Incognito**, **Voice**, and **Settings**.
-            - **True Variable-Width Tapered Glide Swipe Ribbon**: 120Hz silky organic swipe ribbon tapering from slender tail to lush fingertip cap with luminous outer bloom.
-            - **Gboard-Style In-Panel Emoji & Kaomoji Search**: Instant offline Rust mood-tag search chips + recent emojis strip + vector Backspace.
-          - **Clear Glass Clarity + 8 Flagship Themes**: Fixed Clear Glass contrast & light-theme toggles, featuring **Gboard Mint**, **AMOLED Black**, **Pure White**, **Off-White**, **Liquid Dark**, **Material You**, **Lumia OLED**, and **Monolith** — now 100% round-trip synced with Rust \`ThemePreset\`.
-          - **In-Depth Hinglish Engine (\`EN • HG\`)**: 250+ Romanized Hindi words, 35+ natural code-switching bigrams, automatic Hinglish detector, Hinglish ↔ English ↔ Devanagari Hindi offline translation & transliteration, and smart Hinglish grammar guard.
-          - **Zero-Mistake Engineering**: True two-thumb rollover multi-touch, slide-to-select long-press accents, accelerated hold-to-delete + swipe-left delete preview badge, SF-style geometric vector icons, hardware-verified haptics, OEM physical-mm calibration (363 / 380 / 412dp), and clean zero-tracker keyboard UI.
-          EOF
-
-          gh release create "$TAG_NAME" release-assets/* \
-            -R "${{ github.repository }}" \
-            --title "1-Key $TAG_NAME — Privacy-First Rust Android Keyboard" \
-            --notes-file release-notes.md \
-            --latest
+          name: unsigned-android
+          path: |
+            out/*.apk
+            out/SHA256SUMS.txt
+            out/apksig.jar
+          retention-days: 2
