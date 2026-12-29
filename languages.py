@@ -7,7 +7,8 @@ def generate():
     try:
         from wordfreq import top_n_list,available_languages
     except ImportError:
-        subprocess.run([sys.executable,'-m','pip','install','--quiet','wordfreq==3.1.1'],check=True)
+        subprocess.run([sys.executable,'-m','pip','install','--quiet','--target','out/packages','wordfreq==3.1.1'],check=True)
+        sys.path.insert(0,str(Path('out/packages').resolve()))
         from wordfreq import top_n_list,available_languages
     def valid(w):
         return 2<=len(w)<=24 and all(unicodedata.category(c)[0] in 'LM' for c in w)
