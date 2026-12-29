@@ -7,7 +7,7 @@ assert not root.findall('uses-permission')
 assert root.find('application/service').get(a+'permission')=='android.permission.BIND_INPUT_METHOD'
 assert root.find('application').get(a+'allowBackup')=='false'
 assert ET.parse('Translate.xml').find('uses-permission').get(a+'name')=='android.permission.INTERNET'
-assert hashlib.sha256(Path('logo.webp').read_bytes()).hexdigest()=='c02dfc217fd225b9d16294f238209b9a141ae77e47e0d705389ec79db78cebc1'
+assert hashlib.sha256(Path('premium.webp').read_bytes()).hexdigest()=='c02dfc217fd225b9d16294f238209b9a141ae77e47e0d705389ec79db78cebc1'
 words=dict(line.split() for line in Path('hindi.txt').read_text().splitlines())
 assert words['kaise']=='कैसे' and len(words)>140
 assert all(len(row.split('|'))==3 for row in Path('phrases.txt').read_text().splitlines())
@@ -15,5 +15,5 @@ for f in ['OneKeyImeService.java','Studio.java','Style.java']:
     code=Path(f).read_text()
     assert not any(word in code for word in ['java.net','android.util.Log','getPrimaryClip','FileOutputStream'])
 print(len(words),'Hindi mappings. Source checks passed.')
-assert hashlib.sha256(Path("launcher.webp").read_bytes()).hexdigest()=="f4314cfe44b61a9415d2d748441859b8b149f32869afca75b348087e3c855efc"
+assert hashlib.sha256(Path("logo.webp").read_bytes()).hexdigest()=="f4314cfe44b61a9415d2d748441859b8b149f32869afca75b348087e3c855efc"
 assert root.getroot().get(a+"versionCode")==ET.parse("Translate.xml").getroot().get(a+"versionCode")

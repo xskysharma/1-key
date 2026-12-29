@@ -1,4 +1,4 @@
-<p align="center"><img src="logo.webp" width="168" alt="1-key Premium"></p>
+<p align="center"><img src="premium.webp" width="168" alt="1-key Premium"></p>
 
 # 1-key · 1.0.6
 

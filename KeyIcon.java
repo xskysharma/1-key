@@ -13,7 +13,7 @@ public final class KeyIcon extends TextView{
   path.reset();path.moveTo(xy[0],xy[1]);for(int i=2;i<xy.length;i+=2)path.lineTo(xy[i],xy[i+1]);c.drawPath(path,p);
  }
  protected void onDraw(Canvas c){
-  float k=Math.min(Math.min(getWidth(),getHeight())*.81f,getResources().getDisplayMetrics().density*30)/24;
+  float k=Math.min(Math.min(getWidth(),getHeight())*.81f,getResources().getDisplayMetrics().density*(id.equals("Settings")?23:30))/24;
   c.save();c.translate(getWidth()/2f,getHeight()/2f);c.scale(k,k);c.translate(-12,-12);
   switch(id){
    case "⇧":lines(c,3,12,12,3,21,12,16.5f,12,16.5f,20,7.5f,20,7.5f,12,3,12);
@@ -24,6 +24,8 @@ public final class KeyIcon extends TextView{
    case "Done":lines(c,3,12,9,18,21,5);break;
    case "Next":lines(c,3,12,21,12,14,5);lines(c,21,12,14,19);break;
    case "☺":c.drawCircle(12,12,9.5f,p);lines(c,9,9,9,10);lines(c,15,9,15,10);c.drawArc(7,10,17,17,20,140,false,p);break;
+   case "Home":lines(c,3,11,12,3,21,11,20,11,20,21,14,21,14,14,10,14,10,21,4,21,4,11,3,11);break;
+   case "Info":c.drawCircle(12,12,9.5f,p);lines(c,12,11,12,17);lines(c,12,7,12,7.4f);break;
    case "Settings":c.drawCircle(12,12,3,p);c.drawCircle(12,12,7.5f,p);for(int i=0;i<8;i++){lines(c,12,2,12,4);c.rotate(45,12,12);}break;
    case "Edit":lines(c,5,4,19,4,19,8);lines(c,5,4,5,8);lines(c,12,4,12,20);lines(c,8,20,16,20);break;
    case "Language":c.drawCircle(12,12,10,p);c.drawOval(7.5f,2,16.5f,22,p);lines(c,2,12,22,12);break;

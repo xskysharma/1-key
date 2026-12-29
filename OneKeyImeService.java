@@ -213,6 +213,11 @@ public class OneKeyImeService extends InputMethodService {
   for(TextView t:keys){String s=(String)t.getTag();t.setText(s.equals("⇧")?(caps?"⇪":shift?"▲":"⇧"):shift||caps?s.toUpperCase(Locale.ROOT):s);}
  }
  void tool(String s,Runnable f,float weight){
+  if(s.equals("Settings")){
+   KeyIcon gear=new KeyIcon(this,"Settings",u.ink);
+   gear.setBackground(new InsetDrawable(u.box(u.key,28),u.dp(6)));
+   gear.setOnClickListener(v->studio());strip.addView(gear,u.dp(48),toolbar);return;
+  }
   TextView t=u.button(s,f);
   if(Arrays.asList("Settings","Tools","Proofread","Paste","⌫","Edit","Language","☺").contains(s)){
    t=new KeyIcon(this,s,u.ink);t.setOnClickListener(v->f.run());
@@ -222,7 +227,7 @@ public class OneKeyImeService extends InputMethodService {
  void refresh(){
   if(strip==null)return;
   strip.removeAllViews();
-  if(page!=0){tool("‹ ABC",()->go(0),1);strip.addView(u.label(new String[]{"","Tools","Emoji","Edit","Proofread","Translate","Reach"}[page],16,u.ink),new LinearLayout.LayoutParams(0,-1,2));if(page==2)tool("⌫",()->tap("⌫"),1);else tool("⌄",this::hide,1);return;}
+  if(page!=0){tool("‹ ABC",()->go(0),1);strip.addView(u.label(new String[]{"","Tools","Emoji","Edit","Proofread","Translate","Reach"}[page],16,u.ink),new LinearLayout.LayoutParams(0,-1,2));if(page==2)tool("⌫",()->tap("⌫"),1);else tool("⌄",this::hide,1);tool("Settings",this::studio,1);return;}
   
   TextView tools=new KeyIcon(this,"Tools",u.ink);tools.setOnClickListener(v->go(1));
   tools.setBackground(new InsetDrawable(u.box(u.tint,24),u.dp(5)));strip.addView(tools,toolbar,toolbar);
@@ -261,7 +266,7 @@ public class OneKeyImeService extends InputMethodService {
   shift=false;updateShift();refresh();
  }
  void picker(){getSystemService(InputMethodManager.class).showInputMethodPicker();}
- void studio(){startActivity(new Intent(this,Studio.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}
+ void studio(){startActivity(new Intent(this,Studio.class).putExtra("preferences",true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}
  void hide(){requestHideSelf(0);}
  void panelRow(LinearLayout parent,String items,java.util.function.Consumer<String> handler){
   LinearLayout r=u.line(false);u.add(parent,r,1,0,0);

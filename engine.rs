@@ -157,11 +157,21 @@ fn proof(s:&str)->String{
         if !token.is_empty(){
             let lower=token.to_ascii_lowercase();
             let fix=match (last.as_str(),lower.as_str()){
-                (_, "i")=>"I",(_,"im")=>"I’m",(_,"dont")=>"don’t",(_,"didnt")=>"didn’t",(_,"cant")=>"can’t",
+                (_, "i")=>"I",(_,"im")=>"I’m",("he"|"she"|"it","dont")=>"doesn’t",(_,"dont")=>"don’t",(_,"didnt")=>"didn’t",(_,"cant")=>"can’t",
                 (_,"teh")=>"the",(_,"recieve")=>"receive",(_,"definately")=>"definitely",
                 ("i","is"|"are")=>"am",("you"|"we"|"they","is")=>"are",
                 ("he"|"she"|"it","are")=>"is",("he"|"she"|"it","have")=>"has",
-                ("he"|"she"|"it","do")=>"does",_=>&token};
+                ("he"|"she"|"it","do")=>"does",
+                ("he"|"she"|"it","don't")=>"doesn’t",
+                ("i"|"we"|"they"|"you","doesn't"|"doesnt")=>"don’t",
+                ("i"|"we"|"they"|"you","has")=>"have",
+                ("you"|"we"|"they","was")=>"were",
+                ("can"|"could"|"should"|"will"|"would"|"must","has"|"had")=>"have",
+                ("did"|"didn't","went")=>"go",("did"|"didn't","saw")=>"see",
+                ("did"|"didn't","knew")=>"know",("did"|"didn't","took")=>"take",
+                ("did"|"didn't","came")=>"come",("did"|"didn't","said")=>"say",
+                ("did"|"didn't","made")=>"make",("did"|"didn't","wrote")=>"write",
+                _=>&token};
             out.push_str(fix);last=lower;token.clear()
         }
         if c!=' ' {last.clear()}
@@ -263,4 +273,9 @@ fn decode(input:&str,en:bool)->String{
  }
  let mut p:Vec<_>="hello".bytes().map(xy).collect();p.last_mut().unwrap().0+=0.52;
  assert!(gesture(&keys,&p,false).split('|').any(|s|s=="hello"));
+}
+
+#[test] fn grammar_pairs(){
+ assert_eq!(proof("She dont know. They was here. Did he go?"),"She doesn’t know. They were here. Did he go?");
+ assert_eq!(proof("I did went. You has time."),"I did go. You have time.");
 }

@@ -12,7 +12,7 @@ import android.provider.Settings;
 import static android.view.ViewGroup.LayoutParams.*;
 public class Studio extends Activity {
  Style u; LinearLayout list,group;int tab;
- public void onCreate(Bundle b){super.onCreate(b);draw();}
+ public void onCreate(Bundle b){super.onCreate(b);if(getIntent().getBooleanExtra("preferences",false))tab=1;draw();}
  void draw(){
   u=new Style(this);group=null;
   LinearLayout root=u.line(true);root.setBackgroundColor(u.bg);root.setPadding(u.dp(14),0,u.dp(14),u.dp(10));
@@ -74,9 +74,45 @@ public class Studio extends Activity {
    section("App updates");action("Check for updates",this::updates);section("About 1-key");action("Dictionary credits",()->new AlertDialog.Builder(this).setMessage(Languages.read(this,"NOTICE.txt")).setPositiveButton("Close",null).show());
    action("Reset preferences",()->new AlertDialog.Builder(this).setMessage("Restore all keyboard defaults?").setPositiveButton("Reset",(d,i)->{u.p.edit().clear().apply();draw();}).setNegativeButton("Cancel",null).show());
   }
-  LinearLayout nav=u.line(false);nav.setBackground(u.box(u.key,30));
-  for(int i=0;i<5;i++){int index=i;TextView t=u.button(titles[i],()->{tab=index;draw();});t.setSingleLine();t.setAutoSizeTextTypeUniformWithConfiguration(9,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);if(tab==i){t.setBackground(u.box(u.accent,25));t.setTextColor(0xffffffff);}u.add(nav,t,1,u.dp(48),4);}
+  LinearLayout nav=u.line(false);
+  GradientDrawable capsule=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,u.dark?new int[]{0xff2d3037,0xff15171c}:new int[]{0xffffffff,0xfff6f8ff});
+  capsule.setCornerRadius(u.dp(38));capsule.setStroke(u.dp(1),u.dark?0xff464a52:0xffd4d9e3);
+  nav.setBackground(capsule);nav.setElevation(u.dp(5));nav.setClipToOutline(true);
+  for(int i=0;i<5;i++){
+   int index=i;boolean chosen=tab==i;
+   LinearLayout item=u.line(true);item.setSelected(chosen);item.setOnClickListener(v->select(index));
+   int colour=chosen?(u.dark?0xff8cf4d7:0xff005b50):u.sub;
+   if(chosen)item.setBackground(u.box(u.dark?0xff314c4b:0xffd9f5ec,30));
+   KeyIcon icon=new KeyIcon(this,new String[]{"Home","Sliders","Keys","Lock","Info"}[i],colour);
+   icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+   item.addView(icon,u.dp(28),u.dp(28));
+   TextView title=u.label(titles[i],11,colour);title.setSingleLine();title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+   title.setAutoSizeTextTypeUniformWithConfiguration(8,11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+   item.addView(title,-1,u.dp(18));u.add(nav,item,1,u.dp(54),4);
+  }
   u.add(root,nav,0,-2,3);setContentView(root);
+ }
+ float startX,startY;boolean swiping;
+ void select(int index){
+  if(index==tab||index<0||index>=5)return;
+  int direction=index>tab?1:-1;
+  tab=index;draw();list.setTranslationX(direction*u.dp(28));list.setAlpha(.55f);
+  list.animate().translationX(0).alpha(1).setDuration(180).start();
+ }
+ public boolean dispatchTouchEvent(MotionEvent e){
+  int action=e.getActionMasked();
+  if(action==MotionEvent.ACTION_DOWN){startX=e.getX();startY=e.getY();swiping=false;}
+  if(action==MotionEvent.ACTION_MOVE&&!swiping&&e.getPointerCount()==1){
+   float dx=e.getX()-startX;
+   if(Math.abs(dx)>u.dp(36)&&Math.abs(dx)>2.4f*Math.abs(e.getY()-startY)){
+    MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();swiping=true;
+   }
+  }
+  if(swiping){
+   if(action==MotionEvent.ACTION_UP&&Math.abs(e.getX()-startX)>u.dp(65))select(tab+(e.getX()<startX?1:-1));
+   return true;
+  }
+  return super.dispatchTouchEvent(e);
  }
  void browse(String path){
   try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/xskysharma"+path)));}

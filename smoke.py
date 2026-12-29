@@ -32,6 +32,11 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
             def page(title):
                 tap(next(n for n in dump() if n.get('text')==title));time.sleep(.5)
             page('About');shot(name+'-about');page('Layout');shot(name+'-preferences');page('Typing');shot(name+'-typing-options');page('Setup')
+        if density==476:
+            adb('shell','input','swipe',910,700,160,700,260)
+            time.sleep(.5)
+            assert any(n.get('text')=='Preferences' for n in dump()),'Settings swipe failed'
+            page('Setup')
         tap(field(dump()));time.sleep(2)
         shot(name+'-typing')
         nodes=dump()
@@ -88,6 +93,20 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
             value=field(dump()).get('text')
             assert '😀' in value,value
             print('Emoji inserted',value,flush=True)
+            adb('shell','input','tap',width-int(24*d),int(base+d*32))
+            time.sleep(1)
+            assert any(n.get('text')=='Preferences' for n in dump()),'Gear missing'
+            page('Privacy');page('Private mode');page('Setup')
+            tap(field(dump()));time.sleep(1.5);shot('private')
+            press('t');press('e');press('h');press('space')
+            expect('teh')
+            adb('shell','input','tap',int(2*d+unit*2),int(base+d*(56+57*3.5)))
+            time.sleep(.7)
+            adb('shell','input','tap',int(24*d),int(base+d*120))
+            time.sleep(.4)
+            assert '😀' in field(dump()).get('text')
+            adb('shell','input','keyevent','4');time.sleep(.6)
+            page('Privacy');page('Private mode');page('Setup')
     except Exception:
         shot(name+'-error')
         print(adb('logcat','-b','crash','-d')[-2500:])

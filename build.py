@@ -21,8 +21,8 @@ def build():
         run('rustc','--edition=2021','--target',target,'--crate-type=staticlib','-C','panic=abort','-O','engine.rs','-o',out/'libengine.a')
         run(ndk/(cc+'26-clang'),'-shared','-fPIC','-O2','-Wl,-z,max-page-size=16384','-Wl,--exclude-libs,ALL','-Wl,--no-undefined','bridge.c',out/'libengine.a','-ldl','-lm','-llog','-landroid','-latomic','-s','-o',lib/'libkeys.so')
     (out/"res/mipmap-nodpi").mkdir(parents=True)
-    shutil.copy("logo.webp",out/"res/mipmap-nodpi/premium.webp")
-    shutil.copy("launcher.webp",out/"res/mipmap-nodpi/ic_launcher.webp")
+    shutil.copy("premium.webp",out/"res/mipmap-nodpi/premium.webp")
+    shutil.copy("logo.webp",out/"res/mipmap-nodpi/ic_launcher.webp")
     for f in P('.').glob('*.xml'):
         if f.name in ['AndroidManifest.xml','Translate.xml']: continue
         folder=out/'res'/('xml' if f.stem=='method' else 'mipmap-anydpi-v26' if f.stem=='ic_launcher' else 'drawable')
