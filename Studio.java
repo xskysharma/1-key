@@ -13,6 +13,13 @@ import static android.view.ViewGroup.LayoutParams.*;
 public class Studio extends Activity {
  Style u; LinearLayout list,group;int tab;
  public void onCreate(Bundle b){super.onCreate(b);if(getIntent().getBooleanExtra("preferences",false))tab=1;draw();}
+ protected void onNewIntent(Intent intent){
+  super.onNewIntent(intent);setIntent(intent);
+  if(intent.getBooleanExtra("preferences",false)||intent.getBooleanExtra("languages",false)){
+   getSystemService(InputMethodManager.class).hideSoftInputFromWindow(getWindow().getDecorView().getWindowToken(),0);
+   tab=intent.getBooleanExtra("preferences",false)?1:2;draw();
+  }
+ }
  void draw(){
   u=new Style(this);group=null;
   LinearLayout root=u.line(true);root.setBackgroundColor(u.bg);root.setPadding(u.dp(14),0,u.dp(14),u.dp(10));

@@ -100,6 +100,15 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
             tap(field(dump()));time.sleep(1.5);shot('private')
             press('t');press('e');press('h');press('space')
             expect('teh')
+            for r,letters in enumerate(['qwertyuiop','asdfghjkl','zxcvbnm']):
+                for j,letter in enumerate(letters):
+                    dx=(.29 if j%2 else -.29)
+                    centre=[.5,1,2][r]+j
+                    adb('shell','input','tap',int(2*d+unit*(centre+dx)),int(base+d*(56+57*(r+.5))))
+            expect('teh qwertyuiopasdfghjklzxcvbnm')
+            y=int(base+d*84)
+            adb('shell','input','swipe',int(2*d+unit*.96),y,int(2*d+unit*1.36),y,55)
+            expect('teh qwertyuiopasdfghjklzxcvbnmw')
             adb('shell','input','tap',int(2*d+unit*2),int(base+d*(56+57*3.5)))
             time.sleep(.7)
             adb('shell','input','tap',int(24*d),int(base+d*120))

@@ -32,7 +32,7 @@ public class OneKeyImeService extends InputMethodService {
  String inserted="";
  void clearUndo(){before=after=inserted="";glideChoices=new String[0];}
  void chooseLanguage(){
-  startActivity(new Intent(this,Studio.class).putExtra("languages",true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+  startActivity(new Intent(this,Studio.class).putExtra("languages",true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));
  }
  void resetTouches(){
   for(Touch touch:active){touch.held=true;timer.removeCallbacks(touch.hold);timer.removeCallbacks(touch.repeat);}
@@ -266,7 +266,7 @@ public class OneKeyImeService extends InputMethodService {
   shift=false;updateShift();refresh();
  }
  void picker(){getSystemService(InputMethodManager.class).showInputMethodPicker();}
- void studio(){startActivity(new Intent(this,Studio.class).putExtra("preferences",true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}
+ void studio(){hide();startActivity(new Intent(this,Studio.class).putExtra("preferences",true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));}
  void hide(){requestHideSelf(0);}
  void panelRow(LinearLayout parent,String items,java.util.function.Consumer<String> handler){
   LinearLayout r=u.line(false);u.add(parent,r,1,0,0);
