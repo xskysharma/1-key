@@ -18,7 +18,17 @@ public final class Rollover extends Instrumentation {
    coords[i]=new MotionEvent.PointerCoords();coords[i].x=i==0?ax:bx;coords[i].y=y;coords[i].pressure=1;coords[i].size=1;
   }
   MotionEvent e=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,n,props,coords,0,0,1,1,0,0,InputDevice.SOURCE_TOUCHSCREEN,0);
-  sendPointerSync(e);e.recycle();SystemClock.sleep(16);
+  if(!getUiAutomation().injectInputEvent(e,true))throw new IllegalStateException("Touch injection failed");e.recycle();SystemClock.sleep(16);
+ }
+ public static class Editor extends android.app.Activity {
+  protected void onCreate(Bundle b){
+   super.onCreate(b);
+   android.widget.EditText field=new android.widget.EditText(this);
+   field.setHint("Two-thumb typing test");
+   setContentView(field);
+   field.requestFocus();
+   getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE|android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+  }
  }
  android.widget.EditText edit;
  void find(View v){
@@ -26,7 +36,7 @@ public final class Rollover extends Instrumentation {
   else if(v instanceof ViewGroup){ViewGroup group=(ViewGroup)v;for(int i=0;i<group.getChildCount();i++)find(group.getChildAt(i));}
  }
  public void onStart(){
-  android.content.Intent intent=new android.content.Intent().setClassName("com.onewave.onekey","com.onewave.onekey.Studio").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+  android.content.Intent intent=new android.content.Intent().setClassName("com.onewave.test","com.onewave.test.Rollover$Editor").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
   android.app.Activity a=startActivitySync(intent);
   SystemClock.sleep(900);
   runOnMainSync(()->{
@@ -35,12 +45,17 @@ public final class Rollover extends Instrumentation {
    edit.getContext().getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(edit,0);
   });
   SystemClock.sleep(1800);
+  Bundle b=new Bundle();
+  runOnMainSync(()->{
+   b.putString("focused",String.valueOf(edit.hasWindowFocus()));
+   b.putString("bounds",edit.getWidth()+"x"+edit.getHeight());
+   b.putString("ime",android.provider.Settings.Secure.getString(edit.getContext().getContentResolver(),android.provider.Settings.Secure.DEFAULT_INPUT_METHOD));
+  });
   for(int j=0;j<5;j++){
    down=SystemClock.uptimeMillis();
    event(0,1);event(5|256,2);event(6|256,2);event(1,1);
   }
   SystemClock.sleep(500);
-  Bundle b=new Bundle();
   runOnMainSync(()->b.putString("typed",edit.getText().toString()));
   finish(-1,b);
  }

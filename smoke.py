@@ -88,8 +88,8 @@ def rollover():
     manifest=folder/'AndroidManifest.xml'
     manifest.write_text('''<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.onewave.test">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
-    <instrumentation android:name=".Rollover" android:targetPackage="com.onewave.onekey"/>
-    <application android:hasCode="true"/></manifest>''')
+    <instrumentation android:name=".Rollover" android:targetPackage="com.onewave.test"/>
+    <application android:hasCode="true" android:theme="@android:style/Theme.Material.Light.NoActionBar"><activity android:name=".Rollover$Editor" android:exported="false"/></application></manifest>''')
     def cmd(*args):run(list(map(str,args)),check=True)
     cmd('javac','--release','8','-cp',jar,'-d',folder,src)
     cmd(bt/'d8','--min-api','26','--lib',jar,'--output',folder,*folder.rglob('*.class'))
