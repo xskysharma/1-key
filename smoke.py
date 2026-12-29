@@ -38,6 +38,8 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
         split=width/d>=595
         unit=(width-4*d)/(12 if split else 10)
         print('Layout',width,height,d,base,unit,flush=True)
+        if density==420:
+            ax=int(2*d+unit*.5);bx=int(2*d+unit*10.5);top=int(base+d*84)
         for c in 'kaise':
             row=0 if c in 'qwertyuiop' else 1
             index=['qwertyuiop','asdfghjkl'][row].index(c)
@@ -71,3 +73,33 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
         shot(name+'-error')
         print(adb('logcat','-b','crash','-d')[-2500:])
         raise
+
+# CI-only instrumentation, built separately and signed with the emulator's disposable key.
+def rollover():
+    import os,zipfile,shutil
+    from subprocess import run
+    sdk=Path(os.environ['ANDROID_HOME'])
+    bt=sdk/'build-tools/35.0.0'
+    jar=sdk/'platforms/android-35/android.jar'
+    folder=Path('out/rollover')
+    folder.mkdir(exist_ok=True)
+    src=folder/'Rollover.java'
+    shutil.copy('Rollover.java.test',src)
+    manifest=folder/'AndroidManifest.xml'
+    manifest.write_text('''<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.onewave.test">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <instrumentation android:name=".Rollover" android:targetPackage="com.onewave.onekey"/>
+    <application android:hasCode="true"/></manifest>''')
+    def cmd(*args):run(list(map(str,args)),check=True)
+    cmd('javac','--release','8','-cp',jar,'-d',folder,src)
+    cmd(bt/'d8','--min-api','26','--lib',jar,'--output',folder,*folder.rglob('*.class'))
+    apk=folder/'test.apk'
+    cmd(bt/'aapt2','link','-I',jar,'--manifest',manifest,'-o',folder/'raw.apk')
+    with zipfile.ZipFile(folder/'raw.apk','a') as z:z.write(folder/'classes.dex','classes.dex')
+    cmd(bt/'zipalign','-f','4',folder/'raw.apk',apk)
+    cmd(bt/'apksigner','sign','--ks',Path(os.environ['RUNNER_TEMP'])/'test.p12','--ks-pass','pass:android',apk)
+    print(adb('install','-r',apk),flush=True)
+    result=adb('shell','am','instrument','-w','-r','-e','ax',ax,'-e','bx',bx,'-e','y',top,'com.onewave.test/.Rollover')
+    print(result,flush=True)
+    assert 'typed=qoqoqoqoqo' in result
+if 'RUNNER_TEMP' in __import__('os').environ:rollover()
