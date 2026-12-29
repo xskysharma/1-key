@@ -4,6 +4,14 @@
 
 A free Android keyboard with English and Hinglish suggestions. The keyboard runs offline, has no advertising or tracking SDKs and requests no permissions. Designed for Android 8 and later.
 
+Designed and developed by [Aakash Sharma](https://github.com/xskysharma). **1.0.6** is the first listed release. [Download the latest version](https://github.com/xskysharma/1-key/releases/latest).
+
+### Updates
+
+Open **About → Look for a new version**. With the matching optional 1-key Translate companion installed, use **Check now** or opt in to roughly twice-daily checks. Allow notifications for alerts. No typing data goes into these requests. GitHub receives standard connection information including your IP address. The companion downloads only after you tap Download. It checks the GitHub SHA-256 digest, package, version and signing certificate before handing the keyboard APK to Android for approval. Allow installs from this companion only if you trust it. Updates target the keyboard. Update the companion separately on GitHub.
+
+Without the companion the keyboard provides a manual link to the release page. Automatic checks are off by default.
+
 ### Start typing
 
 Install **1-key-1.0.6.apk**, open 1-key, enable it in Android settings and choose it from the input picker. If you installed an earlier debug package, switch keyboards before removing that old app.
@@ -13,6 +21,8 @@ Install **1-key-1.0.6.apk**, open 1-key, enable it in Android settings and choos
 * In **Layout**, choose Auto, Left, Right, Full or Split. Auto splits at 595 dp. Set height and letter size separately.
 * Select text in an editor and open **Proofread** or **Translate**. Tap a proposed replacement to apply it. Proofreading uses a short list of English grammar and spelling rules. The offline phrasebook covers 20 everyday phrases.
 * **Private mode** turns off predictions, glide and writing tools. The keyboard also suppresses them for password fields marked by the host app. Only preferences are saved.
+
+Tap the smiley for the offline emoji grid. Choose **New** for Emoji 17 and 18, and hold an item for its name. Your device and the receiving app determine how it looks. Unsupported glyphs may appear as names or boxes.
 
 ### Optional online translator
 

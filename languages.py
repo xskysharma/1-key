@@ -4,6 +4,19 @@ from pathlib import Path
 def generate():
     dest=Path('out/data')
     dest.mkdir(parents=True,exist_ok=True)
+    from urllib.request import urlopen
+    source=urlopen("https://www.unicode.org/Public/emoji/latest/emoji-test.txt",timeout=45).read().decode()
+    assert "# Version: 18.0" in source
+    data=[]
+    for line in source.splitlines():
+        if line.startswith('# group: '):group=line[9:].strip()
+        if '; fully-qualified' not in line:continue
+        value=''.join(chr(int(c,16)) for c in line.split(';')[0].split())
+        _,version,label=line.split('#',1)[1].strip().split(' ',2)
+        data.append('\t'.join([group,version,value,label]))
+    assert len(data)>3700 and any('\tE18.0\t' in item for item in data)
+    (dest/'emoji.txt').write_text('\n'.join(data))
+    print('Emoji sequences',len(data))
     try:
         from wordfreq import top_n_list,available_languages
     except ImportError:

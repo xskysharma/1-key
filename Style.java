@@ -13,11 +13,11 @@ public final class Style {
   c=ctx;p=c.getSharedPreferences("layout5",0);
   int theme=p.getInt("Theme",0);
   dark=theme==2 || theme==3 || theme==0 && (c.getResources().getConfiguration().uiMode&48)==Configuration.UI_MODE_NIGHT_YES;
-  bg=dark?0xff09090b:0xffefeff7; ink=dark?0xfff7fafb:0xff121a20;
-  key=dark?0xff1c1c20:0xffffffff;tint=dark?0xff484950:0xffdae3fa;
+  bg=dark?0xff09090b:0xffeaeef7; ink=dark?0xfff7fafb:0xff121a20;
+  key=dark?0xff1c1c20:0xffffffff;tint=dark?0xff414958:0xffdae3fa;
   accent=theme==3?0xff006859:0xff385bd6;sub=dark?0xffbebec8:0xff555965;
   if(ctx instanceof android.inputmethodservice.InputMethodService && dark){
-   bg=theme==3?0xff102421:0xff19191c;key=theme==3?0xff213e3b:0xff343437;
+   bg=theme==3?0xff102421:0xff15171d;key=theme==3?0xff213e3b:0xff30343c;
    if(theme==3)tint=0xff345956;
   }
  }
@@ -35,5 +35,5 @@ public final class Style {
   TextView t=label(s,15,ink);t.setBackground(box(key,20));t.setMinHeight(dp(48));
   t.setOnClickListener(v->f.run());return t;
  }
- public ImageView logo(){ImageView i=new ImageView(c);i.setImageResource(c.getApplicationInfo().icon);i.setScaleType(ImageView.ScaleType.FIT_CENTER);i.setContentDescription("1-key Premium");return i;}
+ public ImageView logo(){ImageView i=new ImageView(c);i.setImageResource(c.getResources().getIdentifier("premium","mipmap",c.getPackageName()));i.setScaleType(ImageView.ScaleType.FIT_CENTER);i.setContentDescription("1-key Premium");return i;}
 }

@@ -21,8 +21,9 @@ public class Translate extends Activity {
  public void onCreate(Bundle b){
   super.onCreate(b);getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
   ScrollView scroll=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(1);body.setGravity(Gravity.CENTER_HORIZONTAL);body.setPadding(dp(22),dp(48),dp(22),dp(60));scroll.setBackgroundColor(0xffeaf0f4);scroll.addView(body);setContentView(scroll);
-  ImageView logo=new ImageView(this);logo.setImageResource(getApplicationInfo().icon);body.addView(logo,dp(90),dp(90));
+  ImageView logo=new ImageView(this);logo.setImageResource(getResources().getIdentifier("premium","mipmap",getPackageName()));body.addView(logo,dp(90),dp(90));
   TextView title=new TextView(this);title.setText("Online translation");title.setTextSize(25);add(title);
+  Button updates=new Button(this);updates.setText("1-key updates");add(updates);updates.setOnClickListener(v->startActivity(new Intent(this,Updates.class)));
   TextView notice=new TextView(this);notice.setText("Review the text first. Send shares it with the selected provider. Your API plan may charge for use. Keys stay in memory for this screen.");add(notice);
   source=field("Text to translate");source.setFilters(new InputFilter[]{new InputFilter.LengthFilter(1500)});
   CharSequence text=getIntent().getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);if(text!=null)source.setText(text.toString());

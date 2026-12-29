@@ -182,7 +182,7 @@ fn phrases(s:&str)->String{
 pub unsafe extern "C" fn predict(p:*const u16,n:usize,mode:i32,out:*mut u16,cap:usize)->usize{
     if n>1500 || p.is_null() || out.is_null(){return 0}
     let s=String::from_utf16_lossy(std::slice::from_raw_parts(p,n));
-    let result=match mode{8=>correct(&s,false),12=>correct(&s,true),2=>proof(&s),3=>phrases(&s),_=>suggest(&s,mode&1!=0,mode&4!=0)};
+    let result=match mode{16=>decode(&s,false),20=>decode(&s,true),8=>correct(&s,false),12=>correct(&s,true),2=>proof(&s),3=>phrases(&s),_=>suggest(&s,mode&1!=0,mode&4!=0)};
     let mut len=0;
     for u in result.encode_utf16().take(cap){out.add(len).write(u);len+=1}
     len
@@ -202,4 +202,65 @@ pub unsafe extern "C" fn predict(p:*const u16,n:usize,mode:i32,out:*mut u16,cap:
  assert_eq!(suggest("kaise",false,false),"कैसे|kaise ho|kaise hain");
  assert!(suggest("namaskar",false,false).starts_with("नमस्कार"));
  assert!(glide("tyuio",false).starts_with("to"));
+}
+// Coordinates come from actual key centres, including gaps in split mode.
+type Point=(f32,f32);
+fn sq(a:Point,b:Point)->f32{(a.0-b.0).powi(2)+(a.1-b.1).powi(2)}
+fn shape(points:&[Point])->([Point;32],f32){
+ let mut out=[points[0];32];
+ let length=points.windows(2).map(|w|sq(w[0],w[1]).sqrt()).sum::<f32>();
+ let mut done=0.;let mut n=1;
+ for w in points.windows(2){
+  let d=sq(w[0],w[1]).sqrt();if d<0.0001{continue}
+  while n<32 && length*n as f32/31.<=done+d{
+   let t=(length*n as f32/31.-done)/d;
+   out[n]=(w[0].0+t*(w[1].0-w[0].0),w[0].1+t*(w[1].1-w[0].1));n+=1;
+  }
+  done+=d;
+ }
+ out[n..].fill(*points.last().unwrap());(out,length)
+}
+fn gesture(keys:&[Point],raw:&[Point],en:bool)->String{
+ if keys.len()!=26||raw.len()<2{return String::new()}
+ let (trace,len)=shape(raw);if len<1.15{return String::new()}
+ let l=lex(en);let mut hits=Vec::new();
+ for a in 0..26{
+  let start=sq(keys[a],trace[0]);if start>1.25{continue}
+  for b in 0..26{
+   let end=sq(keys[b],trace[31]);if end>1.25{continue}
+   for &idx in &l.paths[26*a+b]{
+    let word=l.words[idx];let mut path=[(0.,0.);26];
+    for (j,c) in word.bytes().enumerate(){path[j]=keys[(c-97) as usize];}
+    let (ideal,d)=shape(&path[..word.len()]);if d<0.5 || (d-len).abs()>len*0.6+1.0{continue}
+    let mut error=0.;
+    for j in 0usize..32{
+     let mut best=f32::INFINITY;
+     for k in j.saturating_sub(2)..=(j+2).min(31){
+      best=best.min(sq(trace[j],ideal[k])+0.018*(j.abs_diff(k) as f32));
+     }
+     error+=best.min(5.);
+    }
+    let score=error/32.+0.38*(start+end)+0.12*(d-len).abs()+0.035*(1.+idx as f32).ln();
+    if score<2.1{hits.push((score,word))}
+   }
+  }
+ }
+ hits.sort_by(|a,b|a.0.total_cmp(&b.0));
+ hits.into_iter().take(3).map(|x|x.1).collect::<Vec<_>>().join("|")
+}
+fn decode(input:&str,en:bool)->String{
+ let numbers:Vec<f32>=input.split(',').filter_map(|n|n.parse::<i32>().ok().map(|v|v as f32/100.)).collect();
+ let points:Vec<Point>=numbers.chunks_exact(2).map(|p|(p[0],p[1])).collect();
+ if points.len()<28{return String::new()}
+ gesture(&points[..26],&points[26..],en)
+}
+#[test] fn actual_paths(){
+ let keys:Vec<_>=(b'a'..=b'z').map(xy).collect();
+ for w in ["hello","kaise","namaste","keyboard","world","to"]{
+  let mut p:Vec<_>=w.bytes().map(xy).collect();
+  p[0].0+=0.12;p.last_mut().unwrap().1+=0.12;
+  assert_eq!(gesture(&keys,&p,false).split('|').next(),Some(w),"{}",w);
+ }
+ let mut p:Vec<_>="hello".bytes().map(xy).collect();p.last_mut().unwrap().0+=0.52;
+ assert!(gesture(&keys,&p,false).split('|').any(|s|s=="hello"));
 }

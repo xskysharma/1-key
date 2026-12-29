@@ -31,7 +31,7 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
         if density!=420:
             def page(title):
                 tap(next(n for n in dump() if n.get('text')==title));time.sleep(.5)
-            page('Layout');shot(name+'-preferences');page('Typing');shot(name+'-typing-options');page('Setup')
+            page('About');shot(name+'-about');page('Layout');shot(name+'-preferences');page('Typing');shot(name+'-typing-options');page('Setup')
         tap(field(dump()));time.sleep(2)
         shot(name+'-typing')
         nodes=dump()
@@ -80,6 +80,14 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
             y=int(base+d*(56+57*2.5))
             adb('shell','input','swipe',int(2*d+unit*9.25),y,int(2*d+unit*6.25),y,185)
             expect('kaise to to')
+            adb('shell','input','tap',int(2*d+unit*2),int(base+d*(56+57*3.5)))
+            time.sleep(1)
+            shot('emoji')
+            adb('shell','input','tap',int(24*d),int(base+d*120))
+            time.sleep(.5)
+            value=field(dump()).get('text')
+            assert '😀' in value,value
+            print('Emoji inserted',value,flush=True)
     except Exception:
         shot(name+'-error')
         print(adb('logcat','-b','crash','-d')[-2500:])
@@ -114,3 +122,8 @@ def rollover():
     print(result,flush=True)
     assert 'typed=qoqoqoqoqo' in result
 if 'RUNNER_TEMP' in __import__('os').environ:rollover()
+adb('shell','am','start','-W','-n','com.onewave.onekey.translate/.Updates')
+time.sleep(1)
+shot('updates')
+assert any(n.get('text')=='Check now' for n in dump()),'Update screen unavailable'
+

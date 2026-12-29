@@ -19,11 +19,11 @@ public class Studio extends Activity {
   root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(u.dp(14)+i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),u.dp(14)+i.getSystemWindowInsetRight(),u.dp(10)+i.getSystemWindowInsetBottom());return i;});
   getWindow().getDecorView().setSystemUiVisibility(u.dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
   ScrollView sc=new ScrollView(this);list=u.line(true);sc.addView(list);sc.setVerticalScrollBarEnabled(false);
-  String[] titles={"Setup","Layout","Typing","Privacy"};
+  String[] titles={"Setup","Layout","Typing","Privacy","About"};
   LinearLayout header=u.line(false);
   if(tab==0)header.addView(u.logo(),u.dp(50),u.dp(50));
   else{TextView back=u.button("‹",()->{tab=0;draw();});back.setTextSize(31);back.setContentDescription("Back to setup");header.addView(back,u.dp(42),u.dp(42));}
-  TextView h=u.label(new String[]{"1-key","Preferences","Typing","Privacy"}[tab],23,u.ink);h.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);h.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+  TextView h=u.label(new String[]{"1-key","Preferences","Typing","Privacy","About"}[tab],23,u.ink);h.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);h.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
   u.add(header,h,1,-1,8);header.addView(u.label("1.0.6",13,u.sub));u.add(root,header,0,u.dp(64),2);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
   if(getIntent().getBooleanExtra("languages",false)){getIntent().removeExtra("languages");root.post(this::languages);}
   if(tab==0){
@@ -42,7 +42,7 @@ public class Studio extends Activity {
    section("Keys");
    choice("Reach","Auto","Left","Right","Full","Split");
    toggle("Number row",false);
-   toggle("Password numbers",true,"Show a number row in password fields");
+   toggle("Password numbers",false,"Show a number row in password fields");
    toggle("Emoji key",true);toggle("Comma key",true);toggle("Full stop key",true);
    section("Key tap");
    toggle("Press feedback",true,"Highlight each key as you touch it");
@@ -67,16 +67,48 @@ public class Studio extends Activity {
    section("Clipboard");
    toggle("Paste shortcut",true,"Paste on tap. No clipboard history is saved.");
    note("English and Hinglish support glide and correction on Space. Tap Backspace immediately to undo. Other languages offer character pages. Hold the space bar to switch. Tap a Devanagari suggestion to insert it. No personal dictionary is saved.");
-  }else{
+  }else if(tab==4){about();}else{
    section("On this device");toggle("Private mode",false);
    note("The keyboard has no internet permission, advertising or analytics. It saves settings only. Private mode hides suggestions and disables writing tools. Password fields automatically use private mode.");
    note("The optional Translate app sends reviewed text to the provider you choose when you tap Send. It requires your own API key. Text you copy enters Android’s clipboard.");
-   section("About 1-key");action("Dictionary credits",()->new AlertDialog.Builder(this).setMessage(Languages.read(this,"NOTICE.txt")).setPositiveButton("Close",null).show());
+   section("App updates");action("Check for updates",this::updates);section("About 1-key");action("Dictionary credits",()->new AlertDialog.Builder(this).setMessage(Languages.read(this,"NOTICE.txt")).setPositiveButton("Close",null).show());
    action("Reset preferences",()->new AlertDialog.Builder(this).setMessage("Restore all keyboard defaults?").setPositiveButton("Reset",(d,i)->{u.p.edit().clear().apply();draw();}).setNegativeButton("Cancel",null).show());
   }
   LinearLayout nav=u.line(false);nav.setBackground(u.box(u.key,30));
-  for(int i=0;i<4;i++){int index=i;TextView t=u.button(titles[i],()->{tab=index;draw();});t.setTextSize(13);if(tab==i){t.setBackground(u.box(u.accent,25));t.setTextColor(0xffffffff);}u.add(nav,t,1,u.dp(48),4);}
+  for(int i=0;i<5;i++){int index=i;TextView t=u.button(titles[i],()->{tab=index;draw();});t.setSingleLine();t.setAutoSizeTextTypeUniformWithConfiguration(9,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);if(tab==i){t.setBackground(u.box(u.accent,25));t.setTextColor(0xffffffff);}u.add(nav,t,1,u.dp(48),4);}
   u.add(root,nav,0,-2,3);setContentView(root);
+ }
+ void browse(String path){
+  try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/xskysharma"+path)));}
+  catch(ActivityNotFoundException e){Toast.makeText(this,"No browser available",Toast.LENGTH_SHORT).show();}
+ }
+ void updates(){
+  String pkg="com.onewave.onekey.translate";
+  if(getPackageManager().checkSignatures(getPackageName(),pkg)==0){
+   try{startActivity(new Intent().setClassName(pkg,pkg+".Updates"));return;}catch(ActivityNotFoundException ignored){}
+  }
+  new AlertDialog.Builder(this).setTitle("App updates").setMessage("1-key stays offline. Install the matching 1-key Translate companion for verified downloads and optional automatic checks, or update manually on GitHub.").setPositiveButton("GitHub releases",(d,i)->browse("/1-key/releases/latest")).setNegativeButton("Close",null).show();
+ }
+ void about(){
+  LinearLayout card=u.line(true);
+  GradientDrawable glass=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff0d4745,0xff101b27});
+  glass.setCornerRadius(u.dp(28));glass.setStroke(u.dp(1),0xff41756e);
+  card.setBackground(glass);card.setPadding(u.dp(14),u.dp(18),u.dp(14),u.dp(19));
+  ImageView hero=u.logo();hero.setBackground(u.box(0xffeaf0f6,23));hero.setClipToOutline(true);card.addView(hero,u.dp(146),u.dp(146));
+  TextView title=u.label("Version 1.0.6",17,0xffffffff);title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+  u.add(card,title,0,-2,9);card.addView(u.label("No ads or account. Typing stays on your device.",14,0xffd0e5e2));u.add(list,card,0,-2,4);
+  section("Designed and developed by");
+  LinearLayout author=u.line(false);author.setPadding(u.dp(15),u.dp(15),u.dp(15),u.dp(15));
+  TextView monogram=u.label("AS",18,0xffffffff);monogram.setBackground(u.box(0xff007365,28));author.addView(monogram,u.dp(50),u.dp(50));
+  LinearLayout details=u.line(true);
+  TextView name=u.label("Aakash Sharma",20,u.ink);name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+  name.setGravity(Gravity.START);details.addView(name,-1,-2);
+  TextView handle=u.label("GitHub  ·  @xskysharma",14,u.sub);handle.setGravity(Gravity.START);details.addView(handle,-1,-2);
+  u.add(author,details,1,-2,10);author.addView(u.label("↗",22,u.sub));author.setOnClickListener(v->browse(""));group.addView(author,-1,-2);
+  action("View source on GitHub",()->browse("/1-key"));
+  section("App updates");action("Look for a new version",this::updates);
+  action("Release notes",()->browse("/1-key/releases/latest"));
+  note("© 2026 Aakash Sharma");
  }
  void languages(){
   String[] codes=Languages.codes(this);

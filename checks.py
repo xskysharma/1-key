@@ -15,3 +15,5 @@ for f in ['OneKeyImeService.java','Studio.java','Style.java']:
     code=Path(f).read_text()
     assert not any(word in code for word in ['java.net','android.util.Log','getPrimaryClip','FileOutputStream'])
 print(len(words),'Hindi mappings. Source checks passed.')
+assert hashlib.sha256(Path("launcher.webp").read_bytes()).hexdigest()=="f4314cfe44b61a9415d2d748441859b8b149f32869afca75b348087e3c855efc"
+assert root.getroot().get(a+"versionCode")==ET.parse("Translate.xml").getroot().get(a+"versionCode")
