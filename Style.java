@@ -1,0 +1,35 @@
+package com.onewave.onekey;
+import android.content.*;
+import android.graphics.drawable.*;
+import android.view.*;
+import android.widget.*;
+import android.content.res.Configuration;
+public final class Style {
+ public final Context c;
+ public final SharedPreferences p;
+ public int bg,ink,key,tint,accent,sub;
+ public boolean dark;
+ public Style(Context ctx){
+  c=ctx;p=c.getSharedPreferences("layout5",0);
+  int theme=p.getInt("Theme",0);
+  dark=theme==2 || theme==0 && (c.getResources().getConfiguration().uiMode&48)==Configuration.UI_MODE_NIGHT_YES;
+  bg=dark?0xff101517:0xffeaf0f4; ink=dark?0xfff7fafb:0xff121a20;
+  key=dark?0xff283034:0xffffffff;tint=dark?0xff354b48:0xffcdece4;
+  accent=0xff23e0b4;sub=dark?0xffbbcdca:0xff485d60;
+ }
+ public int dp(float n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
+ public GradientDrawable box(int colour,int r){GradientDrawable g=new GradientDrawable();g.setColor(colour);g.setCornerRadius(dp(r));return g;}
+ public LinearLayout line(boolean vertical){LinearLayout l=new LinearLayout(c);l.setOrientation(vertical?1:0);l.setGravity(Gravity.CENTER);return l;}
+ public TextView label(String text,int size,int color){
+  TextView t=new TextView(c);t.setText(text);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.CENTER);t.setIncludeFontPadding(false);return t;
+ }
+ public void add(LinearLayout l,View t,float weight,int height,int margin){
+  LinearLayout.LayoutParams a=new LinearLayout.LayoutParams(l.getOrientation()==1?-1:0,height,weight);
+  int m=dp(margin);a.setMargins(m,m,m,m);l.addView(t,a);
+ }
+ public TextView button(String s,Runnable f){
+  TextView t=label(s,15,ink);t.setBackground(box(key,20));t.setMinHeight(dp(48));
+  t.setOnClickListener(v->f.run());return t;
+ }
+ public ImageView logo(){ImageView i=new ImageView(c);i.setImageResource(c.getApplicationInfo().icon);i.setScaleType(ImageView.ScaleType.FIT_CENTER);i.setContentDescription("1-key Premium");return i;}
+}

@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.onewave.onekey" android:versionCode="5" android:versionName="1.0.5">
+ <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+ <queries><package android:name="com.onewave.onekey.translate"/></queries>
+ <application android:allowBackup="false" android:fullBackupContent="false" android:label="1-key" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+  <activity android:name=".Studio" android:exported="true" android:windowSoftInputMode="adjustResize">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity>
+  <service android:name=".service.OneKeyImeService" android:exported="true" android:permission="android.permission.BIND_INPUT_METHOD">
+   <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
+   <meta-data android:name="android.view.im" android:resource="@xml/method"/>
+  </service>
+ </application>
+</manifest>
