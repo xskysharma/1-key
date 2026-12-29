@@ -1,12 +1,12 @@
 <p align="center"><img src="logo.webp" width="168" alt="1-key Premium"></p>
 
-# 1-key · 1.0.5
+# 1-key · 1.0.6
 
 A free Android keyboard with English and Hinglish suggestions. The keyboard runs offline, has no advertising or tracking SDKs and requests no permissions. Designed for Android 8 and later.
 
 ### Start typing
 
-Install **1-key-1.0.5.apk**, open 1-key, enable it in Android settings and choose it from the input picker. If you installed an earlier debug package, switch keyboards before removing that old app.
+Install **1-key-1.0.6.apk**, open 1-key, enable it in Android settings and choose it from the input picker. If you installed an earlier debug package, switch keyboards before removing that old app.
 
 * Type **kaise** and tap **कैसे**. Tap the logo for more tools. Drag across the space bar to move the cursor horizontally or vertically.
 * Hold a top-row letter for a digit. Double-tap Shift for capitals. Hold Delete to repeat. Tap **?123** for symbols.
@@ -16,16 +16,24 @@ Install **1-key-1.0.5.apk**, open 1-key, enable it in Android settings and choos
 
 ### Optional online translator
 
-**1-key-Translate-1.0.5.apk** is a separate app with internet permission. Install the matching signed build to open it from the keyboard. Review your selection and choose the target language, enter your own provider key and tap Send. You can also use Android’s text selection menu in compatible editors. Copying a result puts it on the system clipboard. The provider receives the submitted text, IP address and credentials and may charge or retain data under its own terms. No provider key is bundled. Provider accounts, languages and quotas vary.
+**1-key-Translate-1.0.6.apk** is a separate app with internet permission. Install the matching signed build to open it from the keyboard. Review your selection and choose the target language, enter your own provider key and tap Send. You can also use Android’s text selection menu in compatible editors. Copying a result puts it on the system clipboard. The provider receives the submitted text, IP address and credentials and may charge or retain data under its own terms. No provider key is bundled. Provider accounts, languages and quotas vary.
 
 [Proton](https://developer.proton.me/translate-api/reference/deepl) · [DeepL](https://developers.deepl.com/api-reference/translate/request-translation) · [Google](https://docs.cloud.google.com/translate/docs/reference/rest/v2/translate) · [Microsoft](https://learn.microsoft.com/azure/ai-services/translator/text-translation/reference/v3/translate)
 
 ### Build
 
-Use Linux, JDK 17, Python 3.10+, SDK platform 35, build tools 35.0.0 and NDK r27 or newer. Set ANDROID_HOME and ANDROID_NDK_HOME. Install the Rust targets with `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`. Run `python3 checks.py` then `python3 build.py`. Unsigned APKs are in out/. For local signing set KEYSTORE, KEY_ALIAS, KEYSTORE_PASSWORD and KEY_PASSWORD outside the repository. Keep signing material private.
+Use Linux, Node.js with npm, JDK 17, Python 3.10+, SDK platform 35, build tools 35.0.0 and NDK r27 or newer. Set ANDROID_HOME and ANDROID_NDK_HOME. Install the Rust targets with `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`. Run `python3 checks.py` then `python3 build.py`. Unsigned APKs are in out/. For local signing set KEYSTORE, KEY_ALIAS, KEYSTORE_PASSWORD and KEY_PASSWORD outside the repository. Keep signing material private.
 
 Rust handles suggestions, path matching, phrase lookup and grammar. Java implements the Android IME, settings and translator. Python drives builds and checks. No third-party keyboard binaries or copied dictionaries are bundled.
 
 ### Limits
 
-This first edition has a small vocabulary and experimental glide matching. It does not include speech recognition, GIFs, predictive language models or physical hinge detection. Split layout is based on window width. Online services require independent verification with credentials. Physical device testing is still needed, particularly for foldable postures, OEM insets, accessibility and rapid multi-touch input.
+This first edition has a frequency-ranked vocabulary and experimental glide matching. It does not include speech recognition, GIFs, predictive language models or physical hinge detection. Split layout is based on window width. Online services require independent verification with credentials. Physical device testing is still needed, particularly for foldable postures, OEM insets, accessibility and rapid multi-touch input.
+
+## Typing in 1.0.6
+
+Use **Typing → Language** or hold Space to search the offline character sets. The arrow cycles through character pages. Latin alphabets use a QWERTY base. Other scripts use character pages, with dedicated ordering for Hindi, Russian and Arabic. Complex input methods such as Pinyin and Japanese conversion are not included. Character coverage depends on the Android fonts.
+
+English and Hinglish provide glide suggestions and conservative correction on Space. Press Backspace immediately after a correction to undo it. Disable auto-correction separately under Typing. The keyboard never learns or uploads typed text.
+
+Additional word lists provide prefix completion. See [data credits](NOTICE.md). Building downloads wordfreq and CLDR on the build machine. Installed keyboards work offline.

@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.onewave.onekey.translate" android:versionCode="5" android:versionName="1.0.5">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.onewave.onekey.translate" android:versionCode="6" android:versionName="1.0.6">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.INTERNET"/>
  <application android:allowBackup="false" android:fullBackupContent="false" android:usesCleartextTraffic="false" android:label="1-key Translate" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.Light.NoActionBar">

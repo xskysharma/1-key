@@ -1,13 +1,54 @@
 use std::sync::OnceLock;
+use std::collections::HashSet;
 const HINDI:&str=include_str!("hindi.txt");
-fn lexicon()-> &'static Vec<&'static str>{
-    static WORDS:OnceLock<Vec<&str>>=OnceLock::new();
-    WORDS.get_or_init(||{
-        let mut seen=std::collections::HashSet::new();
-        include_str!("words.txt").split_whitespace()
-            .chain(HINDI.lines().filter_map(|s|s.split_whitespace().next()))
-            .filter(|w|seen.insert(*w)).collect()
+struct Lex {words:Vec<&'static str>,known:HashSet<&'static str>, paths:Vec<Vec<usize>>}
+fn lex(en:bool)-> &'static Lex {
+    static L:[OnceLock<Lex>;2]=[OnceLock::new(),OnceLock::new()];
+    L[en as usize].get_or_init(||{
+        let mut known=HashSet::new();
+        let mut paths=vec![Vec::new();676];
+        let mut words=Vec::new();
+        for w in include_str!("words.txt").split_whitespace()
+           .chain(HINDI.lines().filter(|_|!en).filter_map(|s|s.split_whitespace().next()))
+           .chain(include_str!("out/english.txt").split_whitespace()){
+            if w.len()>25 || !w.bytes().all(|b|b.is_ascii_lowercase())|| !known.insert(w){continue}
+            if w.len()>=2 {paths[bucket(w)].push(words.len());}
+            words.push(w);
+        }
+        Lex{words,known,paths}
     })
+}
+fn bucket(w:&str)->usize{
+    let b=w.as_bytes();(b[0]-97) as usize*26+(b[b.len()-1]-97) as usize
+}
+fn xy(c:u8)->(f32,f32){
+ let i=b"qwertyuiopasdfghjklzxcvbnm".iter().position(|&b|b==c).unwrap_or(0);
+ if i<10{(i as f32,0.)}else if i<19{(i as f32-9.5,1.35)}else{(i as f32-17.5,2.7)}
+}
+fn cost(a:u8,b:u8)->f32{let (x,y)=xy(a);let (u,v)=xy(b);(x-u).powi(2)+(y-v).powi(2)}
+// Match ordered key-centre traces with dynamic time warping. Skipping intervening
+// keys is cheaper than missing a target. Repeated letters need no extra motion.
+fn glide(trace:&str,en:bool)->String{
+ let l=lex(en);
+ let mut hits=vec![];
+ for &i in &l.paths[bucket(trace)]{
+    let w=l.words[i];
+    if w.len()>trace.len()+3 || trace.len()>w.len()*5 {continue}
+    let mut row=[1e5f32;32];row[0]=0.;
+    for a in trace.bytes(){
+        let mut next=[1e5f32;32];
+        for (j,b) in w.bytes().enumerate(){
+            let d=cost(a,b);
+            let skip=if j>0 && w.as_bytes()[j-1]==b {0.}else{1.1};
+            next[j+1]=(row[j]+d).min(row[j+1]+0.22).min(next[j]+skip+d*0.35);
+        }
+        row=next;
+    }
+    let score=row[w.len()]+(i as f32+1.).ln()*0.085;
+    hits.push((score,w));
+ }
+ hits.sort_by(|a,b|a.0.total_cmp(&b.0));
+ hits.into_iter().take(3).map(|p|p.1).collect::<Vec<_>>().join("|")
 }
 // Bounded edit distance. Adjacent swaps count as one mistake.
 fn distance(a:&[u8],b:&[u8])->usize{
@@ -25,45 +66,63 @@ fn distance(a:&[u8],b:&[u8])->usize{
     }
     prev[b.len()]
 }
-fn suggest(s:&str,glide:bool,english:bool)->String{
-    let lower=s.to_ascii_lowercase();
-    let prefix=lower.split(' ').last().unwrap_or("");
-    if prefix.is_empty(){
-        return match lower.split_whitespace().last().unwrap_or(""){
-            "kaise"|"kaisi"=>"ho|hain|hai","aap"=>"kaise|kahan|kya","kya"=>"kar|hua|hai",
-            "main"=>"hoon|abhi|ghar","kar"=>"rahe|raha|rahi","kal"=>"milte|subah|shaam",
-            "theek"=>"hai|hoon|hain","good"=>"morning|night|evening","thank"=>"you|you so much|everyone",
-            "how"=>"are|much|long","see"=>"you|you soon|you tomorrow","i"=>"am|will|have",
-            _=>""}.to_owned()
-    }
-    if !prefix.bytes().all(|b|b.is_ascii_alphabetic()) || prefix.len()>64{return String::new()}
-    let mut hits=Vec::new();
-    if !english && !glide {
-        for row in HINDI.lines(){
-            if let Some((r,h))=row.split_once(' '){if r==prefix{hits.push((0,h))}}
-        }
-    }
-    for &w in lexicon(){
-        if english && w=="namaste"{break}
-        let score=if glide {
-            if w.len()<2 || w.as_bytes()[0]!=prefix.as_bytes()[0] || w.bytes().last()!=prefix.bytes().last(){continue}
-            let mut it=prefix.bytes();
-            let mut last=0;
-            let mut miss=0;
-            for c in w.bytes(){if last!=c && !it.clone().any(|x|x==c){miss+=1}
-                else if last!=c {it.find(|x|*x==c);}
-                last=c;
-            }
-            if miss>1 || prefix.len()>4*w.len(){continue}
-            miss*10+prefix.len().abs_diff(w.len())
-        } else if w==prefix {continue}
-        else if w.starts_with(prefix){1}
-        else if prefix.len()>=3 && distance(prefix.as_bytes(),w.as_bytes())==1 {2}
-        else {continue};
-        hits.push((score,w))
-    }
-    hits.sort_by_key(|x|x.0);
-    hits.iter().take(3).map(|x|x.1).collect::<Vec<_>>().join("|")
+fn common(w:&str)->&str{
+ match w{
+ "teh"=>"the","adn"=>"and","thsi"=>"this","taht"=>"that","helo"|"helllo"=>"hello","wrold"=>"world",
+ "recieve"=>"receive","definately"=>"definitely","becuase"=>"because","wierd"=>"weird","dont"=>"don't",
+ "wontt"=>"won't","didnt"=>"didn't","isnt"=>"isn't","youre"=>"you're","im"=>"I'm","ive"=>"I've",
+ "suggestgions"|"suggesgions"|"sugestions"=>"suggestions","kdyboard"|"keybaord"|"keybord"=>"keyboard",
+ "typlng"|"typin"|"typign"=>"typing","pressef"=>"pressed","msjor"=>"major","nssd"=>"need",
+ "ckrrection"|"corrction"=>"correction","aofking"|"workign"=>"working","langauge"=>"language",
+ "pleasw"=>"please","thnaks"=>"thanks","giod"=>"good","mornign"=>"morning",_=>""}
+}
+fn correct(input:&str,en:bool)->String{
+ let w=input.to_ascii_lowercase();
+ if w.len()>25 || !w.bytes().all(|b|b.is_ascii_lowercase()) || w.len()>22{return String::new()}
+ if !common(&w).is_empty(){return common(&w).to_string()}
+ let l=lex(en);
+ if w.len()<5 || l.known.contains(w.as_str()){return String::new()}
+ let mut found="";
+ for &s in l.words.iter().take(7500){
+    if s.len()!=w.len()||distance(s.as_bytes(),w.as_bytes())!=1{continue}
+    let diff:Vec<_>=s.bytes().zip(w.bytes()).filter(|(a,b)|a!=b).collect();
+    if diff.len()==1 && cost(diff[0].0,diff[0].1)>2.2{continue}
+    if !found.is_empty(){return String::new()}
+    found=s
+ }
+ found.to_string()
+}
+fn suggest(s:&str,swipe:bool,en:bool)->String{
+ let lower=s.to_ascii_lowercase();
+ let p=lower.rsplit(|c:char|!c.is_ascii_alphabetic()).next().unwrap_or("");
+ if p.is_empty(){
+   return match lower.split_whitespace().last().unwrap_or(""){
+     "kaise"|"kaisi" if !en=>"ho|hain|hai","aap" if !en=>"kaise|kahan|kya","kya" if !en=>"kar|hua|hai",
+     "main" if !en=>"hoon|abhi|ghar","kar" if !en=>"rahe|raha|rahi","kal" if !en=>"milte|subah|shaam",
+     "theek" if !en=>"hai|hoon|hain","namaste" if !en=>"ji|aap|dost","good"=>"morning|night|evening",
+     "thank"=>"you|you so much|everyone","how"=>"are|much|long","see"=>"you|you soon|you tomorrow",
+     "i"=>"am|will|have","are"=>"you|we|they","you"=>"are|can|have","i'm"=>"going|fine|here",_=>""}.to_owned()
+ }
+ if p.len()>64{return String::new()}
+ if swipe{return glide(p,en)}
+ let mut out=Vec::new();
+ if !en && p.starts_with("namas") && p!="namaste" {return "namaste|नमस्ते|namaskar".into()}
+ if !en {
+    for row in HINDI.lines(){if let Some((r,h))=row.split_once(' '){if r==p{out.push(h)}}}
+ }
+ if !common(p).is_empty(){out.push(common(p))}
+ let l=lex(en);
+ let mut ranked=Vec::new();
+ for (i,&w) in l.words.iter().enumerate(){
+   if w==p||out.contains(&w){continue}
+   if w.starts_with(p){ranked.push((i.min(100000)+w.len().abs_diff(p.len())*18,w));}
+   else if p.len()>=3 && i<12000 && !l.known.contains(p) && w.as_bytes()[0]==p.as_bytes()[0] && distance(p.as_bytes(),w.as_bytes())==1{
+      ranked.push((i+if p.len()>4{100}else{1800},w));
+   }
+ }
+ ranked.sort_unstable();
+ out.extend(ranked.iter().map(|v|v.1).take(3-out.len()));
+ out.join("|")
 }
 fn proof(s:&str)->String{
     let mut out=String::new();
@@ -99,7 +158,7 @@ fn phrases(s:&str)->String{
 pub unsafe extern "C" fn predict(p:*const u16,n:usize,mode:i32,out:*mut u16,cap:usize)->usize{
     if n>1500 || p.is_null() || out.is_null(){return 0}
     let s=String::from_utf16_lossy(std::slice::from_raw_parts(p,n));
-    let result=match mode{2=>proof(&s),3=>phrases(&s),_=>suggest(&s,mode&1!=0,mode&4!=0)};
+    let result=match mode{8=>correct(&s,false),12=>correct(&s,true),2=>proof(&s),3=>phrases(&s),_=>suggest(&s,mode&1!=0,mode&4!=0)};
     let mut len=0;
     for u in result.encode_utf16().take(cap){out.add(len).write(u);len+=1}
     len
@@ -108,3 +167,12 @@ pub unsafe extern "C" fn predict(p:*const u16,n:usize,mode:i32,out:*mut u16,cap:
 #[test] fn bilingual(){assert!(suggest("kaise",false,false).starts_with("कैसे"));assert!(suggest("aap ",false,false).starts_with("kaise"));assert!(phrases("how are you?").contains("कैसे"))}
 #[test] fn fix(){assert_eq!(proof("i is here. They is fine!"),"I am here. They are fine!")}
 #[test] fn path(){assert!(suggest("hgelo",true,false).contains("hello"))}
+#[test] fn regressions(){
+ assert_eq!(correct("teh",false),"the");
+ assert_eq!(correct("kaise",false),"");
+ assert_eq!(correct("keybaord",true),"keyboard");
+ assert_eq!(suggest("namas",false,false),"namaste|नमस्ते|namaskar");
+ assert_eq!(suggest("hello, namas",false,false),suggest("namas",false,false));
+ assert!(suggest("hello",true,false).starts_with("hello"));
+ assert!(lex(true).words.len()>20000);
+}

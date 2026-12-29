@@ -42,13 +42,31 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
             row=0 if c in 'qwertyuiop' else 1
             index=['qwertyuiop','asdfghjkl'][row].index(c)
             x=2*d+unit*(.5+index+.5*row+(2 if split and index>=(4 if row else 5) else 0))
-            y=base+d*(7+46+55*(row+.5))
+            y=base+d*(7+49+57*(row+.5))
             adb('shell','input','tap',int(x),int(y))
         time.sleep(1)
         shot(name+'-result')
         actual=field(dump()).get('text')
         assert actual.lower()=='kaise',actual
-        print(width,height,density,actual)
+        print(width,height,density,actual,flush=True)
+        if density==476:
+            def press(k):
+                x,y={'space':(5,3.5),'del':(9.25,2.5),'t':(4.5,.5),'e':(2.5,.5),'h':(6,1.5)}[k]
+                adb('shell','input','tap',int(2*d+unit*x),int(base+d*(56+57*y)))
+            def expect(value):
+                time.sleep(.4)
+                got=field(dump()).get('text')
+                print('Editor',repr(got),flush=True)
+                assert got.strip().lower()==value,(value,got)
+            for k in ['space','t','e','h','space']:press(k)
+            expect('kaise the')
+            press('del')
+            expect('kaise teh')
+            for k in ['del','del','del']:press(k)
+            y=int(base+d*84)
+            adb('shell','input','swipe',int(2*d+unit*4.5),y,int(2*d+unit*8.5),y,430)
+            shot('swipe')
+            expect('kaise to')
     except Exception:
         shot(name+'-error')
         print(adb('logcat','-b','crash','-d')[-2500:])

@@ -11,6 +11,8 @@ def build():
     out=P('out')
     if out.exists(): shutil.rmtree(out)
     out.mkdir()
+    from languages import generate
+    generate()
     run('rustc','--edition=2021','--test','engine.rs','-o','out/tests')
     run('./out/tests')
     for abi,target,cc in [('arm64-v8a','aarch64-linux-android','aarch64-linux-android'),('armeabi-v7a','armv7-linux-androideabi','armv7a-linux-androideabi'),('x86_64','x86_64-linux-android','x86_64-linux-android')]:
@@ -39,8 +41,9 @@ def build():
         with zipfile.ZipFile(tmp,'a',zipfile.ZIP_DEFLATED) as z:
             z.write(folder/'classes.dex','classes.dex')
             if main:
+                for f in out.glob("data/*"): z.write(f,"assets/"+f.name)
                 for f in out.glob('lib/*/*.so'): z.write(f,f.relative_to(out))
-        apk=out/(name+'-1.0.5.apk')
+        apk=out/(name+'-1.0.6.apk')
         run(bt/'zipalign','-f','4',tmp,apk)
         permissions=subprocess.check_output([bt/'aapt','dump','permissions',apk]).decode()
         print(permissions)
