@@ -37,7 +37,7 @@ public class Translate extends Activity {
   result=new TextView(this);result.setTextSize(19);result.setTextIsSelectable(true);add(result);
   boolean read=getIntent().getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY,true);
   use=new Button(this);use.setText(read?"Copy and return":"Replace selection");use.setEnabled(false);add(use);
-  use.setOnClickListener(v->{if(read)getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Translation",result.getText()));else setResult(RESULT_OK,new Intent().putExtra(Intent.EXTRA_PROCESS_TEXT,result.getText()));finish();});
+  use.setOnClickListener(v->{if(read)getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Translation",result.getText()));else setResult(RESULT_OK,new Intent().putExtra(Intent.EXTRA_PROCESS_TEXT,result.getText()));finish();});
  }
  void submit(){
   int n=provider.getSelectedItemPosition();String code=codes[target.getSelectedItemPosition()],api=key.getText().toString().trim(),r=region.getText().toString().trim(),s=source.getText().toString();
