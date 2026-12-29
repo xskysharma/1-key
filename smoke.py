@@ -22,15 +22,16 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
     adb('shell','wm','size',f'{width}x{height}')
     adb('shell','wm','density',density)
     name=str(density)
+    adb('shell','cmd','uimode','night','yes' if density==455 else 'no')
     try:
         adb('shell','am','start','-S','-W','-n','com.onewave.onekey/.Studio')
         time.sleep(2)
         adb('shell','ime','set',ime)
         shot(name+'-studio')
-        if density==476:
+        if density!=420:
             def page(title):
                 tap(next(n for n in dump() if n.get('text')==title));time.sleep(.5)
-            page('Layout');shot('preferences');page('Typing');shot('typing-options');page('Setup')
+            page('Layout');shot(name+'-preferences');page('Typing');shot(name+'-typing-options');page('Setup')
         tap(field(dump()));time.sleep(2)
         shot(name+'-typing')
         nodes=dump()
@@ -73,6 +74,12 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
             adb('shell','input','swipe',int(2*d+unit*4.5),y,int(2*d+unit*8.5),y,430)
             shot('swipe')
             expect('kaise to')
+            for duration in (145,245):
+                adb('shell','input','swipe',int(2*d+unit*4.5),y,int(2*d+unit*8.5),y,duration)
+            expect('kaise to to to')
+            y=int(base+d*(56+57*2.5))
+            adb('shell','input','swipe',int(2*d+unit*9.25),y,int(2*d+unit*6.25),y,185)
+            expect('kaise to to')
     except Exception:
         shot(name+'-error')
         print(adb('logcat','-b','crash','-d')[-2500:])

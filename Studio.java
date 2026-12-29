@@ -140,10 +140,33 @@ public class Studio extends Activity {
  void toggle(String k,boolean def){toggle(k,def,"");}
  void toggle(String k,boolean def,String info){
   LinearLayout r=row(k,info);
-  Switch sw=new Switch(this);sw.setChecked(u.p.getBoolean(k,def));sw.setContentDescription(k);
-  sw.setThumbTintList(ColorStateList.valueOf(0xffffffff));
-  sw.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{0xff27b55e,u.dark?0xff606169:0xffabadb9}));
-  sw.setOnCheckedChangeListener((v,b)->u.p.edit().putBoolean(k,b).apply());r.addView(sw);
+  Switch sw=new Switch(this){
+   final android.graphics.Paint paint=new android.graphics.Paint(1);
+   float progress;
+   android.animation.ValueAnimator animator;
+   public void setChecked(boolean value){
+    boolean animate=isLaidOut()&&value!=isChecked();
+    super.setChecked(value);
+    if(animator!=null)animator.cancel();
+    if(!animate){progress=value?1:0;invalidate();return;}
+    animator=android.animation.ValueAnimator.ofFloat(progress,value?1:0);
+    animator.setDuration(150);
+    animator.addUpdateListener(a->{progress=(float)a.getAnimatedValue();invalidate();});
+    animator.start();
+   }
+   public void draw(android.graphics.Canvas c){
+    float top=(getHeight()-u.dp(30))/2f;
+    paint.setColor(android.graphics.Color.rgb(
+     (int)((u.dark?87:188)*(1-progress)+38*progress),
+     (int)((u.dark?89:191)*(1-progress)+176*progress),
+     (int)((u.dark?96:201)*(1-progress)+91*progress)));
+    c.drawRoundRect(0,top,getWidth(),top+u.dp(30),u.dp(15),u.dp(15),paint);
+    paint.setColor(0xffffffff);
+    c.drawCircle(u.dp(15)+progress*(getWidth()-u.dp(30)),getHeight()/2f,u.dp(12),paint);
+   }
+  };
+  sw.setChecked(u.p.getBoolean(k,def));sw.setContentDescription(k);
+  sw.setOnCheckedChangeListener((v,b)->u.p.edit().putBoolean(k,b).apply());r.addView(sw,u.dp(50),u.dp(44));
   r.setOnClickListener(v->sw.toggle());
  }
  void choice(String k,String... options){

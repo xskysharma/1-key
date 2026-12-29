@@ -164,6 +164,18 @@ public class OneKeyImeService extends InputMethodService {
   boolean space=s.equals("SPACE"),go=s.equals("↵"),special=!space&&w>1&&!s.equals("a")&&!s.equals("l");
   String title=s.equals("☺")?"☺︎":space?(nativePage?locale.toUpperCase(Locale.ROOT)+"   "+(sheet+1)+"/"+((alphabet.length+26)/27):language==0?"EN  ·  हि":"English"):go?enter():s.equals("⇧")&&caps?"⇪":s;
   TextView t=u.label(title,space?13:s.length()>1||title.equals("Go")?15:new int[]{23,26,20}[pref("Letters")],go?0xffffffff:space?u.sub:u.ink);
+  int digit="qwertyuiop".indexOf(s);
+  if(digit>=0&&!nativePage&&!symbols&&rowH>=u.dp(46)&&!(password?on("Password numbers"):u.p.getBoolean("Number row",false))){
+   String hint=String.valueOf((digit+1)%10);
+   t=new TextView(this){
+    final Paint small=new Paint(1);
+    protected void onDraw(Canvas canvas){
+     super.onDraw(canvas);small.setTextAlign(Paint.Align.RIGHT);small.setColor(u.sub);small.setTextSize(u.dp(10));
+     canvas.drawText(hint,getScrollX()+getWidth()-u.dp(5),getScrollY()+u.dp(13),small);
+    }
+   };
+   t.setGravity(Gravity.CENTER);t.setText(title);t.setTextColor(u.ink);t.setTextSize(new int[]{23,26,20}[pref("Letters")]);t.setIncludeFontPadding(false);
+  }
   if(space && !nativePage){
    t=new TextView(this){
     final Paint mark=new Paint(1);
@@ -171,12 +183,12 @@ public class OneKeyImeService extends InputMethodService {
      super.onDraw(c);
      if(!on("Glide cursor control"))return;
      mark.setColor(u.dark?0xff83aaff:0xff375bd1);
-     c.drawCircle(u.dp(13),getHeight()/2f,u.dp(3),mark);
-     float x=getWidth()/2f;
+     c.drawCircle(getScrollX()+u.dp(13),getScrollY()+getHeight()/2f,u.dp(3),mark);
+     float x=getScrollX()+getWidth()/2f;
      mark.setColor(u.sub);mark.setAlpha(125);
-     c.drawRoundRect(x-u.dp(8),u.dp(7),x+u.dp(8),u.dp(8.5f),2,2,mark);
+     c.drawRoundRect(x-u.dp(8),getScrollY()+u.dp(7),x+u.dp(8),getScrollY()+u.dp(8.5f),2,2,mark);
     }
-   };t.setText(title);t.setGravity(Gravity.CENTER);t.setTextColor(u.sub);t.setTextSize(13);t.setSingleLine();
+   };t.setText(title);t.setGravity(Gravity.CENTER);t.setTextColor(u.sub);t.setTextSize(13);t.setMaxLines(1);
   }
   if("⇧⌫↵☺".contains(s)){
    String icon=go?(action==3?"Search":action==6?"Done":action>=2?"Next":"↵"):s;
@@ -354,7 +366,7 @@ public class OneKeyImeService extends InputMethodService {
    int n="qwertyuiop".indexOf(s);if(n>=0&&!symbols&&!nativePage){held=true;tap("1234567890".substring(n,n+1));}
    else if(s.equals("SPACE")){held=true;if(!locked)chooseLanguage();else picker();}
   }
-  boolean tracing,visible,erase;
+  boolean tracing,visible,erase,dragging;
   int originX,originY;
   float previousX,previousY;
   void sample(float a,float b){
@@ -404,7 +416,7 @@ public class OneKeyImeService extends InputMethodService {
    switch(e.getActionMasked()){
     case MotionEvent.ACTION_DOWN:
      held=false;x=a;y=b;path=s;feedback(v,true);view=v;active.add(this);travel=0;downTime=e.getEventTime();
-     erase=false;tracing=!locked&&!nativePage&&s.length()==1&&s.charAt(0)>='a'&&s.charAt(0)<='z'&&on("Glide typing");
+     dragging=erase=false;tracing=!locked&&!nativePage&&s.length()==1&&s.charAt(0)>='a'&&s.charAt(0)<='z'&&on("Glide typing");
      if(tracing){
       visible=on("Glide trail");previousX=a;previousY=b;
       frame.getLocationOnScreen(location);originX=location[0];originY=location[1];
@@ -420,11 +432,11 @@ public class OneKeyImeService extends InputMethodService {
      if(on("Haptics"))v.performHapticFeedback(pref("Tap feel")==1?HapticFeedbackConstants.CLOCK_TICK:HapticFeedbackConstants.KEYBOARD_TAP);
      timer.postDelayed(s.equals("⌫")?repeat:hold,new int[]{350,250,500}[pref("Hold time")]);break;
     case MotionEvent.ACTION_MOVE:
-     if(s.equals("SPACE")&&on("Glide cursor control")){
+     if((!held||dragging)&&s.equals("SPACE")&&on("Glide cursor control")){
       int step=u.dp(new int[]{13,8,20}[pref("Cursor speed")]);
       int dx=(int)((a-x)/step),dy=(int)((b-y)/u.dp(26));
       if(dx!=0||dy!=0){
-       held=true;timer.removeCallbacks(hold);
+       dragging=held=true;timer.removeCallbacks(hold);
        for(int i=0;i<Math.min(8,Math.abs(dx));i++)sendDownUpKeyEvents(dx<0?21:22);
        if(dy!=0)sendDownUpKeyEvents(dy<0?19:20);
        x+=dx*step;y+=dy*u.dp(26);
