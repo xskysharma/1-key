@@ -62,6 +62,11 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
         assert actual.lower()=='kaise',actual
         print(width,height,density,actual,flush=True)
         if density==476:
+            # Tools open and close without changing the host field.
+            adb('shell','input','tap',int(24*d),int(base+d*32))
+            time.sleep(1);shot('tools')
+            adb('shell','input','tap',int(24*d),int(base+d*32))
+            time.sleep(.6)
             def press(k):
                 x,y={'space':(5,3.5),'del':(9.25,2.5),'t':(4.5,.5),'e':(2.5,.5),'h':(6,1.5)}[k]
                 adb('shell','input','tap',int(2*d+unit*x),int(base+d*(56+57*y)))
@@ -97,6 +102,9 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
             adb('shell','input','tap',width-int(24*d),int(base+d*32))
             time.sleep(1)
             assert any(n.get('text')=='1-key settings' for n in dump()),'Gear missing'
+            shot('settings')
+            page('Theme');shot('theme')
+            adb('shell','input','keyevent','4');time.sleep(.6)
             adb('shell','input','keyevent','4');time.sleep(.6)
             page('Privacy');page('Private mode');page('Setup')
             tap(field(dump()));time.sleep(1.5);shot('private')

@@ -89,7 +89,7 @@ public class OneKeyImeService extends InputMethodService {
     if(page==1&&!locked){
      if(e.getActionMasked()==0)startMenu=e.getX();
      if(e.getActionMasked()==1&&Math.abs(startMenu-e.getX())>u.dp(60)){
-      MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(3);super.dispatchTouchEvent(cancel);cancel.recycle();second=!second;draw();return true;
+      MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(3);super.dispatchTouchEvent(cancel);cancel.recycle();second=!second;OneKeyImeService.this.draw();return true;
      }
     }
     if(e.getActionMasked()==MotionEvent.ACTION_POINTER_DOWN){
@@ -194,7 +194,7 @@ public class OneKeyImeService extends InputMethodService {
     final Paint mark=new Paint(1);
     protected void onDraw(Canvas c){
      super.onDraw(c);
-     if(!on("Glide cursor control"))return;
+     if(!on("Glide cursor control")||numeric)return;
      mark.setColor(u.dark?0xff83aaff:0xff375bd1);
      c.drawCircle(getScrollX()+u.dp(13),getScrollY()+getHeight()/2f,u.dp(3),mark);
      float x=getScrollX()+getWidth()/2f;
@@ -523,6 +523,7 @@ public class OneKeyImeService extends InputMethodService {
  final class Touch implements View.OnTouchListener {
   final String s;boolean held;float x,y;String path;View view;long downTime;float travel;
   void flush(){
+   if(erase){dismissHints();held=true;return;}
    if(held||view==null||!(s.equals(",")||s.equals(".")||s.equals("SPACE")||s.equals("⇧")||s.equals("⌫")||s.length()==1&&Character.isLetterOrDigit(s.charAt(0))))return;
    held=true;timer.removeCallbacks(hold);timer.removeCallbacks(repeat);trail.reset();frame.invalidate();view.performClick();
   }
@@ -588,18 +589,35 @@ public class OneKeyImeService extends InputMethodService {
    previousX=a;previousY=b;
   }
   String deletion="";
+  LinearLayout hints;
+  int lastWords;
+  void dismissHints(){
+   if(hints!=null){frame.removeView(hints);hints=null;}
+   lastWords=0;
+  }
   void preview(float distance){
    int words=Math.max(1,Math.min(12,(int)(distance/u.dp(80))));
+   if(lastWords==words)return;
+   dismissHints();deletion="";lastWords=words;
    InputConnection ic=getCurrentInputConnection();if(ic==null||locked)return;
    CharSequence raw=ic.getTextBeforeCursor(512,0);if(raw==null)return;
    String text=raw.toString();int i=text.length();
-   while(words-->0&&i>0){
+   hints=u.line(true);hints.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+   for(int k=1;k<=Math.max(words,3)&&i>0;k++){
     while(i>0&&Character.isWhitespace(text.charAt(i-1)))i--;
     while(i>0&&!Character.isWhitespace(text.charAt(i-1)))i--;
+    if(i==0&&text.length()==512)break;
+    if(k<=words)deletion=text.substring(i);
+    if(k<Math.max(1,words-2))continue;
+    String label=text.substring(i).trim();
+    if(label.isEmpty())continue;
+    TextView v=u.label(label,14,k==words?0xffffffff:u.ink);
+    v.setPadding(u.dp(14),0,u.dp(14),0);v.setSingleLine();v.setMaxWidth(u.dp(236));
+    v.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);v.setBackground(u.raised(k==words?u.accent:u.key,15));v.setElevation(u.dp(3));
+    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,Math.min(rowH-u.dp(6),u.dp(42)));lp.setMargins(0,0,0,u.dp(5));hints.addView(v,0,lp);
    }
-   deletion=i==0&&text.length()==512?"":text.substring(i);
-   strip.removeAllViews();TextView label=u.label("←   "+deletion,16,u.ink);label.setSingleLine();label.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-   label.setBackground(u.raised(u.tint,24));u.add(strip,label,1,-1,4);
+   FrameLayout.LayoutParams overlay=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.RIGHT);
+   overlay.setMargins(0,0,Math.max(u.dp(18),halfPitch*3),rowH+u.dp(8));frame.addView(hints,overlay);
   }
   void deleteWord(){
    if(swap(getCurrentInputConnection(),deletion,"")){clearUndo();String restore=deletion;strip.removeAllViews();
@@ -620,12 +638,13 @@ public class OneKeyImeService extends InputMethodService {
      timer.removeCallbacks(repeat);timer.removeCallbacks(redraw);erase=true;preview(x-a);
     }
    }
+   if(erase&&x-a<=u.dp(44))dismissHints();
    switch(e.getActionMasked()){
     case MotionEvent.ACTION_POINTER_DOWN:
      if(held&&s.length()==1&&Character.isLetterOrDigit(s.charAt(0)))tap(s);break;
     case MotionEvent.ACTION_DOWN:
      held=false;x=a;y=b;path=s;feedback(v,true);view=v;active.add(this);travel=0;downTime=e.getEventTime();
-     dragging=erase=false;tracing=query==null&&!locked&&!nativePage&&s.length()==1&&s.charAt(0)>='a'&&s.charAt(0)<='z'&&on("Glide typing");
+     deletion="";dragging=erase=false;tracing=query==null&&!locked&&!nativePage&&s.length()==1&&s.charAt(0)>='a'&&s.charAt(0)<='z'&&on("Glide typing");
      if(tracing){
       visible=on("Glide trail");previousX=a;previousY=b;
       frame.getLocationOnScreen(location);originX=location[0];originY=location[1];
@@ -648,6 +667,7 @@ public class OneKeyImeService extends InputMethodService {
      }break;
     case MotionEvent.ACTION_CANCEL:case MotionEvent.ACTION_UP:
      timer.removeCallbacks(hold);timer.removeCallbacks(repeat);feedback(v,false);active.remove(this);trail.reset();frame.invalidate();
+     if(erase)dismissHints();
      if(erase&&(e.getActionMasked()==MotionEvent.ACTION_CANCEL||x-a<=u.dp(44))){deletion="";refresh();break;}
      if(!held&&e.getActionMasked()==MotionEvent.ACTION_UP){
       if(erase&&x-a>u.dp(44)){deleteWord();break;}
