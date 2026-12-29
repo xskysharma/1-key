@@ -24,7 +24,7 @@ Install **1-key-1.0.6.apk**, open 1-key, enable it in Android settings and choos
 
 Use Linux, Node.js with npm, JDK 17, Python 3.10+, SDK platform 35, build tools 35.0.0 and NDK r27 or newer. Set ANDROID_HOME and ANDROID_NDK_HOME. Install the Rust targets with `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`. Run `python3 checks.py` then `python3 build.py`. Unsigned APKs are in out/. For local signing set KEYSTORE, KEY_ALIAS, KEYSTORE_PASSWORD and KEY_PASSWORD outside the repository. Keep signing material private.
 
-Rust handles suggestions, path matching, phrase lookup and grammar. Java implements the Android IME, settings and translator. Python drives builds and checks. No third-party keyboard binaries or copied dictionaries are bundled.
+Rust handles suggestions, path matching, phrase lookup and grammar. Java implements the Android IME, settings and translator. Python drives builds and checks. The offline dictionaries are prepared from wordfreq data at build time. No third-party keyboard binaries are bundled.
 
 ### Limits
 

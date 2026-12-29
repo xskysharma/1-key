@@ -1,5 +1,5 @@
 """Prepare offline resources only on the build host."""
-import json,tarfile,subprocess,sys,unicodedata
+import re,json,tarfile,subprocess,sys,unicodedata
 from pathlib import Path
 def generate():
     dest=Path('out/data')
@@ -30,9 +30,14 @@ def generate():
             loc=item.name.split('/')[-2]
             if '-' in loc and (len(loc.split('-')[-1])!=4 or loc.count('-')>1):continue
             data=next(iter(json.load(f.extractfile(item))['main'].values()))['characters']
-            letters=data.get('exemplarCharacters','').strip('[]').replace('{','').replace('}','').split()
+            pattern=data.get('exemplarCharacters','').strip('[]')
+            # A space-separated run may contain multiple letters. Only braced
+            # sequences denote a single multi-codepoint key.
+            letters=[m[0].strip('{}') for m in re.finditer(r'\{[^}]+\}|[^\s{}]',pattern)]
             if letters:scripts[loc]=' '.join(letters)
     assert 'hi' in scripts and 'en' in scripts and len(scripts)>200
+    assert {'a','à','â','ç','é'}<=set(scripts['fr'].split())
+    assert 'た' in scripts['ja'].split() and 'ਸ' in scripts['pa'].split()
     if not (dest/'UNICODE-LICENSE.txt').exists():
         from urllib.request import urlopen
         (dest/'UNICODE-LICENSE.txt').write_bytes(urlopen('https://www.unicode.org/license.txt').read())

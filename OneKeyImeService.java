@@ -319,8 +319,8 @@ public class OneKeyImeService extends InputMethodService {
  final class Touch implements View.OnTouchListener {
   final String s;boolean held;float x,y;String path;View view;long downTime;float travel;
   void flush(){
-   if(held||view==null||s.length()!=1||!Character.isLetter(s.charAt(0)))return;
-   held=true;timer.removeCallbacks(hold);trail.reset();frame.invalidate();view.performClick();
+   if(held||view==null||!(s.equals("SPACE")||s.equals("⇧")||s.equals("⌫")||s.length()==1&&Character.isLetterOrDigit(s.charAt(0))))return;
+   held=true;timer.removeCallbacks(hold);timer.removeCallbacks(repeat);trail.reset();frame.invalidate();view.performClick();
   }
   Touch(String s){this.s=s;}
   final Runnable repeat=new Runnable(){public void run(){held=true;tap("⌫");timer.postDelayed(this,60);}};
