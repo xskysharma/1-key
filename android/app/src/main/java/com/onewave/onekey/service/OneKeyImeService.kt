@@ -221,6 +221,54 @@ class OneKeyImeService : InputMethodService(), LifecycleOwner, SavedStateRegistr
                                 triggerHaptic("ModifierTap")
                             }
                         },
+                        onToggleOneHanded = {
+                            val isAlready = layout.mode in listOf("OneHandedRight", "OneHandedLeft", "LumiaArcRight", "LumiaArcLeft")
+                            val target = if (isAlready) {
+                                null
+                            } else if (cfg.layout.handedness == "LeftHanded") {
+                                "OneHandedLeft"
+                            } else {
+                                "OneHandedRight"
+                            }
+                            OneKeyRepository.updateConfig(
+                                cfg.copy(layout = cfg.layout.copy(forced_mode = target))
+                            )
+                            triggerHaptic("ModifierTap")
+                        },
+                        onToggleFloating = {
+                            val target = if (layout.mode == "Floating") null else "Floating"
+                            OneKeyRepository.updateConfig(
+                                cfg.copy(layout = cfg.layout.copy(forced_mode = target))
+                            )
+                            triggerHaptic("ModifierTap")
+                        },
+                        onToggleSplit = {
+                            val target = if (layout.mode == "Split") null else "Split"
+                            OneKeyRepository.updateConfig(
+                                cfg.copy(layout = cfg.layout.copy(forced_mode = target))
+                            )
+                            triggerHaptic("ModifierTap")
+                        },
+                        onCycleTheme = {
+                            val order = listOf(
+                                "GboardMint",
+                                "PureAmoled",
+                                "PureWhite",
+                                "OffWhite",
+                                "LiquidGlassDark",
+                                "MaterialYouGlass",
+                                "LumiaMidnight",
+                            )
+                            val nextIdx = (order.indexOf(cfg.theme).let { if (it < 0) 0 else it } + 1) % order.size
+                            OneKeyRepository.updateConfig(cfg.copy(theme = order[nextIdx]))
+                            triggerHaptic("ModifierTap")
+                        },
+                        onToggleNumberRow = {
+                            OneKeyRepository.updateConfig(
+                                cfg.copy(layout = cfg.layout.copy(show_number_row = !cfg.layout.show_number_row))
+                            )
+                            triggerHaptic("ModifierTap")
+                        },
                     )
                 }
             }

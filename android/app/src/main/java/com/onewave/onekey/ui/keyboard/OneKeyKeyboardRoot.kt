@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -33,9 +33,9 @@ import com.onewave.onekey.ui.theme.Icons1Key
 import com.onewave.onekey.ui.theme.LocalLiquidGlass
 
 /**
- * Root Liquid Glass IME Container rendered by `OneKeyImeService`.
+ * Root Gboard + Apple Liquid Glass IME Container rendered by `OneKeyImeService`.
  * Seamlessly transitions between the multi-form-factor QWERTY/Split/Arc/Passport canvas
- * and rich offline studios (Writing Assist, Typeless Voice, Encrypted Vault, Emoji, Text Edit Deck).
+ * and rich offline studios (Tools Grid, Writing Assist, Translate, Typeless Voice, Encrypted Vault, Emoji, Text Edit Deck).
  */
 @Composable
 fun OneKeyKeyboardRoot(
@@ -64,15 +64,20 @@ fun OneKeyKeyboardRoot(
     onSendAction: () -> Unit,
     onHideKeyboard: () -> Unit = {},
     onCycleLanguage: () -> Unit = {},
+    onToggleOneHanded: () -> Unit = {},
+    onToggleFloating: () -> Unit = {},
+    onToggleSplit: () -> Unit = {},
+    onCycleTheme: () -> Unit = {},
+    onToggleNumberRow: () -> Unit = {},
 ) {
     val glass = LocalLiquidGlass.current
-    val sheetShape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+    val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     val rimBrush = Brush.verticalGradient(
         colors = listOf(glass.sheetRimTop, glass.sheetRimBottom)
     )
     val sheetBg = Brush.verticalGradient(
         colors = listOf(
-            glass.sheetFill.copy(alpha = (glass.sheetFill.alpha + 0.06f).coerceAtMost(0.96f)),
+            glass.sheetFill.copy(alpha = (glass.sheetFill.alpha + 0.04f).coerceAtMost(0.98f)),
             glass.sheetFill,
         )
     )
@@ -85,10 +90,10 @@ fun OneKeyKeyboardRoot(
             .border(width = 1.dp, brush = rimBrush, shape = sheetShape)
             .padding(top = 3.dp, bottom = 2.dp),
     ) {
-        // Dual-mode Suggestion Bar + Collapsible Gboard/Samsung Tool Ribbon + iOS `=A` trigger
+        // Extreme Gboard Persistent Adaptive Toolbar (`⊞` Tools Grid ↔ Direct Quick Icons ↔ Balanced 3-Slot Predictions + Right Mic)
         if (!config.focus_mode) {
             SuggestionToolbar(
-                toolbarHeightDp = layout.toolbar_height_dp.coerceIn(30f, 44f),
+                toolbarHeightDp = layout.toolbar_height_dp.coerceIn(34f, 44f),
                 suggestions = suggestions,
                 activePanel = activePanel,
                 privacy = privacy,
@@ -109,6 +114,23 @@ fun OneKeyKeyboardRoot(
             label = "keyboardPanelSwitch",
         ) { panel ->
             when (panel) {
+                "ToolsGrid" -> ToolsGridPanel(
+                    height = panelHeightDp,
+                    config = config,
+                    activeMode = layout.mode,
+                    privacy = privacy,
+                    liveGrammarIssues = liveGrammarIssues,
+                    onSelectPanel = onSelectPanel,
+                    onToggleOneHanded = onToggleOneHanded,
+                    onToggleFloating = onToggleFloating,
+                    onToggleSplit = onToggleSplit,
+                    onCycleTheme = onCycleTheme,
+                    onToggleNumberRow = onToggleNumberRow,
+                    onToggleStealth = onToggleStealth,
+                    onOpenSettings = onOpenSettings,
+                    onClose = { onSelectPanel("Keys") },
+                )
+
                 "WritingAssist" -> WritingAssistPanel(
                     height = panelHeightDp,
                     initialText = getCurrentFieldText(),
@@ -169,6 +191,7 @@ fun OneKeyKeyboardRoot(
                     swipeEnabled = config.swipe_typing,
                     flickEnabled = config.flick_gestures,
                     longPressDelayMs = config.long_press_delay_ms,
+                    gboardPillStyle = config.gboard_pill_style,
                     onTap = onTap,
                     onFlickUp = onFlickUp,
                     onSwipe = onSwipe,

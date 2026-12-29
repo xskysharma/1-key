@@ -608,4 +608,162 @@ object Icons1Key {
             }
         }.build()
     }
+
+    /** Gboard-style 4-square Tools Grid icon (⊞) for the left accent pill. */
+    val ToolsGrid: ImageVector by lazy {
+        ImageVector.Builder("ToolsGrid", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                fill = SolidColor(Color.White),
+            ) {
+                // Top-left rounded square
+                moveTo(4.5f, 4.5f); horizontalLineTo(10.5f); verticalLineTo(10.5f); horizontalLineTo(4.5f); close()
+                // Top-right rounded square
+                moveTo(13.5f, 4.5f); horizontalLineTo(19.5f); verticalLineTo(10.5f); horizontalLineTo(13.5f); close()
+                // Bottom-left rounded square
+                moveTo(4.5f, 13.5f); horizontalLineTo(10.5f); verticalLineTo(19.5f); horizontalLineTo(4.5f); close()
+                // Bottom-right rounded square
+                moveTo(13.5f, 13.5f); horizontalLineTo(19.5f); verticalLineTo(19.5f); horizontalLineTo(13.5f); close()
+            }
+        }.build()
+    }
+
+    /** Crisp Left Chevron (<) for collapsing Gboard tools / returning to keys. */
+    val ChevronLeft: ImageVector by lazy {
+        ImageVector.Builder("ChevronLeft", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2.4f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(14.8f, 6.2f)
+                lineTo(8.8f, 12f)
+                lineTo(14.8f, 17.8f)
+            }
+        }.build()
+    }
+
+    /** Gboard-style Dual-Script Translate icon (文 / A badge). */
+    val TranslateGlyph: ImageVector by lazy {
+        ImageVector.Builder("TranslateGlyph", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.85f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                // Top-left script glyph
+                moveTo(4f, 6.5f); horizontalLineTo(12.5f)
+                moveTo(8.2f, 4.2f); verticalLineTo(6.5f)
+                moveTo(10.8f, 6.5f); curveTo(10.2f, 10.2f, 7.6f, 13.1f, 4.2f, 14.5f)
+                moveTo(6.0f, 8.8f); curveTo(7.4f, 10.8f, 9.2f, 12.6f, 11.4f, 13.8f)
+                // Bottom-right Latin 'A'
+                moveTo(13.2f, 19.5f); lineTo(16.6f, 10.8f); lineTo(20.0f, 19.5f)
+                moveTo(14.4f, 16.6f); horizontalLineTo(18.8f)
+            }
+        }.build()
+    }
+
+    /** One-Handed Ergonomic Frame icon. */
+    val OneHanded: ImageVector by lazy {
+        ImageVector.Builder("OneHanded", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(5.5f, 3.5f); horizontalLineTo(18.5f); verticalLineTo(20.5f); horizontalLineTo(5.5f); close()
+                moveTo(9.5f, 11.5f); horizontalLineTo(18.5f); verticalLineTo(17.5f); horizontalLineTo(9.5f); close()
+                moveTo(11.5f, 7.2f); lineTo(14.5f, 7.2f)
+            }
+        }.build()
+    }
+
+    /** Floating Detached Keyboard icon. */
+    val FloatingBoard: ImageVector by lazy {
+        ImageVector.Builder("FloatingBoard", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(3.5f, 6.5f)
+                curveTo(3.5f, 5.4f, 4.4f, 4.5f, 5.5f, 4.5f)
+                horizontalLineTo(18.5f)
+                curveTo(19.6f, 4.5f, 20.5f, 5.4f, 20.5f, 6.5f)
+                verticalLineTo(14.5f)
+                curveTo(20.5f, 15.6f, 19.6f, 16.5f, 18.5f, 16.5f)
+                horizontalLineTo(5.5f)
+                curveTo(4.4f, 16.5f, 3.5f, 15.6f, 3.5f, 14.5f)
+                close()
+                moveTo(8.5f, 19.5f); horizontalLineTo(15.5f)
+                moveTo(7.2f, 9f); horizontalLineTo(9.2f)
+                moveTo(11f, 9f); horizontalLineTo(13f)
+                moveTo(14.8f, 9f); horizontalLineTo(16.8f)
+                moveTo(8.5f, 12.8f); horizontalLineTo(15.5f)
+            }
+        }.build()
+    }
+
+    /** Foldable Split Keyboard icon. */
+    val SplitBoard: ImageVector by lazy {
+        ImageVector.Builder("SplitBoard", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(3f, 6.5f); horizontalLineTo(10f); verticalLineTo(17.5f); horizontalLineTo(3f); close()
+                moveTo(14f, 6.5f); horizontalLineTo(21f); verticalLineTo(17.5f); horizontalLineTo(14f); close()
+                moveTo(12f, 4.5f); verticalLineTo(19.5f)
+            }
+        }.build()
+    }
+
+    /** Theme Swatch Palette icon for instant theme cycling. */
+    val ThemePalette: ImageVector by lazy {
+        ImageVector.Builder("ThemePalette", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(12f, 3.2f)
+                curveTo(7.1f, 3.2f, 3.2f, 7.1f, 3.2f, 12f)
+                curveTo(3.2f, 16.9f, 7.1f, 20.8f, 12f, 20.8f)
+                curveTo(13.4f, 20.8f, 14.5f, 19.7f, 14.5f, 18.3f)
+                curveTo(14.5f, 17.6f, 14.2f, 17.0f, 13.8f, 16.5f)
+                curveTo(13.4f, 16.0f, 13.8f, 15.2f, 14.5f, 15.2f)
+                horizontalLineTo(16.6f)
+                curveTo(19.0f, 15.2f, 20.8f, 13.3f, 20.8f, 10.9f)
+                curveTo(20.8f, 6.6f, 16.9f, 3.2f, 12f, 3.2f)
+                close()
+                moveTo(7.5f, 11.2f); lineTo(7.51f, 11.2f)
+                moveTo(10.2f, 7.6f); lineTo(10.21f, 7.6f)
+                moveTo(14.6f, 7.6f); lineTo(14.61f, 7.6f)
+                moveTo(16.8f, 11.0f); lineTo(16.81f, 11.0f)
+            }
+        }.build()
+    }
+
+    /** Crisp Number Row hash/123 icon. */
+    val NumberRowIcon: ImageVector by lazy {
+        ImageVector.Builder("NumberRowIcon", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.95f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(4.5f, 9f); horizontalLineTo(19.5f)
+                moveTo(4.5f, 15f); horizontalLineTo(19.5f)
+                moveTo(9.5f, 4.5f); lineTo(7.8f, 19.5f)
+                moveTo(16.2f, 4.5f); lineTo(14.5f, 19.5f)
+            }
+        }.build()
+    }
 }

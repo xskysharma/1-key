@@ -3,11 +3,15 @@ use onekey_layout::{DeviceMetrics, Handedness, LanguageId, LayoutConfig, LayoutL
 use onekey_translate::{TranslateFormality, TranslateLang, TranslateProviderId};
 use serde::{Deserialize, Serialize};
 
-/// Visual Liquid Glass theme presets (matching Apple iOS 26, Clear Glass, Focus Mode, Lumia Midnight).
+/// Visual Liquid Glass & Gboard Material You theme presets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum ThemePreset {
     #[default]
+    GboardMint,
     LiquidGlassDark,
+    PureAmoled,
+    PureWhite,
+    OffWhite,
     ClearGlass,
     LiquidGlassLight,
     LumiaMidnight,
@@ -21,6 +25,8 @@ pub struct EngineConfig {
     pub theme: ThemePreset,
     pub clear_glass: bool,
     pub focus_mode: bool,
+    #[serde(default = "default_true")]
+    pub gboard_pill_style: bool,
     pub primary_language: LanguageId,
     pub active_languages: Vec<LanguageId>,
     pub layout_variant: LayoutVariant,
@@ -64,9 +70,10 @@ fn default_true() -> bool {
 impl Default for EngineConfig {
     fn default() -> Self {
         Self {
-            theme: ThemePreset::LiquidGlassDark,
+            theme: ThemePreset::GboardMint,
             clear_glass: false,
             focus_mode: false,
+            gboard_pill_style: true,
             primary_language: LanguageId::English,
             active_languages: vec![LanguageId::English],
             layout_variant: LayoutVariant::Qwerty,
@@ -159,6 +166,7 @@ pub enum HapticStyle {
 pub enum KeyboardPanel {
     #[default]
     Keys,
+    ToolsGrid,
     Emoji,
     Clipboard,
     WritingAssist,

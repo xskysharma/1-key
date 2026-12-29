@@ -6,20 +6,38 @@
 <title>1-Key Studio — Interactive Liquid Glass Preview</title>
 <style>
   :root {
+    --bg: #0e1113;
+    --sheet: rgba(20, 23, 26, 0.97);
+    --card: rgba(26, 30, 34, 0.92);
+    --key: rgba(42, 46, 51, 0.96);
+    --key-mod: rgba(33, 38, 43, 0.96);
+    --key-pill: #bbd3c4;
+    --key-pill-text: #0e2118;
+    --key-accent-icon: #0a2116;
+    --key-press: rgba(139, 230, 181, 0.36);
+    --rim-top: rgba(139, 230, 181, 0.24);
+    --rim-bot: rgba(255, 255, 255, 0.08);
+    --text: #f3f6f4;
+    --muted: #9ea8a3;
+    --accent: #8be6b5;
+    --green: #6ee7b7;
+    --amber: #fcd34d;
+    --glass-blur: 24px;
+  }
+  body.liquid-dark {
     --bg: #080b12;
-    --sheet: rgba(27, 32, 52, 0.82);
-    --card: rgba(24, 29, 44, 0.74);
-    --key: rgba(62, 70, 96, 0.72);
-    --key-mod: rgba(42, 48, 68, 0.78);
+    --sheet: rgba(27, 32, 52, 0.84);
+    --card: rgba(24, 29, 44, 0.78);
+    --key: rgba(62, 70, 96, 0.76);
+    --key-mod: rgba(42, 48, 68, 0.80);
+    --key-pill: #3e4866;
+    --key-pill-text: #f1f5ff;
+    --key-accent-icon: #ffffff;
     --key-press: rgba(94, 168, 255, 0.45);
     --rim-top: rgba(255, 255, 255, 0.34);
-    --rim-bot: rgba(255, 255, 255, 0.08);
+    --accent: #5ea8ff;
     --text: #f7f9ff;
     --muted: #9aa7c4;
-    --accent: #5ea8ff;
-    --green: #34d399;
-    --amber: #fbbf24;
-    --glass-blur: 24px;
   }
   body.clear-glass {
     --sheet: rgba(24, 30, 48, 0.70);
@@ -285,8 +303,23 @@
   }
   .key:active { transform: scale(0.95); background: var(--key-press); }
   .key.num { height: 34px; font-size: 14px; }
-  .key.mod { background: var(--key-mod); font-size: 14px; font-weight: 600; }
-  .key.enter { background: var(--accent); color: #fff; font-weight: 700; }
+  .key.mod { background: var(--key-mod); font-size: 14px; font-weight: 600; border-radius: 14px; }
+  .key.pill-sec { background: var(--key-pill); color: var(--key-pill-text); border-radius: 999px; font-weight: 700; font-size: 13.5px; }
+  .key.enter { background: var(--accent); color: var(--key-accent-icon); font-weight: 700; border-radius: 999px; }
+  .gb-tools-pill {
+    width: 30px; height: 30px; border-radius: 50%; border: none; cursor: pointer;
+    background: var(--accent); color: var(--key-accent-icon);
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .tools-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 6px 2px;
+  }
+  .tool-tile {
+    background: var(--key); border: 1px solid rgba(255,255,255,0.10); border-radius: 15px;
+    padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 600; color: var(--text); cursor: pointer;
+  }
+  .tool-tile:hover { border-color: var(--accent); }
   .key.space { flex: 4.5; font-size: 12px; color: var(--muted); letter-spacing: 0.6px; }
   .key.rail { height: auto; flex: 1; font-size: 11px; font-weight: 700; background: var(--key-mod); }
   .key .hint { position: absolute; top: 2px; right: 4px; font-size: 9px; color: var(--muted); opacity: 0.75; }
@@ -390,10 +423,11 @@
         <span>🌙 Focus mode</span><div id="sw-focus" class="switch"></div>
       </div>
       <div class="pill-row" style="margin:8px 0 10px">
+        <button class="chip active" onclick="setTheme('', this)">Gboard Mint</button>
         <button class="chip" onclick="setTheme('pure-amoled', this)">AMOLED Black</button>
         <button class="chip" onclick="setTheme('pure-white', this)">Pure White</button>
         <button class="chip" onclick="setTheme('off-white', this)">Off-White</button>
-        <button class="chip active" onclick="setTheme('', this)">Liquid Dark</button>
+        <button class="chip" onclick="setTheme('liquid-dark', this)">Liquid Dark</button>
       </div>
       <div class="toggle-row" onclick="toggleLumiaOled()">
         <span>⚡ Lumia OLED theme</span><div id="sw-lumia" class="switch"></div>
@@ -437,8 +471,11 @@
 
         <div class="kb-sheet">
           <div class="sugg-bar">
+            <button id="tools-btn" class="gb-tools-pill" onclick="togglePanel('tools')" title="Gboard Tools Grid">⊞</button>
             <div class="sugg-list" id="sugg-list"></div>
             <button id="ai-btn" class="ai-btn" onclick="togglePanel('assist')">=A</button>
+            <div class="sugg-div"></div>
+            <button class="ai-btn" onclick="togglePanel('voice')" title="Offline Voice">🎙</button>
           </div>
 
           <div id="kb-container"></div>
@@ -545,6 +582,24 @@ function render() {
   });
 
   const kc = document.getElementById('kb-container');
+  const tbtn = document.getElementById('tools-btn');
+  if (tbtn) tbtn.textContent = state.panel === 'keys' ? '⊞' : '‹';
+  if (state.panel === 'tools') {
+    kc.innerHTML = `
+      <div class="sub-pane">
+        <div class="tools-grid">
+          <div class="tool-tile" onclick="togglePanel('assist')"><span>=A</span>Proofread</div>
+          <div class="tool-tile" onclick="loadSample('kya haal hai bhai')"><span>文A</span>Translate</div>
+          <div class="tool-tile" onclick="pressChar('482910')"><span>📋</span>Clipboard</div>
+          <div class="tool-tile" onclick="togglePanel('voice')"><span>🎙</span>Voice</div>
+          <div class="tool-tile" onclick="toggleNumberRow()"><span>#</span>Numbers</div>
+          <div class="tool-tile" onclick="toggleLeftHanded()"><span>🤚</span>Handed</div>
+          <div class="tool-tile" onclick="toggleClearGlass()"><span>💧</span>Glass</div>
+          <div class="tool-tile" onclick="togglePanel('keys')"><span>⌨</span>Keys</div>
+        </div>
+      </div>`;
+    return;
+  }
   if (state.panel === 'assist') {
     kc.innerHTML = `
       <div class="sub-pane">
@@ -619,18 +674,18 @@ function render() {
   const punctR = state.leftHanded ? baseL : baseR;
   const bottomHtml = isSplit
     ? `<div class="kb-row">
-        <div class="key mod" style="flex:1.3">?123</div>
-        <div class="key space" style="flex:3" onclick="pressChar(' ')">‹ EN • FR ›</div>
+        <div class="key pill-sec" style="flex:1.3">?123</div>
+        <div class="key space" style="flex:3" onclick="pressChar(' ')">‹ EN • HG ›</div>
         <div class="split-gap" style="flex-direction:row"><div class="key mod" style="height:40px" onclick="togglePanel('assist')">=A</div></div>
-        <div class="key space" style="flex:3" onclick="pressChar(' ')">‹ EN • FR ›</div>
+        <div class="key space" style="flex:3" onclick="pressChar(' ')">‹ EN • HG ›</div>
         <div class="key enter" style="flex:1.4" onclick="pressChar('\\n')">${enterIcon}</div>
       </div>`
     : `<div class="kb-row">
-        <div class="key mod" style="flex:1.4">?123</div>
+        <div class="key pill-sec" style="flex:1.45">?123</div>
         <div class="key" style="font-size:${punctL.length>1?'12.5px':'18px'}" onclick="pressChar('${punctL}')">${punctL}</div>
-        <div class="key space" onclick="pressChar(' ')">‹ EN • FR ›</div>
+        <div class="key space" onclick="pressChar(' ')">‹ EN • HG ›</div>
         <div class="key" style="font-size:${punctR.length>1?'12.5px':'18px'}" onclick="pressChar('${punctR}')">${punctR}</div>
-        <div class="key enter" style="flex:1.8" onclick="pressChar('\\n')">${enterIcon}</div>
+        <div class="key enter" style="flex:1.85" onclick="pressChar('\\n')">${enterIcon}</div>
       </div>`;
 
   const leftRail = isPassport ? `<div class="side-rail">
@@ -694,7 +749,7 @@ function toggleClearGlass() { document.body.classList.toggle('clear-glass'); doc
 function toggleFocusMode() { document.body.classList.toggle('focus-mode'); document.getElementById('sw-focus').classList.toggle('on'); }
 function toggleLumiaOled() { document.body.classList.toggle('lumia-oled'); document.getElementById('sw-lumia').classList.toggle('on'); }
 function setTheme(cls, btn) {
-  document.body.classList.remove('pure-white', 'off-white', 'pure-amoled', 'lumia-oled');
+  document.body.classList.remove('pure-white', 'off-white', 'pure-amoled', 'lumia-oled', 'liquid-dark');
   if (cls) document.body.classList.add(cls);
   btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
   btn.classList.add('active');

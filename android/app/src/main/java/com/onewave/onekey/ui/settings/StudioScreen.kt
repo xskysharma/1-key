@@ -141,7 +141,7 @@ fun StudioScreen(
                             .padding(vertical = 11.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("1. Enable IME", color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                        Text("1. Enable IME", color = glass.keyAccentIcon, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Box(
                         modifier = Modifier
@@ -171,6 +171,13 @@ fun StudioScreen(
                 )
                 Spacer(Modifier.height(6.dp))
                 LiquidGlassSettingRow(
+                    title = "Gboard pill keycaps",
+                    subtitle = "Full stadium-pill ?123 & Enter keys, quick-action bar & tapered swipe ribbon",
+                    icon = Icons1Key.ToolsGrid,
+                    checked = config.gboard_pill_style,
+                    onCheckedChange = { onUpdateConfig(config.copy(gboard_pill_style = it)) },
+                )
+                LiquidGlassSettingRow(
                     title = "Clear glass",
                     subtitle = "High-translucency frosted refraction with bright specular rims",
                     icon = Icons1Key.ClearGlassDrop,
@@ -192,12 +199,13 @@ fun StudioScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val themes = listOf(
+                        "GboardMint" to "Gboard Mint",
                         "PureAmoled" to "AMOLED Black",
                         "PureWhite" to "Pure White",
                         "OffWhite" to "Off-White",
                         "LiquidGlassDark" to "Liquid Dark",
-                        "LumiaMidnight" to "Lumia OLED",
                         "MaterialYouGlass" to "Material You",
+                        "LumiaMidnight" to "Lumia OLED",
                         "FocusMonolith" to "Monolith",
                     )
                     themes.forEach { (id, label) ->

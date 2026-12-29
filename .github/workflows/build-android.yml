@@ -100,7 +100,7 @@ jobs:
         run: |
           TAG_NAME="${GITHUB_REF_NAME}"
           if [[ "$TAG_NAME" != v* ]]; then
-            TAG_NAME="v1.2.0"
+            TAG_NAME="v1.3.0"
           fi
           mkdir -p release-assets
           if [ -f android/app/build/outputs/apk/offline/release/app-offline-release.apk ]; then
@@ -142,15 +142,15 @@ jobs:
           TAG_NAME: ${{ github.ref_name }}
         run: |
           cat << EOF > release-notes.md
-          # 1-Key ${TAG_NAME} — Clear Glass Clarity, 3 Flagship Themes & Deep Hinglish
+          # 1-Key ${TAG_NAME} — Extreme Gboard-Style UI Integration + Apple Liquid Glass
 
-          **Readability-first Clear Glass overhaul, Pure White / Off-White / Pure AMOLED Black themes, in-depth Hinglish engine (250+ vocabulary + natural bigrams + Hinglish ↔ English ↔ Devanagari Hindi offline translation), zero floating tracker dot, and production release signing support.**
+          **Flagship Gboard Material You Mint aesthetic fused with Apple iOS 26 Liquid Glass precision, 100% pure Rust core, zero tracking, zero ads, and kernel-enforced zero \`INTERNET\` permission.**
 
           ---
 
           ## Which APK Should I Install?
 
-          - **\`1-Key-${TAG_NAME}-offline-release-signed.apk\`** *(when release keystore secrets are set)* OR **\`1-Key-${TAG_NAME}-offline-installable.apk\` (Recommended Flagship)** — Android 8.0+ (\`arm64-v8a\`, \`armeabi-v7a\`, \`x86_64\`). **Zero \`INTERNET\` permission** — Android's Linux kernel blocks all network access (\`0 bytes sent\`).
+          - **\`1-Key-${TAG_NAME}-offline-release-signed.apk\`** *(when release keystore secrets are configured)* OR **\`1-Key-${TAG_NAME}-offline-installable.apk\` (Recommended Flagship)** — Android 8.0+ (\`arm64-v8a\`, \`armeabi-v7a\`, \`x86_64\`). **Zero \`INTERNET\` permission** — Android's Linux kernel blocks all network access (\`0 bytes sent\`).
           - **\`1-Key-${TAG_NAME}-byokCloud-installable.apk\` (Optional BYOK Translation)** — For users bringing their own **DeepL / Proton Private Relay / Google Translate / Microsoft Bing** API keys with automatic Rust PII scrubbing.
           - **\`SHA256SUMS.txt\`** — Cryptographic SHA-256 verification checksums for all APKs.
 
@@ -158,18 +158,15 @@ jobs:
 
           ## Highlights in ${TAG_NAME}
 
-          - **Clear Glass Readability Fix**: Re-engineered translucent glass alpha floors, boosted icon/subtitle contrast, softened background orbs, and fixed invisible white-on-white toggles on light themes. Every icon, chip, navbar item, and keycap stays razor-sharp when Clear Glass is ON.
-          - **3 New Flagship Themes**:
-            - **AMOLED Black (\`PureAmoled\`)**: True pixel-off \`#000000\` OLED black with crisp hairline glass rims and electric cyan accent.
-            - **Pure White (\`PureWhite\`)**: Crisp Apple porcelain white with dark ink glyphs and adaptive dark status-bar icons.
-            - **Off-White (\`OffWhite\`)**: Warm editorial ceramic paper (\`#F4F1EA\`) designed for zero eye fatigue day & night.
-          - **In-Depth Hinglish Engine (\`EN • HG\`)**:
-            - 250+ high-frequency Romanized Hindi words + 35+ natural code-switching bigrams (\`kya haal hai\`, \`kal milte hain\`, \`ghar pahunch gaya\`, \`tension mat lo\`).
-            - Automatic **Hinglish language detector** inside \`onekey-translate\`.
-            - Offline **Hinglish ↔ English ↔ Devanagari Hindi** phrase bank (36 expressions) + instant word-level **Hinglish → Devanagari** (\`main abhi ghar mein hoon\` → \`मैं अभी घर में हूँ\`) and reverse transliteration!
-            - Smart **Hinglish grammar guard**: prevents bogus English grammar warnings on Romanized Hindi messages!
-          - **Clean Keyboard UI**: Removed floating TrackPoint dot by default (still optionally available in Layouts) and removed noisy empty-bar banners; added one-tap **Hide Keyboard chevron (\`⌄\`)** and **Globe switcher** when multilingual.
-          - **All v1.1.0 Redesign Fixes Included**: True two-thumb rollover multi-touch, slide-to-select long-press accents, accelerated hold-to-delete + swipe-left delete preview badge, SF-style custom vector icons, hardware-safe haptics (\`areAllPrimitivesSupported\`), key click sound toggle, real \`WindowInsets\`, smart \`@\` / \`/\` / \`.com\` fields, and OEM physical-mm calibration (363 / 380 / 412dp).
+          - **Extreme Gboard-Style Complete UI Integration**:
+            - **Gboard Mint Theme (\`GboardMint\`)**: Deep obsidian board (\`#14171A\`), charcoal rounded keycaps (\`#2A2E33\`), tonal sage-mint \`?123\` full stadium pill (\`#BBD3C4\`), and vibrant emerald-mint \`Enter\` full stadium pill (\`#8BE6B5\`) — toggleable with **Gboard Pill Keycaps** right in Studio!
+            - **Persistent Adaptive Gboard Toolbar**: Left circular accent \`⊞\` **Tools Grid** pill (switches to \`<\` back chevron when any panel is open), direct 1-tap Gboard action icons when idle (Translate, Emoji, Proofread \`=A\`, Clipboard Vault, Text Edit, Incognito, Settings) cross-fading smoothly to **balanced 3-slot bold predictions** while typing + dedicated far-right **Microphone** trigger!
+            - **4-Column Gboard Tools Grid Drawer**: Instant 1-tap control inside the keyboard for **Translate**, **Proofread**, **Clipboard Vault**, **Text Edit**, **One-Handed**, **Floating**, **Split**, **Theme Cycle**, **Number Row**, **Incognito**, **Voice**, and **Settings**.
+            - **True Variable-Width Tapered Glide Swipe Ribbon**: 120Hz silky organic swipe ribbon tapering from slender tail to lush fingertip cap with luminous outer bloom.
+            - **Gboard-Style In-Panel Emoji & Kaomoji Search**: Instant offline Rust mood-tag search chips + recent emojis strip + vector Backspace.
+          - **Clear Glass Clarity + 8 Flagship Themes**: Fixed Clear Glass contrast & light-theme toggles, featuring **Gboard Mint**, **AMOLED Black**, **Pure White**, **Off-White**, **Liquid Dark**, **Material You**, **Lumia OLED**, and **Monolith** — now 100% round-trip synced with Rust \`ThemePreset\`.
+          - **In-Depth Hinglish Engine (\`EN • HG\`)**: 250+ Romanized Hindi words, 35+ natural code-switching bigrams, automatic Hinglish detector, Hinglish ↔ English ↔ Devanagari Hindi offline translation & transliteration, and smart Hinglish grammar guard.
+          - **Zero-Mistake Engineering**: True two-thumb rollover multi-touch, slide-to-select long-press accents, accelerated hold-to-delete + swipe-left delete preview badge, SF-style geometric vector icons, hardware-verified haptics, OEM physical-mm calibration (363 / 380 / 412dp), and clean zero-tracker keyboard UI.
           EOF
 
           gh release create "$TAG_NAME" release-assets/* \

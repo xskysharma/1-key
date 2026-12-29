@@ -284,4 +284,29 @@ mod unit_tests {
         let nexts = lex.predict_next_words("kya", 3);
         assert!(nexts.iter().any(|(w, _)| w == "haal"));
     }
+
+    #[test]
+    fn gboard_themes_and_tools_grid_panel_roundtrip() {
+        use crate::types::{EngineConfig, KeyboardPanel, ThemePreset};
+
+        for preset in [
+            ThemePreset::GboardMint,
+            ThemePreset::PureAmoled,
+            ThemePreset::PureWhite,
+            ThemePreset::OffWhite,
+            ThemePreset::LiquidGlassDark,
+        ] {
+            let mut cfg = EngineConfig::default();
+            cfg.theme = preset;
+            cfg.gboard_pill_style = true;
+            let raw = serde_json::to_string(&cfg).unwrap();
+            let decoded: EngineConfig = serde_json::from_str(&raw).unwrap();
+            assert_eq!(decoded.theme, preset);
+            assert!(decoded.gboard_pill_style);
+        }
+
+        let mut engine = KeyboardEngine::new(None);
+        let resp = engine.set_panel(KeyboardPanel::ToolsGrid, 1_000);
+        assert_eq!(resp.active_panel, KeyboardPanel::ToolsGrid);
+    }
 }

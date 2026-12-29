@@ -38,10 +38,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -78,6 +75,7 @@ fun KeyboardCanvasView(
     swipeEnabled: Boolean,
     flickEnabled: Boolean,
     longPressDelayMs: Int = 260,
+    gboardPillStyle: Boolean = true,
     onTap: (Float, Float) -> Unit,
     onFlickUp: (Float, Float) -> Unit,
     onSwipe: (List<SwipePointDto>) -> Unit,
@@ -364,7 +362,7 @@ fun KeyboardCanvasView(
                 }
             },
     ) {
-        // 1. All Rust-computed Liquid Glass keys (dim smoothly during Spacebar/TrackPoint Trackpad mode!)
+        // 1. All Rust-computed Gboard + Liquid Glass keys (dim smoothly during Spacebar/TrackPoint Trackpad mode!)
         Box(modifier = Modifier.fillMaxSize().alpha(keyOpacity)) {
             layout.keys.forEach { key ->
                 val isPressed = pressedKey?.id == key.id
@@ -374,6 +372,7 @@ fun KeyboardCanvasView(
                     layer = layout.layer,
                     showSpacebarSlider = layout.show_spacebar_slider,
                     calibratedFontSp = layout.key_font_sp,
+                    gboardPillStyle = gboardPillStyle,
                 )
             }
         }
@@ -445,30 +444,37 @@ fun KeyboardCanvasView(
             }
         }
 
-        // 4. 120Hz Tapered Liquid Glass Glide / Swipe Trail
+        // 4. 120Hz True Variable-Width Tapered Gboard Glide Swipe Ribbon
         if (glideTrailPx.size >= 2) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val path = Path().apply {
-                    moveTo(glideTrailPx.first().x, glideTrailPx.first().y)
-                    for (i in 1 until glideTrailPx.size) {
-                        lineTo(glideTrailPx[i].x, glideTrailPx[i].y)
-                    }
+                val count = glideTrailPx.size
+                val denom = (count - 1).coerceAtLeast(1).toFloat()
+                for (i in 1 until count) {
+                    val t = i / denom
+                    val p0 = glideTrailPx[i - 1]
+                    val p1 = glideTrailPx[i]
+                    // Soft luminous outer bloom
+                    drawLine(
+                        color = glass.swipeTrail.copy(alpha = 0.05f + t * 0.24f),
+                        start = p0,
+                        end = p1,
+                        strokeWidth = (4.5f + t * 14.5f).dp.toPx(),
+                        cap = StrokeCap.Round,
+                    )
+                    // Silky tapered Gboard ribbon core (slender tail -> lush fingertip head!)
+                    drawLine(
+                        color = glass.swipeTrail.copy(alpha = 0.22f + t * 0.74f),
+                        start = p0,
+                        end = p1,
+                        strokeWidth = (2.2f + t * 8.4f).dp.toPx(),
+                        cap = StrokeCap.Round,
+                    )
                 }
-                drawPath(
-                    path = path,
-                    color = glass.swipeTrail.copy(alpha = 0.28f),
-                    style = Stroke(width = 16.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-                )
-                drawPath(
-                    path = path,
-                    brush = Brush.linearGradient(
-                        listOf(
-                            glass.swipeTrail.copy(alpha = 0.35f),
-                            glass.swipeTrail,
-                            Color.White.copy(alpha = 0.95f),
-                        )
-                    ),
-                    style = Stroke(width = 4.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                // Crisp fingertip highlight cap
+                drawCircle(
+                    color = glass.swipeTrail.copy(alpha = 0.96f),
+                    radius = 5.4.dp.toPx(),
+                    center = glideTrailPx.last(),
                 )
             }
         }
@@ -581,22 +587,26 @@ private fun LiquidGlassKeyCap(
     layer: String,
     showSpacebarSlider: Boolean,
     calibratedFontSp: Float,
+    gboardPillStyle: Boolean,
 ) {
     val glass = LocalLiquidGlass.current
     val isDockIcon = key.id.startsWith("dock_")
     val isAccentEnter = key.role == "Enter"
+    val isLayerPill = key.role == "LayerSwitch"
     val isShiftKey = key.role == "Shift" && layer in listOf("AlphaLower", "AlphaUpper", "AlphaCapsLock")
     val isShiftActive = isShiftKey && (layer == "AlphaUpper" || layer == "AlphaCapsLock")
     val isUpperLayer = layer == "AlphaUpper" || layer == "AlphaCapsLock"
     val isModifier = key.role in listOf("Shift", "Backspace", "LayerSwitch", "SpineTool", "RailMacro", "OneHandedControl")
 
-    val corner = when {
-        isDockIcon -> 18.dp
-        key.role == "Space" -> 11.dp
-        isAccentEnter -> 11.dp
-        else -> 9.5.dp
+    val shape = when {
+        isDockIcon -> CircleShape
+        gboardPillStyle && (isAccentEnter || isLayerPill) -> CircleShape
+        gboardPillStyle && (key.role == "Shift" || key.role == "Backspace") -> RoundedCornerShape(14.dp)
+        gboardPillStyle && key.role == "Space" -> RoundedCornerShape(12.dp)
+        gboardPillStyle -> RoundedCornerShape(8.5.dp)
+        key.role == "Space" || isAccentEnter -> RoundedCornerShape(11.dp)
+        else -> RoundedCornerShape(9.5.dp)
     }
-    val shape = RoundedCornerShape(corner)
 
     val bgBrush = when {
         isDockIcon -> Brush.verticalGradient(
@@ -607,7 +617,9 @@ private fun LiquidGlassKeyCap(
         )
         isPressed -> Brush.verticalGradient(listOf(glass.keyPressedFill, glass.keyPressedFill))
         isShiftActive -> Brush.verticalGradient(
-            if (glass.isDark) {
+            if (gboardPillStyle) {
+                listOf(glass.keyAccentFill, glass.keyAccentFill.copy(alpha = 0.90f))
+            } else if (glass.isDark) {
                 listOf(Color.White.copy(alpha = 0.96f), Color.White.copy(alpha = 0.84f))
             } else {
                 listOf(glass.accent, glass.accent.copy(alpha = 0.86f))
@@ -616,26 +628,33 @@ private fun LiquidGlassKeyCap(
         isAccentEnter -> Brush.verticalGradient(
             listOf(
                 glass.keyAccentFill.copy(alpha = 1.0f),
-                glass.keyAccentFill.copy(alpha = 0.84f),
+                glass.keyAccentFill.copy(alpha = 0.90f),
+            )
+        )
+        gboardPillStyle && isLayerPill -> Brush.verticalGradient(
+            listOf(
+                glass.keySecondaryPillFill,
+                glass.keySecondaryPillFill.copy(alpha = 0.92f),
             )
         )
         isModifier -> Brush.verticalGradient(
             listOf(
-                glass.keyModifierFill.copy(alpha = (glass.keyModifierFill.alpha + 0.05f).coerceAtMost(0.98f)),
+                glass.keyModifierFill.copy(alpha = (glass.keyModifierFill.alpha + 0.04f).coerceAtMost(0.98f)),
                 glass.keyModifierFill,
             )
         )
         else -> Brush.verticalGradient(
             listOf(
-                glass.keyFill.copy(alpha = (glass.keyFill.alpha + 0.07f).coerceAtMost(0.98f)),
+                glass.keyFill.copy(alpha = (glass.keyFill.alpha + 0.05f).coerceAtMost(0.98f)),
                 glass.keyFill,
             )
         )
     }
 
     val iconTint = when {
-        isShiftActive -> if (glass.isDark) Color(0xFF0E121B) else Color.White
-        isAccentEnter -> if (glass.focusModeEnabled) Color(0xFF0A0C10) else Color.White
+        isShiftActive -> if (gboardPillStyle) glass.keyAccentIcon else if (glass.isDark) Color(0xFF0E121B) else Color.White
+        isAccentEnter -> glass.keyAccentIcon
+        gboardPillStyle && isLayerPill -> glass.keySecondaryPillText
         else -> glass.keyText
     }
 

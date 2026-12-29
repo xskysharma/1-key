@@ -60,9 +60,10 @@ data class LayoutConfigDto(
 
 @Serializable
 data class EngineConfigDto(
-    val theme: String = "LiquidGlassDark",
+    val theme: String = "GboardMint",
     val clear_glass: Boolean = false,
     val focus_mode: Boolean = false,
+    val gboard_pill_style: Boolean = true,
     val primary_language: String = "English",
     val active_languages: List<String> = listOf("English"),
     val layout_variant: String = "Qwerty",

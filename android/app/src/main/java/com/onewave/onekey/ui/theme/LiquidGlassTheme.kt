@@ -25,7 +25,10 @@ data class LiquidGlassPalette(
     val keyFill: Color,
     val keyPressedFill: Color,
     val keyModifierFill: Color,
+    val keySecondaryPillFill: Color,
+    val keySecondaryPillText: Color,
     val keyAccentFill: Color,
+    val keyAccentIcon: Color,
     val keyBorderTop: Color,
     val keyBorderBottom: Color,
     val keyText: Color,
@@ -44,7 +47,7 @@ data class LiquidGlassPalette(
     val focusModeEnabled: Boolean,
 )
 
-val LocalLiquidGlass = staticCompositionLocalOf { paletteFor("LiquidGlassDark", false, false) }
+val LocalLiquidGlass = staticCompositionLocalOf { paletteFor("GboardMint", false, false) }
 
 /**
  * Calibrated readability-first Liquid Glass alpha helper:
@@ -73,7 +76,10 @@ fun paletteFor(
             keyFill = Color(0xFF1E222E).copy(alpha = glassAlpha(0.92f, clearGlass, 0.74f)),
             keyPressedFill = Color(0xFF343B4E),
             keyModifierFill = Color(0xFF141720).copy(alpha = glassAlpha(0.92f, clearGlass, 0.74f)),
+            keySecondaryPillFill = Color(0xFF282E3D).copy(alpha = glassAlpha(0.95f, clearGlass, 0.78f)),
+            keySecondaryPillText = Color(0xFFF1F5F9),
             keyAccentFill = Color(0xFFE9EDF5),
+            keyAccentIcon = Color(0xFF0A0C10),
             keyBorderTop = Color.White.copy(alpha = if (clearGlass) 0.30f else 0.15f),
             keyBorderBottom = Color.Black.copy(alpha = 0.40f),
             keyText = Color(0xFFFFFFFF),
@@ -94,21 +100,58 @@ fun paletteFor(
     }
 
     return when (themeName) {
-        // 1. PURE WHITE (Crisp Apple Porcelain)
+        // 0. GBOARD MINT (Flagship Material You Dark Obsidian + Emerald Mint Stadium Pills!)
+        "GboardMint" -> LiquidGlassPalette(
+            isDark = true,
+            canvasBg = Color(0xFF0E1113),
+            sheetFill = Color(0xFF14171A).copy(alpha = glassAlpha(0.97f, clearGlass, 0.78f)),
+            sheetRimTop = Color(0xFF8BE6B5).copy(alpha = if (clearGlass) 0.44f else 0.22f),
+            sheetRimBottom = Color.White.copy(alpha = 0.06f),
+            cardFill = Color(0xFF1A1E22).copy(alpha = glassAlpha(0.94f, clearGlass, 0.76f)),
+            cardBorder = Color.White.copy(alpha = if (clearGlass) 0.28f else 0.12f),
+            keyFill = Color(0xFF2A2E33).copy(alpha = glassAlpha(0.97f, clearGlass, 0.76f)),
+            keyPressedFill = Color(0xFF3E4B45),
+            keyModifierFill = Color(0xFF21262B).copy(alpha = glassAlpha(0.97f, clearGlass, 0.76f)),
+            keySecondaryPillFill = Color(0xFFBBD3C4).copy(alpha = glassAlpha(0.98f, clearGlass, 0.88f)),
+            keySecondaryPillText = Color(0xFF0E2118),
+            keyAccentFill = Color(0xFF8BE6B5),
+            keyAccentIcon = Color(0xFF0A2116),
+            keyBorderTop = Color.White.copy(alpha = if (clearGlass) 0.30f else 0.12f),
+            keyBorderBottom = Color.Black.copy(alpha = 0.45f),
+            keyText = Color(0xFFF3F6F4),
+            keyHintText = if (clearGlass) Color(0xFFD1DDD6) else Color(0xFF9EA8A3),
+            accent = Color(0xFF8BE6B5),
+            accentSoft = Color(0xFF8BE6B5).copy(alpha = if (clearGlass) 0.24f else 0.17f),
+            swipeTrail = Color(0xFF7BE3AC),
+            textPrimary = Color(0xFFF5F8F6),
+            textSecondary = if (clearGlass) Color(0xFFD2DDD7) else Color(0xFFA0ABA5),
+            divider = Color.White.copy(alpha = 0.14f),
+            pillNavBg = Color(0xFF1A1F24).copy(alpha = glassAlpha(0.92f, clearGlass, 0.76f)),
+            pillNavActiveBubble = Color(0xFF8BE6B5).copy(alpha = 0.22f),
+            privacyGreen = Color(0xFF6EE7B7),
+            grammarAmber = Color(0xFFFCD34D),
+            clearGlassEnabled = clearGlass,
+            focusModeEnabled = false,
+        )
+
+        // 1. PURE WHITE (Crisp Apple Porcelain + Gboard Soft Ice Stadium Pills)
         "PureWhite", "LiquidGlassLight" -> LiquidGlassPalette(
             isDark = false,
             canvasBg = Color(0xFFFFFFFF),
-            sheetFill = Color(0xFFF2F4F8).copy(alpha = glassAlpha(0.96f, clearGlass, 0.80f)),
+            sheetFill = Color(0xFFF0F3F8).copy(alpha = glassAlpha(0.96f, clearGlass, 0.82f)),
             sheetRimTop = Color.White,
             sheetRimBottom = Color(0xFF0F172A).copy(alpha = if (clearGlass) 0.20f else 0.12f),
-            cardFill = Color(0xFFFFFFFF).copy(alpha = glassAlpha(0.96f, clearGlass, 0.82f)),
+            cardFill = Color(0xFFFFFFFF).copy(alpha = glassAlpha(0.96f, clearGlass, 0.84f)),
             cardBorder = Color(0xFF0F172A).copy(alpha = if (clearGlass) 0.22f else 0.12f),
-            keyFill = Color(0xFFFFFFFF).copy(alpha = glassAlpha(0.98f, clearGlass, 0.84f)),
+            keyFill = Color(0xFFFFFFFF).copy(alpha = glassAlpha(0.98f, clearGlass, 0.86f)),
             keyPressedFill = Color(0xFFDBEAFE),
-            keyModifierFill = Color(0xFFE2E6EE).copy(alpha = glassAlpha(0.95f, clearGlass, 0.78f)),
+            keyModifierFill = Color(0xFFDDE3EE).copy(alpha = glassAlpha(0.96f, clearGlass, 0.80f)),
+            keySecondaryPillFill = Color(0xFFD5E3F8).copy(alpha = glassAlpha(0.98f, clearGlass, 0.86f)),
+            keySecondaryPillText = Color(0xFF0F294A),
             keyAccentFill = Color(0xFF007AFF),
+            keyAccentIcon = Color.White,
             keyBorderTop = Color.White,
-            keyBorderBottom = Color(0xFF64748B).copy(alpha = 0.30f),
+            keyBorderBottom = Color(0xFF64748B).copy(alpha = 0.28f),
             keyText = Color(0xFF090C10),
             keyHintText = if (clearGlass) Color(0xFF1E293B) else Color(0xFF475569),
             accent = Color(0xFF007AFF),
@@ -117,7 +160,7 @@ fun paletteFor(
             textPrimary = Color(0xFF090C10),
             textSecondary = if (clearGlass) Color(0xFF1E293B) else Color(0xFF475569),
             divider = Color(0xFF0F172A).copy(alpha = 0.12f),
-            pillNavBg = Color(0xFFF8FAFC).copy(alpha = glassAlpha(0.92f, clearGlass, 0.80f)),
+            pillNavBg = Color(0xFFF8FAFC).copy(alpha = glassAlpha(0.92f, clearGlass, 0.82f)),
             pillNavActiveBubble = Color(0xFF007AFF).copy(alpha = 0.14f),
             privacyGreen = Color(0xFF059669),
             grammarAmber = Color(0xFFB45309),
@@ -129,15 +172,18 @@ fun paletteFor(
         "OffWhite" -> LiquidGlassPalette(
             isDark = false,
             canvasBg = Color(0xFFF4F1EA),
-            sheetFill = Color(0xFFE9E4DA).copy(alpha = glassAlpha(0.96f, clearGlass, 0.80f)),
+            sheetFill = Color(0xFFE9E4DA).copy(alpha = glassAlpha(0.96f, clearGlass, 0.82f)),
             sheetRimTop = Color(0xFFFFFDF9),
             sheetRimBottom = Color(0xFF3F3426).copy(alpha = if (clearGlass) 0.22f else 0.14f),
-            cardFill = Color(0xFFFAF7F2).copy(alpha = glassAlpha(0.96f, clearGlass, 0.82f)),
+            cardFill = Color(0xFFFAF7F2).copy(alpha = glassAlpha(0.96f, clearGlass, 0.84f)),
             cardBorder = Color(0xFF4B3F30).copy(alpha = if (clearGlass) 0.24f else 0.14f),
-            keyFill = Color(0xFFFDFBF7).copy(alpha = glassAlpha(0.98f, clearGlass, 0.84f)),
+            keyFill = Color(0xFFFDFBF7).copy(alpha = glassAlpha(0.98f, clearGlass, 0.86f)),
             keyPressedFill = Color(0xFFE5DCCB),
-            keyModifierFill = Color(0xFFDFD8CB).copy(alpha = glassAlpha(0.95f, clearGlass, 0.78f)),
+            keyModifierFill = Color(0xFFDFD8CB).copy(alpha = glassAlpha(0.95f, clearGlass, 0.80f)),
+            keySecondaryPillFill = Color(0xFFD5CCB9).copy(alpha = glassAlpha(0.98f, clearGlass, 0.86f)),
+            keySecondaryPillText = Color(0xFF211B13),
             keyAccentFill = Color(0xFF1D4ED8),
+            keyAccentIcon = Color.White,
             keyBorderTop = Color(0xFFFFFDF9),
             keyBorderBottom = Color(0xFF5C4E3C).copy(alpha = 0.26f),
             keyText = Color(0xFF1C1712),
@@ -148,7 +194,7 @@ fun paletteFor(
             textPrimary = Color(0xFF1C1712),
             textSecondary = if (clearGlass) Color(0xFF332B21) else Color(0xFF5E5243),
             divider = Color(0xFF3F3426).copy(alpha = 0.13f),
-            pillNavBg = Color(0xFFF8F5EE).copy(alpha = glassAlpha(0.92f, clearGlass, 0.80f)),
+            pillNavBg = Color(0xFFF8F5EE).copy(alpha = glassAlpha(0.92f, clearGlass, 0.82f)),
             pillNavActiveBubble = Color(0xFF1D4ED8).copy(alpha = 0.14f),
             privacyGreen = Color(0xFF047857),
             grammarAmber = Color(0xFFB45309),
@@ -165,10 +211,13 @@ fun paletteFor(
             sheetRimBottom = Color.White.copy(alpha = 0.06f),
             cardFill = Color(0xFF090B0F).copy(alpha = glassAlpha(0.96f, clearGlass, 0.76f)),
             cardBorder = Color.White.copy(alpha = if (clearGlass) 0.28f else 0.14f),
-            keyFill = Color(0xFF11141B).copy(alpha = glassAlpha(0.96f, clearGlass, 0.78f)),
+            keyFill = Color(0xFF131720).copy(alpha = glassAlpha(0.96f, clearGlass, 0.78f)),
             keyPressedFill = Color(0xFF1F2A3E),
-            keyModifierFill = Color(0xFF0A0C10).copy(alpha = glassAlpha(0.96f, clearGlass, 0.78f)),
-            keyAccentFill = Color(0xFF0EA5E9),
+            keyModifierFill = Color(0xFF0B0E14).copy(alpha = glassAlpha(0.96f, clearGlass, 0.78f)),
+            keySecondaryPillFill = Color(0xFF1C2736).copy(alpha = glassAlpha(0.98f, clearGlass, 0.84f)),
+            keySecondaryPillText = Color(0xFFE0F2FE),
+            keyAccentFill = Color(0xFF38BDF8),
+            keyAccentIcon = Color(0xFF031724),
             keyBorderTop = Color.White.copy(alpha = if (clearGlass) 0.34f else 0.16f),
             keyBorderBottom = Color.Black,
             keyText = Color(0xFFFFFFFF),
@@ -198,7 +247,10 @@ fun paletteFor(
             keyFill = Color(0xFF21252F).copy(alpha = glassAlpha(0.95f, clearGlass, 0.74f)),
             keyPressedFill = Color(0xFF00A8E8),
             keyModifierFill = Color(0xFF14171E).copy(alpha = glassAlpha(0.95f, clearGlass, 0.74f)),
+            keySecondaryPillFill = Color(0xFF1A2A3B).copy(alpha = glassAlpha(0.96f, clearGlass, 0.82f)),
+            keySecondaryPillText = Color(0xFFE0F2FE),
             keyAccentFill = Color(0xFF00B4FF),
+            keyAccentIcon = Color(0xFF021622),
             keyBorderTop = Color.White.copy(alpha = if (clearGlass) 0.32f else 0.14f),
             keyBorderBottom = Color.Black,
             keyText = Color.White,
@@ -218,8 +270,9 @@ fun paletteFor(
         )
 
         else -> {
-            // Default: Apple iOS-26 Liquid Glass Dark (and Material You Glass) — readable Clear Glass!
+            // Apple iOS-26 Liquid Glass Dark & Material You Glass — readable Clear Glass!
             val accent = materialYouAccent ?: Color(0xFF5EA8FF)
+            val isBrightAccent = (accent.red * 0.299f + accent.green * 0.587f + accent.blue * 0.114f) > 0.62f
             LiquidGlassPalette(
                 isDark = true,
                 canvasBg = Color(0xFF0A0D16),
@@ -231,7 +284,10 @@ fun paletteFor(
                 keyFill = Color(0xFF343B52).copy(alpha = glassAlpha(0.86f, clearGlass, 0.66f)),
                 keyPressedFill = accent.copy(alpha = 0.56f),
                 keyModifierFill = Color(0xFF252B3E).copy(alpha = glassAlpha(0.88f, clearGlass, 0.68f)),
+                keySecondaryPillFill = Color(0xFF3E4866).copy(alpha = glassAlpha(0.92f, clearGlass, 0.76f)),
+                keySecondaryPillText = Color(0xFFF1F5FF),
                 keyAccentFill = accent,
+                keyAccentIcon = if (isBrightAccent) Color(0xFF09131F) else Color.White,
                 keyBorderTop = Color.White.copy(alpha = if (clearGlass) 0.44f else 0.24f),
                 keyBorderBottom = Color.Black.copy(alpha = 0.36f),
                 keyText = Color(0xFFFFFFFF),
@@ -255,7 +311,7 @@ fun paletteFor(
 
 @Composable
 fun OneKeyLiquidGlassTheme(
-    themeName: String = "LiquidGlassDark",
+    themeName: String = "GboardMint",
     clearGlass: Boolean = false,
     focusMode: Boolean = false,
     content: @Composable () -> Unit,
@@ -273,7 +329,7 @@ fun OneKeyLiquidGlassTheme(
             primary = palette.accent,
             background = palette.canvasBg,
             surface = palette.cardFill,
-            onPrimary = Color.White,
+            onPrimary = palette.keyAccentIcon,
             onBackground = palette.textPrimary,
             onSurface = palette.textPrimary,
         )
@@ -282,7 +338,7 @@ fun OneKeyLiquidGlassTheme(
             primary = palette.accent,
             background = palette.canvasBg,
             surface = palette.cardFill,
-            onPrimary = Color.White,
+            onPrimary = palette.keyAccentIcon,
             onBackground = palette.textPrimary,
             onSurface = palette.textPrimary,
         )
