@@ -16,12 +16,14 @@ def pack(dest):
     with zipfile.ZipFile(archive) as z:
         names=[n for n in z.namelist() if n.endswith('.ttf') and not Path(n).name.startswith('.')]
         print(names,flush=True)
-        binary=z.read(max(names,key=lambda n:z.getinfo(n).file_size))
+        binary=z.read('Noto-3D-128.ttf')
     (dest/'OFL.txt').write_bytes(urlopen('https://raw.githubusercontent.com/google/fonts/main/ofl/notocoloremoji/OFL.txt').read())
     face=TTFont(io.BytesIO(binary))
     print(face.keys(),flush=True)
     hbfont=hb.Font(hb.Face(binary))
-    strikes=face['CBDT'].strikeData
+    strike=max(face['sbix'].strikes.values(),key=lambda s:s.ppem).glyphs
+    from collections import Counter
+    print(Counter(g.graphicType for g in strike.values()),flush=True)
     offsets={}
     with (dest/'emoji.bin').open('wb') as out:
         idx=[]
@@ -32,13 +34,15 @@ def pack(dest):
             buf.guess_segment_properties()
             hb.shape(hbfont,buf)
             glyphs=[face.getGlyphName(i.codepoint) for i in buf.glyph_infos]
-            images=[s[g] for g in glyphs for s in strikes if g in s]
+            images=[strike[g] for g in glyphs if g in strike and strike[g].graphicType]
             if not images or not buf.glyph_infos[0].codepoint:
                 idx.append('-1 0')
                 continue
             name=glyphs[0]
             if name not in offsets:
-                img=Image.open(io.BytesIO(images[0].imageData)).convert('RGBA')
+                glyph=images[0]
+                if glyph.graphicType=='dupe':glyph=strike[glyph.referenceGlyphName]
+                img=Image.open(io.BytesIO(glyph.imageData)).convert('RGBA')
                 img.thumbnail((100,100),Image.Resampling.LANCZOS)
                 b=io.BytesIO()
                 img.save(b,'WEBP',quality=91)
