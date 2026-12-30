@@ -2,16 +2,10 @@
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.INTERNET"/>
  <queries><package android:name="com.onewave.onekey"/></queries>
- <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
- <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
- <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
  <application android:allowBackup="false" android:fullBackupContent="false" android:usesCleartextTraffic="false" android:label="1-key Translate" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.Light.NoActionBar">
   <activity android:name=".Translate" android:exported="true" android:excludeFromRecents="true">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
    <intent-filter><action android:name="android.intent.action.PROCESS_TEXT"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
   </activity>
-  <activity android:name=".Updates" android:exported="true"/>
-  <service android:name=".Updates$Poll" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
-  <provider android:name=".Updates$Apk" android:authorities="com.onewave.onekey.translate.verified" android:exported="false" android:grantUriPermissions="true"/>
  </application>
 </manifest>

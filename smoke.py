@@ -195,3 +195,19 @@ def rollover():
     print(result,flush=True)
     assert 'typed=qoqoqoqoqoqqoq' in result
 if 'RUNNER_TEMP' in __import__('os').environ:rollover()
+
+# The separate package must recognise the matching keyboard and offer opt-in.
+def updates_check():
+    updater="com.onewave.onekey.updater"
+    adb('shell','am','start','-W','-n',updater+'/.Updates')
+    time.sleep(1)
+    nodes=dump()
+    assert any('Enable OTA update checks' in n.get('text','') for n in nodes), 'OTA pairing failed'
+    shot('updates')
+    tap(next(n for n in nodes if n.get('text','').lower()=='manual only'))
+    time.sleep(.5)
+    nodes=dump()
+    assert any('Installed' in n.get('text','') and '1.1.0' in n.get('text','') for n in nodes)
+    assert any('Check automatically' in n.get('text','') for n in nodes)
+    shot('updates-manual')
+updates_check()

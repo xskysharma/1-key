@@ -128,7 +128,7 @@ public class Studio extends Activity {
    section("On this device");toggle("Private mode",false);
    note("The keyboard has no internet permission, advertising or analytics. It saves preferences, words and favourites you choose to keep. Private mode hides suggestions and disables writing tools. Password fields automatically use private mode.");
    note("Search opens DuckDuckGo in your browser only when you submit. Translation checks the English and Hindi phrasebook, then the system on-device service where available.");
-   section("App updates");action("Check for updates",this::updates);section("About 1-key");action("Dictionary credits",()->new AlertDialog.Builder(this).setMessage(Languages.read(this,"NOTICE.txt")).setPositiveButton("Close",null).show());
+   section("App updates");action("OTA updates · Manage automatic checks",this::updates);section("About 1-key");action("Dictionary credits",()->new AlertDialog.Builder(this).setMessage(Languages.read(this,"NOTICE.txt")).setPositiveButton("Close",null).show());
    action("Reset preferences",()->new AlertDialog.Builder(this).setMessage("Restore all keyboard defaults?").setPositiveButton("Reset",(d,i)->{u.p.edit().clear().apply();draw();}).setNegativeButton("Cancel",null).show());
   }
   LinearLayout nav=u.line(false);
@@ -190,7 +190,20 @@ public class Studio extends Activity {
    tile.setOnClickListener(v->{u.p.edit().putInt("Theme",i).apply();draw();});u.add(line,tile,1,-1,4);
   }
  }
- void updates(){browse("/1-key/releases/latest");}
+ void updates(){
+  String id=getPackageName()+".updater";
+  android.content.pm.PackageManager pm=getPackageManager();
+  if(pm.checkSignatures(getPackageName(),id)==android.content.pm.PackageManager.SIGNATURE_MATCH){
+   try{
+    startActivity(new Intent().setClassName(id,"com.onewave.onekey.updater.Updates"));
+    return;
+   }catch(ActivityNotFoundException|SecurityException ignored){}
+  }
+  new AlertDialog.Builder(this).setTitle("Enable OTA updates")
+   .setMessage("Install 1-key Updates from the same release as your keyboard. It can check GitHub in the background and verify each update. You approve installation. The keyboard stays offline.")
+   .setPositiveButton("View releases",(d,i)->browse("/1-key/releases/latest"))
+   .setNegativeButton("Close",null).show();
+ }
  void about(){
   LinearLayout card=u.line(true);
   GradientDrawable glass=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff0d4745,0xff101b27});
@@ -208,7 +221,7 @@ public class Studio extends Activity {
   TextView handle=u.label("GitHub  ·  @xskysharma",14,u.sub);handle.setGravity(Gravity.START);details.addView(handle,-1,-2);
   u.add(author,details,1,-2,10);author.addView(u.label("↗",22,u.sub));author.setOnClickListener(v->browse(""));group.addView(author,-1,-2);
   action("View source on GitHub",()->browse("/1-key"));
-  section("App updates");action("Look for a new version",this::updates);
+  section("App updates");action("OTA updates · Check for a new version",this::updates);
   action("Release notes",()->browse("/1-key/releases/latest"));
   note("© 2026 Aakash Sharma");
  }

@@ -19,3 +19,20 @@ ime=Path('OneKeyImeService.java').read_text()
 assert ime.count('getPrimaryClip(')==1 and 'page==7&&!locked' in ime
 assert 'if(locked||query==null' in ime and 'clearSession();' in ime
 assert 'com.onewave.onekey.translate' not in ime
+from preview import manifest
+up=ET.parse('Updater.xml')
+assert up.getroot().get(a+'versionName')==root.getroot().get(a+'versionName')
+assert set(n.get(a+'name').rsplit('.',1)[-1] for n in up.findall('uses-permission'))=={
+    'INTERNET','RECEIVE_BOOT_COMPLETED','POST_NOTIFICATIONS','REQUEST_INSTALL_PACKAGES','ACCESS_NETWORK_STATE'}
+assert up.find('application/service').get(a+'permission')=='android.permission.BIND_JOB_SERVICE'
+assert up.find('application').get(a+'usesCleartextTraffic')=='false'
+assert up.find('application/provider').get(a+'exported')=='false'
+assert root.find('application/provider').get(a+'exported')=='false'
+assert root.find('queries/package').get(a+'name')==up.getroot().get('package')
+for path in ('AndroidManifest.xml','Updater.xml'):
+    preview=manifest(path)
+    assert '.preview' in preview.getroot().get('package')
+    assert '.preview' in preview.find('application/provider').get(a+'authorities')
+    assert '.preview' in preview.find('queries/package').get(a+'name')
+    assert preview.find('application/activity').get(a+'name').startswith('com.onewave.onekey.')
+print('Keyboard and OTA package separation verified.')

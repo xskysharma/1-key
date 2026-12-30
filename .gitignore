@@ -18,3 +18,7 @@ android/app/src/main/jniLibs/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local build outputs
+/out/
+__pycache__/

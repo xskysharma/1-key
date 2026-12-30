@@ -26,17 +26,17 @@ def build():
     shutil.copy("premium.webp",out/"res/mipmap-nodpi/premium.webp")
     shutil.copy("logo.webp",out/"res/mipmap-nodpi/ic_launcher.webp")
     for f in P('.').glob('*.xml'):
-        if f.name in ['AndroidManifest.xml','Translate.xml']: continue
+        if f.name in ['AndroidManifest.xml','Translate.xml','Updater.xml']: continue
         folder=out/'res'/('xml' if f.stem=='method' else 'mipmap-anydpi-v26' if f.stem=='ic_launcher' else 'drawable')
         folder.mkdir(parents=True,exist_ok=True)
         shutil.copy(f,folder)
     run(bt/'aapt2','compile','--dir',out/'res','-o',out/'res.zip')
-    for main in [True]:
-        name='1-key' if main else '1-key-Translate'
+    for main in [True,False]:
+        name='1-key' if main else '1-key-Updates'
         folder=out/name
         folder.mkdir()
-        manifest='AndroidManifest.xml' if main else 'Translate.xml'
-        sources=[p for p in P('.').glob('*.java') if (p.stem not in ("Translate","Updates"))==main]
+        manifest='AndroidManifest.xml' if main else 'Updater.xml'
+        sources=[p for p in P('.').glob('*.java') if p.stem not in ("Translate","Updates")] if main else [P("Updates.java"),P("updater/UpdateRules.java")]
         run('javac','-encoding','UTF-8','--release','8','-cp',jar,'-d',folder,*sources)
         run(bt/'d8','--min-api','26','--lib',jar,'--output',folder,*folder.rglob('*.class'))
         tmp=folder/'raw.apk'
