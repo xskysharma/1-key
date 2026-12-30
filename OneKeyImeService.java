@@ -94,7 +94,7 @@ public class OneKeyImeService extends InputMethodService {
   else suggestions(text,prefix,new String[]{prefix});
   pending=worker.submit(()->{
    if(id!=revision)return;
-   String lower=prefix.toLowerCase(Locale.forLanguageTag(lang));
+   String lower=prefix.toLowerCase(local?Locale.forLanguageTag(lang):Locale.ROOT);
    String raw="";
    if(local){
     ArrayList<String> words=new ArrayList<>();
@@ -108,7 +108,7 @@ public class OneKeyImeService extends InputMethodService {
     if(mode==0&&mixed==null)mixed=new TypingAssist.Lexicon(Languages.read(this,"taps.txt")+" "+Languages.read(this,"roman.txt"));
     nearby=sample.closest(mode==0?mixed:english,lower);
    }
-   String[] options=TypingAssist.compose(text,prefix,raw,nearby,local?new String[0]:TypingAssist.context(text,prefix,mode==0),secondary,saved);
+   String[] options=TypingAssist.compose(prefix,raw,nearby,local?new String[0]:TypingAssist.context(text,prefix,mode==0),secondary,saved);
    timer.post(()->{
     if(id!=revision||locked||page!=0||query!=null||strip==null||symbols||options.length==0)return;
     strip.removeAllViews();suggestions(text,prefix,options);
@@ -339,16 +339,15 @@ public class OneKeyImeService extends InputMethodService {
   }
   if(page!=0){tool("‹ ABC",()->go(0),1);strip.addView(u.label(new String[]{"","Tools","Emoji","Edit","Writing tools","Translate","Reach","Clipboard","GIFs","Stickers","More tools","Handwriting","Edit toolbar"}[page],16,u.ink),new LinearLayout.LayoutParams(0,-1,2));if(page==2)tool("⌫",()->tap("⌫"),1);else tool("⌄",this::hide,1);tool("Settings",this::studio,1);return;}
   
-  TextView tools=new KeyIcon(this,"Tools",u.ink);tools.setOnClickListener(v->go(1));
-  tools.setOnLongClickListener(v->{studio();return true;});strip.addView(tools,u.dp(45),toolbar);
   if(locked){
+   icon("Tools",()->go(1),true,0);
    tool("Private",this::studio,2);tool("Edit",()->go(3),1);tool("Language",this::chooseLanguage,1);tool("Settings",this::studio,1);return;
   }
   if(on("Suggestions") && glideChoices.length>1 && !inserted.isEmpty()){
+   icon("Tools",()->{second=false;go(1);},true,0);
    for(String candidate:glideChoices)tool(candidate,()->changeGlide(candidate),1);
    voiceKey();return;
   }
-  strip.removeAllViews();
   if(dictation!=null){
    String utterance=dictation;
    TextView spoken=u.button("Insert  ·  "+utterance,()->{

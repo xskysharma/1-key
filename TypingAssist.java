@@ -31,7 +31,7 @@ final class TypingAssist {
  float penalty(int index,char alternative){
   if(typed.charAt(index)==alternative)return 0;
   float dx=x[index]-x(alternative),dy=y[index]-y(alternative);
-  return Math.min(1.65f,.14f+dx*dx+dy*dy);
+  return Math.min(1.65f,.14f+.63f*(dx*dx+dy*dy));
  }
  // Banded Damerau-Levenshtein for single-key slips, extra letters and transpositions.
  float score(String word){
@@ -46,7 +46,8 @@ final class TypingAssist {
    if(start>1)row[start-1]=99;
    row[end+1]=99;
    for(int j=start;j<=end;j++){
-    float cost=Math.min(prev[j]+.92f,Math.min(row[j-1]+1,prev[j-1]+penalty(i-1,word.charAt(j-1))));
+    float missing=j>1&&word.charAt(j-1)==word.charAt(j-2)?.61f:1f;
+    float cost=Math.min(prev[j]+.99f,Math.min(row[j-1]+missing,prev[j-1]+penalty(i-1,word.charAt(j-1))));
     if(i>1&&j>1&&typed.charAt(i-2)==word.charAt(j-1)&&typed.charAt(i-1)==word.charAt(j-2))
       cost=Math.min(cost,older[j-2]+.68f);
     row[j]=cost;
@@ -77,13 +78,13 @@ final class TypingAssist {
    for(String candidate:dict.lengths.get(n)){
     rank++;
     if(candidate.charAt(0)!=word.charAt(0)&&candidate.charAt(n-1)!=word.charAt(word.length()-1))continue;
-    float cost=score(candidate)+Math.min(rank,2500)*.00008f;
+    float cost=score(candidate)+(n==2?.25f:0)+Math.min(rank,2500)*.00008f;
     if(cost<best){best=cost;result=candidate;}
    }
   }
   return result;
  }
- static String[] compose(String text,String token,String nativeList,String spatial,String[] context,
+ static String[] compose(String token,String nativeList,String spatial,String[] context,
                          String[] secondary,Set<String> personal){
   String lower=token.toLowerCase(Locale.ROOT);
   LinkedHashSet<String> out=new LinkedHashSet<>();

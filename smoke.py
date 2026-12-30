@@ -210,4 +210,38 @@ def updates_check():
     assert any('Installed' in n.get('text','') and '1.1.0' in n.get('text','') for n in nodes)
     assert any('Check automatically' in n.get('text','') for n in nodes)
     shot('updates-manual')
+    # Exercise the scheduling switch on the disposable emulator. Android may
+    # defer the network check. Registration and cancellation are local.
+    adb('shell','pm','grant',updater,'android.permission.POST_NOTIFICATIONS')
+    toggle=next(n for n in dump() if 'Check automatically' in n.get('text',''))
+    tap(toggle)
+    time.sleep(.7)
+    assert 'com.onewave.onekey.updater/.Updates$Poll' in adb('shell','dumpsys','jobscheduler') or 'Updates$Poll' in adb('shell','dumpsys','jobscheduler')
+    shot('updates-scheduled')
+    tap(next(n for n in dump() if 'Check automatically' in n.get('text','')))
+    time.sleep(.3)
+    assert any('Check automatically' in n.get('text','') and n.get('checked')=='false' for n in dump())
 updates_check()
+
+# Verify the actual side-by-side packages, including resource and class names.
+def test_preview():
+    for apk in sorted(Path('out/preview').glob('*-Preview-*.apk')):
+        print(adb('install',apk))
+    pkg='com.onewave.onekey.preview'
+    component=pkg+'/com.onewave.onekey.service.OneKeyImeService'
+    adb('shell','ime','enable',component)
+    adb('shell','ime','set',component)
+    adb('shell','am','start','-W','-n',pkg+'/com.onewave.onekey.Studio')
+    time.sleep(1)
+    tap(field(dump()))
+    time.sleep(1.4)
+    assert component in adb('shell','settings','get','secure','default_input_method')
+    adb('shell','input','tap',ax,top)
+    time.sleep(.45)
+    assert field(dump()).get('text','').lower()=='q'
+    shot('preview-typing')
+    adb('shell','am','start','-W','-n',pkg+'.updater/com.onewave.onekey.updater.Updates')
+    time.sleep(.7)
+    assert any('Enable OTA update checks' in n.get('text','') for n in dump())
+    print('Preview typing and updater pairing OK')
+test_preview()

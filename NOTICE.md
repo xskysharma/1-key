@@ -2,4 +2,4 @@ The offline dictionaries are adapted from [wordfreq 3.1.1](https://pypi.org/proj
 
 Character data is adapted from Unicode CLDR 46.1, © Unicode, Inc. The accompanying Unicode licence is packaged in assets/UNICODE-LICENSE.txt. Exemplar character sets are filtered and arranged into keyboard pages.
 
-Emoji names, categories and sequences are adapted from Unicode Emoji 18.0 emoji-test.txt, © 2026 Unicode, Inc. Distributed under the Unicode licence in assets/UNICODE-LICENSE.txt. Glyphs are provided by Android.
+Emoji names, categories and sequences are adapted from Unicode Emoji 18.0 emoji-test.txt, © 2026 Unicode, Inc. Distributed under the Unicode licence in assets/UNICODE-LICENSE.txt. Emoji images are extracted at build time from Google Noto 3D 128, release v2026-09-24-unicode18_0, and converted to WebP. The SIL Open Font Licence is packaged in assets/OFL.txt. Unavailable glyphs use the installed Android font.

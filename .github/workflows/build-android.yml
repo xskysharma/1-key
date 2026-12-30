@@ -65,11 +65,6 @@ jobs:
             adb install out/1-key-Updates-*.apk
             adb shell settings put secure show_ime_with_hard_keyboard 1
             python3 smoke.py
-            adb install out/preview/1-key-Preview-*.apk
-            adb install out/preview/1-key-Updates-Preview-*.apk
-            adb shell am start -W -n com.onewave.onekey.preview/com.onewave.onekey.Studio
-            adb shell ime enable com.onewave.onekey.preview/com.onewave.onekey.service.OneKeyImeService
-            adb shell ime set com.onewave.onekey.preview/com.onewave.onekey.service.OneKeyImeService
       - uses: actions/upload-artifact@v4
         with:
           name: 1-key-preview

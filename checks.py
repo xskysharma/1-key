@@ -36,3 +36,6 @@ for path in ('AndroidManifest.xml','Updater.xml'):
     assert '.preview' in preview.find('queries/package').get(a+'name')
     assert preview.find('application/activity').get(a+'name').startswith('com.onewave.onekey.')
 print('Keyboard and OTA package separation verified.')
+assert root.getroot().get(a+'versionName') in Path("build.py").read_text()
+assert root.getroot().get(a+'versionName') in Path("preview.py").read_text()
+assert len(Path('phrases.txt').read_text().splitlines())>=40
