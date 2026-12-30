@@ -21,12 +21,12 @@ public class Studio extends Activity {
   }
  }
  void draw(){
-  if(tab<0||tab>10)tab=5;u=new Style(this);group=null;
+  if(tab<0||tab>11)tab=5;u=new Style(this);group=null;
   LinearLayout root=u.line(true);root.setBackgroundColor(u.bg);root.setPadding(u.dp(14),0,u.dp(14),u.dp(10));
   root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(u.dp(14)+i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),u.dp(14)+i.getSystemWindowInsetRight(),u.dp(10)+i.getSystemWindowInsetBottom());return i;});
   getWindow().getDecorView().setSystemUiVisibility(u.dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
   ScrollView sc=new ScrollView(this);list=u.line(true);sc.addView(list);sc.setVerticalScrollBarEnabled(false);
-  String[] titles={"Setup","Layout","Typing","Privacy","About","1-key settings","Theme","Glide typing","Clipboard","Emojis, stickers and GIFs","Corrections and suggestions"};
+  String[] titles={"Setup","Layout","Typing","Privacy","About","1-key settings","Theme","Glide typing","Clipboard","Emojis, stickers and GIFs","Corrections and suggestions","Voice typing"};
   LinearLayout header=u.line(false);
   if(tab==0)header.addView(u.logo(),u.dp(48),u.dp(48));
   else{
@@ -40,9 +40,15 @@ public class Studio extends Activity {
    section("");action("Languages · "+Languages.name(u.p.getString("locale","mix")),this::languages);
    action("Preferences",()->select(1));action("Theme",()->select(6));
    section("");action("Corrections and suggestions",()->select(10));action("Glide typing",()->select(7));
-   action("Emojis, stickers and GIFs",()->select(9));action("Clipboard",()->select(8));
-   section("");action("Privacy",()->select(3));action("About",()->select(4));
+   action("Voice typing",()->select(11));action("Emojis, stickers and GIFs",()->select(9));section("");action("Clipboard",()->select(8));
+   action("Privacy",()->select(3));action("About",()->select(4));
+  }else if(tab==11){
+   section("");toggle("Voice typing",true,"Show the microphone in the toolbar");
+   action("Manage voice keyboards",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
+   note("The microphone switches to an enabled voice keyboard. Its provider handles audio and may use the network. Voice input is hidden in private fields.");
   }else if(tab==6){
+   section("My themes");action("Save current theme",()->{u.p.edit().putInt("savedTheme",u.p.getInt("Theme",0)).apply();draw();});
+   if(u.p.contains("savedTheme"))action("Apply saved theme",()->{u.p.edit().putInt("Theme",u.p.getInt("savedTheme",0)).apply();draw();});
    section("Default");themes(0,"System auto","Light","Graphite");
    section("Colours");themes(3,"Forest","Lagoon","Clay");themes(6,"Iris","Leaf","Rose");themes(9,"Ocean");
    section("Appearance");toggle("Key outlines",true);toggle("Raised keys",true);
@@ -94,13 +100,21 @@ public class Studio extends Activity {
    section("Keys");
    choice("Reach","Auto","Left","Right","Full","Split","Floating");
    toggle("Number row",false);
-   toggle("Password numbers",false,"Show a number row in password fields");
-   toggle("Emoji key",true);toggle("Comma key",true);toggle("Full stop key",true);
-   section("Key tap");
+   toggle("Password numbers",true,"Show a number row in password fields");
+   toggle("Emoji key",true,"Open the emoji picker with a dedicated key");toggle("Comma key",true,"Hold for Settings or slide right for one-handed mode");toggle("Full stop key",true);
+   section("Shortcuts");
+   toggle("Double-space full stop",true,"Double-tap Space to enter a full stop and a space");
+   toggle("Auto-space after punctuation",false);
+   toggle("Auto-switch after apostrophes",true,"Return to letters after typing an apostrophe");
+   toggle("Hold for numbers",true,"Hold a top-row letter to type a number");
+   toggle("Hold for symbols",false,"Hold a middle or bottom row letter");
+   toggle("Flick symbols",false,"Pull a letter down to enter its alternate character");
+   choice("Flick sensitivity","Normal","Sensitive","Firm");
+   section("Key tap");toggle("Sound",false,"Play a click when tapping keys");
    toggle("Press feedback",true,"Highlight each key as you touch it");
    toggle("Haptics",true,"Follow your phone’s vibration settings");
-   choice("Tap feel","Keyboard","Light tick");
-   choice("Hold time","350 ms","250 ms","500 ms");
+   choice("Tap feel","Keyboard","Light tick","Firm");
+   choice("Hold time","300 ms","250 ms","500 ms");
    note("Auto splits the keyboard on wide screens. Short screens use a lower height limit.");
   }else if(tab==4){about();}else{
    section("On this device");toggle("Private mode",false);
@@ -129,7 +143,7 @@ public class Studio extends Activity {
  }
  float startX,startY;boolean swiping;
  void select(int index){
-  if(index==tab||index<0||index>=11)return;
+  if(index==tab||index<0||index>=12)return;
   int direction=index>tab?1:-1;
   tab=index;draw();list.setTranslationX(direction*u.dp(28));list.setAlpha(.55f);
   list.animate().translationX(0).alpha(1).setDuration(180).start();
@@ -175,7 +189,7 @@ public class Studio extends Activity {
   glass.setCornerRadius(u.dp(28));glass.setStroke(u.dp(1),0xff41756e);
   card.setBackground(glass);card.setPadding(u.dp(14),u.dp(18),u.dp(14),u.dp(19));
   ImageView hero=u.logo();hero.setBackground(u.box(0xffeaf0f6,23));hero.setClipToOutline(true);card.addView(hero,u.dp(146),u.dp(146));
-  TextView title=u.label("Version 1.0.7",17,0xffffffff);title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+  TextView title=u.label("Version 1.0.9",17,0xffffffff);title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
   u.add(card,title,0,-2,9);card.addView(u.label("No ads or account. Typing stays on your device.",14,0xffd0e5e2));u.add(list,card,0,-2,4);
   section("Designed and developed by");
   LinearLayout author=u.line(false);author.setPadding(u.dp(15),u.dp(15),u.dp(15),u.dp(15));
@@ -213,10 +227,11 @@ public class Studio extends Activity {
  void note(String s){TextView t=u.label(s,15,u.sub);t.setGravity(Gravity.START);t.setLineSpacing(u.dp(3),1);u.add(list,t,0,-2,14);}
  void section(String title){
   TextView heading=u.label(title,15,u.dark?u.sub:u.accent);heading.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-  heading.setGravity(Gravity.START);heading.setPadding(u.dp(12),u.dp(19),0,u.dp(9));if(!title.isEmpty())list.addView(heading,-1,-2);else list.addView(new View(this),-1,u.dp(20));
+  heading.setGravity(Gravity.START);heading.setPadding(u.dp(12),u.dp(19),0,u.dp(9));if(!title.isEmpty())list.addView(heading,-1,-2);else list.addView(new View(this),-1,u.dp(tab==5?29:15));
   group=u.line(true);group.setBackground(u.raised(u.dark?u.key:0xfffafafe,23));group.setElevation(u.dp(1));group.setClipToOutline(true);list.addView(group,-1,-2);
  }
  String icon(String k){
+  if(k.startsWith("Voice"))return "Voice";
   if(k.startsWith("Language"))return "Language";
   if(k.startsWith("Glide")||k.startsWith("Cursor"))return "Glide";
   if(k.contains("Paste")||k.contains("Clipboard"))return "Paste";
@@ -232,22 +247,22 @@ public class Studio extends Activity {
  LinearLayout row(String k,String info){
   if(group.getChildCount()>0){
    View divider=new View(this);divider.setBackgroundColor(u.dark?0xff323236:0xffe6e6ed);
-   LinearLayout.LayoutParams line=new LinearLayout.LayoutParams(-1,1);line.leftMargin=u.dp(62);group.addView(divider,line);
+   LinearLayout.LayoutParams line=new LinearLayout.LayoutParams(-1,1);line.height=u.dp(2);group.addView(divider,line);
   }
-  LinearLayout r=u.line(false);r.setMinimumHeight(u.dp(73));r.setPadding(u.dp(13),u.dp(11),u.dp(14),u.dp(11));
+  LinearLayout r=u.line(false);r.setMinimumHeight(u.dp(80));r.setPadding(u.dp(13),u.dp(11),u.dp(14),u.dp(11));
   KeyIcon badge=new KeyIcon(this,icon(k),u.sub);badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
   GradientDrawable tile=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff45505b,0xff20252c});
   tile.setCornerRadius(u.dp(11));tile.setStroke(u.dp(1),0xff646b75);
-  r.addView(badge,u.dp(31),u.dp(31));
-  LinearLayout labels=u.line(true);labels.setPadding(u.dp(13),0,u.dp(8),0);
-  TextView title=u.label(k,16,u.ink);title.setGravity(Gravity.START);labels.addView(title,-1,-2);
-  if(!info.isEmpty()){TextView desc=u.label(info,14,u.sub);desc.setGravity(Gravity.START);desc.setPadding(0,u.dp(3),0,0);labels.addView(desc,-1,-2);}
+  if(tab==2||tab==5||tab==0||tab==3||tab==4)r.addView(badge,u.dp(42),u.dp(31));
+  LinearLayout labels=u.line(true);labels.setPadding(u.dp(tab==5||tab==2?18:4),0,u.dp(8),0);
+  TextView title=u.label(k,17,u.ink);title.setGravity(Gravity.START);labels.addView(title,-1,-2);
+  if(!info.isEmpty()){TextView desc=u.label(info,15,u.sub);desc.setGravity(Gravity.START);desc.setPadding(0,u.dp(3),0,0);labels.addView(desc,-1,-2);}
   u.add(r,labels,1,-2,0);group.addView(r,-1,-2);
   r.setBackground(new RippleDrawable(ColorStateList.valueOf(0x225678ac),null,u.box(0xffffffff,0)));return r;
  }
  void action(String s,Runnable f){
   String[] parts=s.split(" *· *",2);LinearLayout r=row(parts[0],parts.length==2?parts[1]:"");
-  r.addView(u.label("›",24,u.sub));r.setOnClickListener(v->f.run());
+  if(tab!=5&&tab!=2)r.addView(u.label("›",24,u.sub));r.setOnClickListener(v->f.run());
  }
  void toggle(String k,boolean def){toggle(k,def,"");}
  void toggle(String k,boolean def,String info){

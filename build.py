@@ -46,7 +46,7 @@ def build():
             if main:
                 for f in out.glob("data/*"): z.write(f,"assets/"+f.name,zipfile.ZIP_STORED if f.suffix==".bin" else zipfile.ZIP_DEFLATED)
                 for f in out.glob('lib/*/*.so'): z.write(f,f.relative_to(out))
-        apk=out/(name+'-1.0.7.apk')
+        apk=out/(name+'-1.0.9.apk')
         run(bt/'zipalign','-f','4',tmp,apk)
         permissions=subprocess.check_output([bt/'aapt','dump','permissions',apk]).decode()
         print(permissions)

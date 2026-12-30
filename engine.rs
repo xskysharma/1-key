@@ -105,6 +105,18 @@ fn suggest(s:&str,swipe:bool,en:bool)->String{
  }
  if p.len()>64{return String::new()}
  if swipe{return glide(p,en)}
+ let prev=lower[..lower.len()-p.len()].split_whitespace().last().unwrap_or("");
+ if p.len()==1 {
+   let pair=match (prev,p){
+    ("hi"|"hello"|"hey","h")=>"how|ho",
+    ("how","a")=>"are|about",("thank","y")=>"you|you so much",
+    ("good","m")=>"morning|mate",("see","y")=>"you|you soon",
+    ("kaise","h") if !en=>"ho|hain",("aap","k") if !en=>"kaise|kahan",
+    (_,"h")=>"hi|how",(_,"i")=>"is|in",(_,"t")=>"the|to",(_,"w")=>"what|when",
+    _=>""
+   };
+   if !pair.is_empty(){return format!("{p}|{pair}")}
+ }
  let mut out=Vec::new();
  if !en {
    let choices=match p{
@@ -144,6 +156,8 @@ fn suggest(s:&str,swipe:bool,en:bool)->String{
       ranked.push((i+if p.len()>4{100}else{1800},w));
    }
  }
+ if p.len()==1 {out.insert(0,p)}
+ if ranked.len()>3 {ranked.select_nth_unstable(3);ranked.truncate(3);}
  ranked.sort_unstable();
  out.extend(ranked.iter().map(|v|v.1).take(3-out.len()));
  out.join("|")
@@ -279,3 +293,5 @@ fn decode(input:&str,en:bool)->String{
  assert_eq!(proof("She dont know. They was here. Did he go?"),"She doesn’t know. They were here. Did he go?");
  assert_eq!(proof("I did went. You has time."),"I did go. You have time.");
 }
+
+#[test] fn contextual_strip(){assert_eq!(suggest("Hi h",false,false),"h|how|ho");assert_eq!(suggest("H",false,true),"h|hi|how");assert_eq!(suggest("kaise h",false,false),"h|ho|hain");}

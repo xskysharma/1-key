@@ -65,6 +65,8 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
             # Tools open and close without changing the host field.
             adb('shell','input','tap',int(24*d),int(base+d*32))
             time.sleep(1);shot('tools')
+            adb('shell','input','swipe',int(width*.8),int(base+d*135),int(width*.2),int(base+d*135),220)
+            time.sleep(.5);shot('tools-second')
             adb('shell','input','tap',int(24*d),int(base+d*32))
             time.sleep(.6)
             def press(k):
@@ -90,7 +92,7 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
             y=int(base+d*(56+57*2.5))
             adb('shell','input','swipe',int(2*d+unit*9.25),y,int(2*d+unit*6.25),y,185)
             expect('kaise to to')
-            adb('shell','input','tap',int(2*d+unit*2),int(base+d*(56+57*3.5)))
+            adb('shell','input','tap',int(2*d+unit*3),int(base+d*(56+57*3.5)))
             time.sleep(1)
             time.sleep(.7)
             shot('emoji')
@@ -119,7 +121,7 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
             y=int(base+d*84)
             adb('shell','input','swipe',int(2*d+unit*.96),y,int(2*d+unit*1.36),y,55)
             expect('teh qwertyuiopasdfghjklzxcvbnmw')
-            adb('shell','input','tap',int(2*d+unit*2),int(base+d*(56+57*3.5)))
+            adb('shell','input','tap',int(2*d+unit*3),int(base+d*(56+57*3.5)))
             time.sleep(.7)
             adb('shell','input','tap',int(24*d),int(base+d*120))
             time.sleep(.4)
