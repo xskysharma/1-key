@@ -1,6 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.onewave.onekey" android:versionCode="10" android:versionName="1.0.9">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.onewave.onekey" android:versionCode="11" android:versionName="1.1.0">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
  <application android:enableOnBackInvokedCallback="false" android:allowBackup="false" android:fullBackupContent="false" android:label="1-key" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+  <provider android:name=".ReactionProvider" android:authorities="com.onewave.onekey.reactions" android:exported="false" android:grantUriPermissions="true"/>
+  <activity android:name=".VoiceInput" android:exported="false" android:taskAffinity="com.onewave.onekey.speech" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
   <activity android:name=".Studio" android:exported="true" android:windowSoftInputMode="adjustResize">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>

@@ -6,7 +6,7 @@ import java.util.*;
 import java.util.function.Consumer;
 public final class EmojiPanel {
  static volatile String[][] data;
- static synchronized String[][] load(Style u){
+ public static synchronized String[][] load(Style u){
   if(data==null){
    String[] lines=Languages.read(u.c,"emoji.txt").split("\n");
    String[][] result=new String[lines.length][];
@@ -15,8 +15,9 @@ public final class EmojiPanel {
   }
   return data;
  }
- public static void open(Style u,LinearLayout panel,Consumer<String> send){
+ public static void open(Style u,LinearLayout panel,boolean save,Consumer<String> send){
   String[][] all=load(u);LinkedHashSet<String> groups=new LinkedHashSet<>();groups.add("Smileys & Emotion");groups.add("New");
+  HashSet<String> stars=new HashSet<>();if(save){groups.add("Favourites");stars.addAll(u.p.getStringSet("faces",Collections.emptySet()));}
   for(String[] row:all)if(row.length==4)groups.add(row[0]);
   HorizontalScrollView tabs=new HorizontalScrollView(u.c);tabs.setHorizontalScrollBarEnabled(false);
   LinearLayout bar=u.line(false);tabs.addView(bar);panel.addView(tabs,-1,u.dp(41));
@@ -34,14 +35,26 @@ public final class EmojiPanel {
     t.setLayoutParams(new AbsListView.LayoutParams(-1,u.dp(size+22)));return t;
    }
   };
+  TextView empty=u.label("Hold an emoji to save it here",15,u.sub);
+  empty.setVisibility(View.GONE);u.add(panel,empty,1,0,0);grid.setEmptyView(empty);
   grid.setAdapter(list);grid.setOnItemClickListener((p,v,i,id)->send.accept(rows.get(i)[2]));
-  grid.setOnItemLongClickListener((p,v,i,id)->{Toast.makeText(u.c,rows.get(i)[3],Toast.LENGTH_SHORT).show();return true;});
+  grid.setOnItemLongClickListener((p,v,i,id)->{
+   String emoji=rows.get(i)[2],message=rows.get(i)[3];
+   if(save){
+    if(stars.remove(emoji))message="Removed from favourites";
+    else if(stars.size()<100){stars.add(emoji);message="Saved · "+message;}
+    else message="Favourites full";
+    u.p.edit().putStringSet("faces",stars).apply();
+    if(bar.getChildAt(2).getBackground()!=null)bar.getChildAt(2).performClick();
+   }
+   Toast.makeText(u.c,message,Toast.LENGTH_SHORT).show();return true;
+  });
   for(String group:groups){
    String shortName=group.split(" & ")[0];TextView tab=u.label(shortName,14,u.ink);tab.setPadding(u.dp(12),0,u.dp(12),0);
    tab.setOnClickListener(v->{
     for(int i=0;i<bar.getChildCount();i++)bar.getChildAt(i).setBackground(null);
     tab.setBackground(u.box(u.tint,22));rows.clear();
-    for(String[] row:all)if(row.length==4&&(group.equals("New")?row[1].equals("E17.0"):row[0].equals(group)))rows.add(row);
+    for(String[] row:all)if(row.length==4&&(group.equals("Favourites")?stars.contains(row[2]):group.equals("New")?row[1].equals("E18.0"):row[0].equals(group)))rows.add(row);
     list.notifyDataSetChanged();grid.setSelection(0);
    });bar.addView(tab,-2,u.dp(39));
   }

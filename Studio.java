@@ -21,12 +21,12 @@ public class Studio extends Activity {
   }
  }
  void draw(){
-  if(tab<0||tab>11)tab=5;u=new Style(this);group=null;
+  if(tab<0||tab>12)tab=5;u=new Style(this);group=null;
   LinearLayout root=u.line(true);root.setBackgroundColor(u.bg);root.setPadding(u.dp(14),0,u.dp(14),u.dp(10));
   root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(u.dp(14)+i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),u.dp(14)+i.getSystemWindowInsetRight(),u.dp(10)+i.getSystemWindowInsetBottom());return i;});
   getWindow().getDecorView().setSystemUiVisibility(u.dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
   ScrollView sc=new ScrollView(this);list=u.line(true);sc.addView(list);sc.setVerticalScrollBarEnabled(false);
-  String[] titles={"Setup","Layout","Typing","Privacy","About","1-key settings","Theme","Glide typing","Clipboard","Emojis, stickers and GIFs","Corrections and suggestions","Voice typing"};
+  String[] titles={"Setup","Layout","Typing","Privacy","About","1-key settings","Theme","Glide typing","Clipboard","Emojis, stickers and GIFs","Corrections and suggestions","Voice typing","Tap check"};
   LinearLayout header=u.line(false);
   if(tab==0)header.addView(u.logo(),u.dp(48),u.dp(48));
   else{
@@ -36,30 +36,35 @@ public class Studio extends Activity {
   h.setSingleLine();h.setAutoSizeTextTypeUniformWithConfiguration(14,24,1,android.util.TypedValue.COMPLEX_UNIT_SP);
   u.add(header,h,1,-1,14);u.add(root,header,0,u.dp(72),2);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
   if(getIntent().getBooleanExtra("languages",false)){getIntent().removeExtra("languages");root.post(this::languages);}
-  if(tab==5||tab==2){
+  if(tab==12){TapCheck.show(u,list);}
+  else if(tab==5||tab==2){
    section("");action("Languages · "+Languages.name(u.p.getString("locale","mix")),this::languages);
-   action("Preferences",()->select(1));action("Theme",()->select(6));
+   String extra=u.p.getString("secondary","");
+   action("Second dictionary · "+(extra.isEmpty()?"Off":Languages.name(extra)),this::secondary);
+   action("Preferences",()->select(1));action("Tap check",()->select(12));action("Theme",()->select(6));
    section("");action("Corrections and suggestions",()->select(10));action("Glide typing",()->select(7));
    action("Voice typing",()->select(11));action("Emojis, stickers and GIFs",()->select(9));section("");action("Clipboard",()->select(8));
-   action("Privacy",()->select(3));action("About",()->select(4));
+   action("Personal dictionary",this::personal);section("");action("Privacy",()->select(3));action("About",()->select(4));
   }else if(tab==11){
    section("");toggle("Voice typing",true,"Show the microphone in the toolbar");
+   choice("Voice input","Voice keyboard","Speech dialogue");
    action("Manage voice keyboards",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
-   note("The microphone switches to an enabled voice keyboard. Its provider handles audio and may use the network. Voice input is hidden in private fields.");
+   note("Voice keyboard switches to an enabled provider. Speech dialogue lets you review a result before inserting it. Your provider may use the network even when offline recognition is requested. Voice input is hidden in private fields.");
   }else if(tab==6){
    section("My themes");action("Save current theme",()->{u.p.edit().putInt("savedTheme",u.p.getInt("Theme",0)).apply();draw();});
    if(u.p.contains("savedTheme"))action("Apply saved theme",()->{u.p.edit().putInt("Theme",u.p.getInt("savedTheme",0)).apply();draw();});
    section("Default");themes(0,"System auto","Light","Graphite");
    section("Colours");themes(3,"Forest","Lagoon","Clay");themes(6,"Iris","Leaf","Rose");themes(9,"Ocean");
-   section("Appearance");toggle("Key outlines",true);toggle("Raised keys",true);
+   section("Appearance");toggle("Key outlines",true);toggle("Raised keys",false);
   }else if(tab==7){
-   section("");toggle("Glide typing",true,"Glide your finger from letter to letter");
+   section("");if(u.p.getBoolean("Strict taps",false))note("Strict taps pauses letter glides. Change this in Corrections and suggestions."); toggle("Glide typing",true,"Glide your finger from letter to letter");
    toggle("Glide trail",true,"Show how your finger moves across the keyboard");
    toggle("Glide delete",true,"Drag left from Delete to preview more words. Lift to erase.");
    toggle("Glide cursor control",true,"Slide across the space bar to move the cursor");
    choice("Cursor speed","Normal","Fast","Precise");
   }else if(tab==8){
-   section("");toggle("Paste shortcut",true,"Open the clipboard from the toolbar");
+   section("");toggle("Clipboard suggestions",false,"Offer plain text copied in the past minute. Sensitive clips are excluded.");
+   toggle("Paste shortcut",true,"Use Clipboard as the default first shortcut before customising the toolbar");
    toggle("Session clips",false,"Keep plain text clips you open until you leave the field. Sensitive clips are excluded.");
    choice("Keep clips for","1 hour","5 minutes","15 minutes","30 minutes");
    note("Private fields disable clipboard tools. This setting cannot delete Android’s system clipboard.");
@@ -78,11 +83,13 @@ public class Studio extends Activity {
    });
    size.setProgress(u.p.getInt("emojiSize",26)/2-10);u.add(group,size,0,u.dp(46),8);
    u.add(group,u.button("Use default",()->size.setProgress(3)),0,-2,10);
-   note("Tap a face to insert it. Hold it for its name. GIFs and stickers use your own images in compatible apps.");
+   note("Search emoji by name. Hold a face to save it. In Tools, animate a face as a GIF or combine two emoji into a sticker.");
   }else if(tab==10){
-   section("");toggle("Auto-correction",true,"Correct on Space. Tap Delete to undo.");
-   toggle("Suggestions",true,"Show word and phrase suggestions");toggle("Double-space full stop",true);
-   note("English and Hinglish support glide and correction. Hold Space to change languages.");
+   section("");action("Tap check",()->select(12));toggle("Strict taps",false,"Keep letters as tapped. Pause letter glides, flicks and automatic word correction.");
+   toggle("Auto-correction",true,"Correct on Space. Tap Delete to undo.");
+   toggle("Suggestions",true,"Show word and phrase suggestions");toggle("Touch suggestions",true,"Use the position of taps in this word to suggest nearby letters");toggle("Double-space full stop",true);
+   action("Personal dictionary",this::personal);
+   note("Hold the first suggestion to save your spelling. Hold Space to change languages.");
   }else if(tab==0){
    section("");action("1-key settings",()->select(5));
    section("Try it here");
@@ -90,7 +97,7 @@ public class Studio extends Activity {
    section("Get started");
    action("Enable 1-key",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
    action("Choose keyboard",()->getSystemService(InputMethodManager.class).showInputMethodPicker());
-   note("Hold the space bar for languages. Drag the space bar to move the cursor. Hold a top-row letter for a number. Double-tap Shift for capitals. Select a phrase and tap the four squares for writing tools.");
+   note("Hold the space bar for languages. Drag the space bar to move the cursor. Hold a top-row letter for a number. Edit toolbar shortcuts with the pencil in Tools. Double-tap Shift for capitals. Select a phrase and tap the four squares for writing tools.");
   }else if(tab==1){
    section("Appearance");
    action("Theme",()->select(6));
@@ -111,6 +118,7 @@ public class Studio extends Activity {
    toggle("Flick symbols",false,"Pull a letter down to enter its alternate character");
    choice("Flick sensitivity","Normal","Sensitive","Firm");
    section("Key tap");toggle("Sound",false,"Play a click when tapping keys");
+   toggle("Key pop-up",true,"Preview the letter above your finger outside private fields");
    toggle("Press feedback",true,"Highlight each key as you touch it");
    toggle("Haptics",true,"Follow your phone’s vibration settings");
    choice("Tap feel","Keyboard","Light tick","Firm");
@@ -118,8 +126,8 @@ public class Studio extends Activity {
    note("Auto splits the keyboard on wide screens. Short screens use a lower height limit.");
   }else if(tab==4){about();}else{
    section("On this device");toggle("Private mode",false);
-   note("The keyboard has no internet permission, advertising or analytics. It saves settings only. Private mode hides suggestions and disables writing tools. Password fields automatically use private mode.");
-   note("Search opens DuckDuckGo in your browser only when you submit. Translation uses the system on-device provider where available.");
+   note("The keyboard has no internet permission, advertising or analytics. It saves preferences, words and favourites you choose to keep. Private mode hides suggestions and disables writing tools. Password fields automatically use private mode.");
+   note("Search opens DuckDuckGo in your browser only when you submit. Translation checks the English and Hindi phrasebook, then the system on-device service where available.");
    section("App updates");action("Check for updates",this::updates);section("About 1-key");action("Dictionary credits",()->new AlertDialog.Builder(this).setMessage(Languages.read(this,"NOTICE.txt")).setPositiveButton("Close",null).show());
    action("Reset preferences",()->new AlertDialog.Builder(this).setMessage("Restore all keyboard defaults?").setPositiveButton("Reset",(d,i)->{u.p.edit().clear().apply();draw();}).setNegativeButton("Cancel",null).show());
   }
@@ -143,7 +151,7 @@ public class Studio extends Activity {
  }
  float startX,startY;boolean swiping;
  void select(int index){
-  if(index==tab||index<0||index>=12)return;
+  if(index==tab||index<0||index>=13)return;
   int direction=index>tab?1:-1;
   tab=index;draw();list.setTranslationX(direction*u.dp(28));list.setAlpha(.55f);
   list.animate().translationX(0).alpha(1).setDuration(180).start();
@@ -189,7 +197,7 @@ public class Studio extends Activity {
   glass.setCornerRadius(u.dp(28));glass.setStroke(u.dp(1),0xff41756e);
   card.setBackground(glass);card.setPadding(u.dp(14),u.dp(18),u.dp(14),u.dp(19));
   ImageView hero=u.logo();hero.setBackground(u.box(0xffeaf0f6,23));hero.setClipToOutline(true);card.addView(hero,u.dp(146),u.dp(146));
-  TextView title=u.label("Version 1.0.9",17,0xffffffff);title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+  TextView title=u.label("Version 1.1.0",17,0xffffffff);title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
   u.add(card,title,0,-2,9);card.addView(u.label("No ads or account. Typing stays on your device.",14,0xffd0e5e2));u.add(list,card,0,-2,4);
   section("Designed and developed by");
   LinearLayout author=u.line(false);author.setPadding(u.dp(15),u.dp(15),u.dp(15),u.dp(15));
@@ -203,6 +211,30 @@ public class Studio extends Activity {
   section("App updates");action("Look for a new version",this::updates);
   action("Release notes",()->browse("/1-key/releases/latest"));
   note("© 2026 Aakash Sharma");
+ }
+ void secondary(){
+  ArrayList<String> names=new ArrayList<>(),codes=new ArrayList<>();names.add("Off");codes.add("");
+  try{
+   for(String file:getAssets().list("")){
+    if(!file.matches("[a-z]{2,3}[.]txt"))continue;
+    String code=file.substring(0,file.length()-4);
+    codes.add(code);names.add(Languages.name(code));
+   }
+  }catch(java.io.IOException ignored){}
+  new AlertDialog.Builder(this).setTitle("Suggest words from a second language")
+   .setSingleChoiceItems(names.toArray(new String[0]),codes.indexOf(u.p.getString("secondary","")),(d,i)->{
+    u.p.edit().putString("secondary",codes.get(i)).apply();d.dismiss();draw();
+   }).setNegativeButton("Cancel",null).show();
+ }
+ void personal(){
+  java.util.TreeSet<String> words=new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+  words.addAll(u.p.getStringSet("dictionary",java.util.Collections.emptySet()));
+  String[] options=words.toArray(new String[0]);
+  AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle("Personal dictionary");
+  if(words.isEmpty())builder.setMessage("Hold your typed word in the suggestion strip to save it on this device.");
+  else builder.setItems(options,(d,i)->new AlertDialog.Builder(this).setMessage("Remove “"+options[i]+"” from your dictionary?")
+    .setPositiveButton("Remove",(a,b)->{words.remove(options[i]);u.p.edit().putStringSet("dictionary",words).apply();personal();}).setNegativeButton("Cancel",null).show());
+  builder.setNegativeButton("Close",null).show();
  }
  void languages(){
   String[] codes=Languages.codes(this);
@@ -228,7 +260,7 @@ public class Studio extends Activity {
  void section(String title){
   TextView heading=u.label(title,15,u.dark?u.sub:u.accent);heading.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
   heading.setGravity(Gravity.START);heading.setPadding(u.dp(12),u.dp(19),0,u.dp(9));if(!title.isEmpty())list.addView(heading,-1,-2);else list.addView(new View(this),-1,u.dp(tab==5?29:15));
-  group=u.line(true);group.setBackground(u.raised(u.dark?u.key:0xfffafafe,23));group.setElevation(u.dp(1));group.setClipToOutline(true);list.addView(group,-1,-2);
+  group=u.line(true);group.setBackground(u.box(u.dark?u.key:0xfffafafe,21));group.setClipToOutline(true);list.addView(group,-1,-2);
  }
  String icon(String k){
   if(k.startsWith("Voice"))return "Voice";
@@ -249,12 +281,12 @@ public class Studio extends Activity {
    View divider=new View(this);divider.setBackgroundColor(u.dark?0xff323236:0xffe6e6ed);
    LinearLayout.LayoutParams line=new LinearLayout.LayoutParams(-1,1);line.height=u.dp(2);group.addView(divider,line);
   }
-  LinearLayout r=u.line(false);r.setMinimumHeight(u.dp(80));r.setPadding(u.dp(13),u.dp(11),u.dp(14),u.dp(11));
+  LinearLayout r=u.line(false);r.setMinimumHeight(u.dp(74));r.setPadding(u.dp(13),u.dp(11),u.dp(14),u.dp(11));
   KeyIcon badge=new KeyIcon(this,icon(k),u.sub);badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
   GradientDrawable tile=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff45505b,0xff20252c});
   tile.setCornerRadius(u.dp(11));tile.setStroke(u.dp(1),0xff646b75);
-  if(tab==2||tab==5||tab==0||tab==3||tab==4)r.addView(badge,u.dp(42),u.dp(31));
-  LinearLayout labels=u.line(true);labels.setPadding(u.dp(tab==5||tab==2?18:4),0,u.dp(8),0);
+  if(tab==2||tab==5||tab==0||tab==3||tab==4)r.addView(badge,u.dp(38),u.dp(30));
+  LinearLayout labels=u.line(true);labels.setPadding(u.dp(tab==5||tab==2?16:4),0,u.dp(8),0);
   TextView title=u.label(k,17,u.ink);title.setGravity(Gravity.START);labels.addView(title,-1,-2);
   if(!info.isEmpty()){TextView desc=u.label(info,15,u.sub);desc.setGravity(Gravity.START);desc.setPadding(0,u.dp(3),0,0);labels.addView(desc,-1,-2);}
   u.add(r,labels,1,-2,0);group.addView(r,-1,-2);

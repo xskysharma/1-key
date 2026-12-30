@@ -25,11 +25,16 @@ def generate():
         from wordfreq import top_n_list,available_languages
     def valid(w):
         return 2<=len(w)<=24 and all(unicodedata.category(c)[0] in 'LM' for c in w)
+    (dest/"phrases.txt").write_bytes(Path("phrases.txt").read_bytes())
+    (dest/'roman.txt').write_text(' '.join(line.split()[0] for line in Path('hindi.txt').read_text().splitlines()))
     langs=set(available_languages())
     for lang in sorted(langs):
         count=40000 if lang=='en' else 6500
         words=[w for w in top_n_list(lang,count) if valid(w)]
         if lang=='en':
+            (dest/'en.txt').write_text('\n'.join(words[:6500]))
+            ranked=Path('words.txt').read_text().split()+[w for w in words if w.isascii() and w.islower()][:16000]
+            (dest/'taps.txt').write_text(' '.join(dict.fromkeys(ranked)))
             Path('out/english.txt').write_text(' '.join(w for w in words if w.isascii()))
         else:
             (dest/(lang+'.txt')).write_text('\n'.join(words))

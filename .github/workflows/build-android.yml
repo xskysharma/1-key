@@ -1,7 +1,7 @@
 name: 1-key Android
 on:
   push:
-    branches: [main]
+    branches: [main, "fix/keyboard-precision"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Check source and logo
-        run: python3 checks.py
+        run: python3 checks.py && sh tests/run.sh
       - name: Toolchain
         run: |
           rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android

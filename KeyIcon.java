@@ -26,6 +26,7 @@ public final class KeyIcon extends TextView{
    case "Translate":c.drawRoundRect(2,3,13,17,2,2,p);lines(c,13,7,22,7,22,21,10,21,8,17);lines(c,5,13,7.5f,7,10,13);lines(c,6,11,9,11);lines(c,15,11,19,11);lines(c,18,11,15,17);lines(c,15,13,19,17);break;
    case "Magic":case "Pencil":lines(c,5,20,6,16,17,5,20,8,9,19,5,20);lines(c,14,8,17,11);if(id.equals("Magic")){lines(c,7,2,7,10);lines(c,3,6,11,6);lines(c,18,15,18,19);lines(c,16,17,20,17);}break;
 
+   case "GIF":lines(c,7,7,3,7,3,17,7,17,7,13,6,13);lines(c,12,7,12,17);lines(c,17,17,17,7,22,7);lines(c,17,12,21,12);break;
    case "Sticker":lines(c,3,3,21,3,21,15,15,21,3,21,3,3);lines(c,15,21,15,15,21,15);lines(c,8,9,8,10);lines(c,14,9,14,10);c.drawArc(7,10,15,16,25,130,false,p);break;
    case "⇧":if(getText().length()>0&&!"⇧".contentEquals(getText()))p.setStyle(Paint.Style.FILL_AND_STROKE);lines(c,3,12,12,3,21,12,16.5f,12,16.5f,20,7.5f,20,7.5f,12,3,12);
     if(getText().length()>0&&!"⇧".contentEquals(getText()))lines(c,10,15,14,15);break;

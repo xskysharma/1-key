@@ -18,3 +18,23 @@ yes|haan|हाँ
 no|nahi|नहीं
 what happened|kya hua|क्या हुआ
 see you soon|jaldi milte hain|जल्दी मिलते हैं
+how was your day|aaj ka din kaisa tha|आज का दिन कैसा था
+please call me|mujhe call kijiye|मुझे फ़ोन कीजिए
+i will call you later|main baad mein call karunga|मैं बाद में फ़ोन करूँगा
+i need help|mujhe madad chahiye|मुझे मदद चाहिए
+i am hungry|mujhe bhookh lagi hai|मुझे भूख लगी है
+i am on my way|main raaste mein hoon|मैं रास्ते में हूँ
+where is the metro station|metro station kahan hai|मेट्रो स्टेशन कहाँ है
+what time is it|kitne baje hain|कितने बजे हैं
+what is your name|aapka naam kya hai|आपका नाम क्या है
+nice to meet you|aapse milkar achha laga|आपसे मिलकर अच्छा लगा
+no problem|koi baat nahi|कोई बात नहीं
+thank you very much|bahut bahut dhanyavaad|बहुत बहुत धन्यवाद
+take care|apna khayal rakhna|अपना ख़याल रखना
+good evening|shubh sandhya|शुभ संध्या
+see you later|phir milte hain|फिर मिलते हैं
+please send the address|pata bhej dijiye|पता भेज दीजिए
+how far is it|kitni door hai|कितनी दूर है
+i am sorry|mujhe maaf kijiye|मुझे माफ़ कीजिए
+please speak slowly|dheere boliye|धीरे बोलिए
+what does this mean|iska matlab kya hai|इसका मतलब क्या है

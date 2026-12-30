@@ -4,7 +4,7 @@ import android.os.*;
 import android.view.*;
 public final class Rollover extends Instrumentation {
  int ax,bx,y;
- long down;
+ long down;boolean survivor;
  public void onCreate(Bundle args){
   super.onCreate(args);
   ax=Integer.parseInt(args.getString("ax"));bx=Integer.parseInt(args.getString("bx"));y=Integer.parseInt(args.getString("y"));
@@ -14,7 +14,7 @@ public final class Rollover extends Instrumentation {
   MotionEvent.PointerProperties[] props=new MotionEvent.PointerProperties[n];
   MotionEvent.PointerCoords[] coords=new MotionEvent.PointerCoords[n];
   for(int i=0;i<n;i++){
-   props[i]=new MotionEvent.PointerProperties();props[i].id=i;props[i].toolType=MotionEvent.TOOL_TYPE_FINGER;
+   props[i]=new MotionEvent.PointerProperties();props[i].id=survivor?1:i;props[i].toolType=MotionEvent.TOOL_TYPE_FINGER;
    coords[i]=new MotionEvent.PointerCoords();coords[i].x=i==0?ax:bx;coords[i].y=y;coords[i].pressure=1;coords[i].size=1;
   }
   MotionEvent e=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,n,props,coords,0,0,1,1,0,0,InputDevice.SOURCE_TOUCHSCREEN,0);
@@ -55,6 +55,15 @@ public final class Rollover extends Instrumentation {
    down=SystemClock.uptimeMillis();
    event(0,1);event(5|256,2);event(6|256,2);event(1,1);
   }
+  // Two presses on Q share a visual key, but must retain separate pointer IDs.
+  int old=bx;bx=ax;
+  down=SystemClock.uptimeMillis();event(0,1);event(5|256,2);event(6|256,2);event(1,1);
+  bx=old;
+  down=SystemClock.uptimeMillis();event(0,1);event(3,1);
+  // Release the older thumb first. Pointer 1 then occupies index zero.
+  int original=ax;ax=bx;bx=original;
+  down=SystemClock.uptimeMillis();event(0,1);event(5|256,2);event(6,2);
+  survivor=true;ax=original;event(1,1);survivor=false;
   SystemClock.sleep(500);
   runOnMainSync(()->b.putString("typed",edit.getText().toString()));
   finish(-1,b);

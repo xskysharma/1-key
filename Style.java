@@ -13,8 +13,8 @@ public final class Style {
   c=ctx;p=c.getSharedPreferences("layout5",0);
   int theme=p.getInt("Theme",0);
   dark=theme==2 || theme==3 || theme==0 && (c.getResources().getConfiguration().uiMode&48)==Configuration.UI_MODE_NIGHT_YES;
-  bg=dark?0xff15151f:0xffededf7; ink=dark?0xfff7fafb:0xff121a20;
-  key=dark?0xff232431:0xffffffff;tint=dark?0xff414958:0xffdae3fa;
+  bg=dark?0xff15151f:0xffecedf6; ink=dark?0xfff7fafb:0xff2e3037;
+  key=dark?0xff232431:0xffffffff;tint=dark?0xff414958:0xffdae2f8;
   accent=theme==3?0xff006859:0xff46628c;sub=dark?0xffbebec8:0xff555965;
   if(theme>=4){
    accent=new int[]{0xff006b67,0xff875037,0xff6c518e,0xff36643a,0xff963646,0xff245ca1}[theme-4];
