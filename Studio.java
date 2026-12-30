@@ -190,40 +190,109 @@ public class Studio extends Activity {
    tile.setOnClickListener(v->{u.p.edit().putInt("Theme",i).apply();draw();});u.add(line,tile,1,-1,4);
   }
  }
+ boolean previewBuild(){return getPackageName().endsWith(".preview");}
+ String installedVersion(){
+  try{
+   return getPackageManager().getPackageInfo(getPackageName(),0).versionName;
+  }catch(android.content.pm.PackageManager.NameNotFoundException e){
+   return null;
+  }
+ }
+ boolean pairedUpdater(){
+  return getPackageManager().checkSignatures(getPackageName(),getPackageName()+".updater")
+   ==android.content.pm.PackageManager.SIGNATURE_MATCH;
+ }
  void updates(){
-  String id=getPackageName()+".updater";
-  android.content.pm.PackageManager pm=getPackageManager();
-  if(pm.checkSignatures(getPackageName(),id)==android.content.pm.PackageManager.SIGNATURE_MATCH){
+  if(pairedUpdater()){
    try{
-    startActivity(new Intent().setClassName(id,"com.onewave.onekey.updater.Updates"));
+    startActivity(new Intent().setClassName(getPackageName()+".updater","com.onewave.onekey.updater.Updates"));
     return;
    }catch(ActivityNotFoundException|SecurityException ignored){}
   }
-  new AlertDialog.Builder(this).setTitle("Enable OTA updates")
-   .setMessage("Install 1-key Updates from the same release as your keyboard. It can check GitHub in the background and verify each update. You approve installation. The keyboard stays offline.")
-   .setPositiveButton("View releases",(d,i)->browse("/1-key/releases/latest"))
+  AlertDialog.Builder prompt=aboutDialog().setTitle("Set up OTA updates").setNegativeButton("Close",null);
+  if(previewBuild()){
+   prompt.setMessage("Install 1-key Updates Preview from the same build as this keyboard. It can alert you to stable releases. Stable updates cannot replace a preview.").show();
+  }else{
+   prompt.setMessage("Install 1-key Updates from the same release as your keyboard. It checks GitHub for new versions. You approve each installation.")
+    .setPositiveButton("View releases",(d,i)->browse("/1-key/releases")).show();
+  }
+ }
+ AlertDialog.Builder aboutDialog(){
+  return new AlertDialog.Builder(this,u.dark?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT);
+ }
+ void aboutText(String title,String asset){
+  String text=Languages.read(this,asset).trim();
+  aboutDialog().setTitle(title).setMessage(text.isEmpty()?"This text is unavailable in this build.":text)
+   .setPositiveButton("Close",null).show();
+ }
+ void credits(){
+  String[] names={"1-key · GPL v3 or later","Dictionary and emoji credits","Unicode licence","Open Font Licence"};
+  String[] assets={"LICENSE.txt","NOTICE.txt","UNICODE-LICENSE.txt","OFL.txt"};
+  aboutDialog().setTitle("Credits and licences").setItems(names,(d,i)->aboutText(names[i],assets[i]))
    .setNegativeButton("Close",null).show();
  }
  void about(){
+  boolean preview=previewBuild();
+  String version=installedVersion();
   LinearLayout card=u.line(true);
-  GradientDrawable glass=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff0d4745,0xff101b27});
-  glass.setCornerRadius(u.dp(28));glass.setStroke(u.dp(1),0xff41756e);
-  card.setBackground(glass);card.setPadding(u.dp(14),u.dp(18),u.dp(14),u.dp(19));
-  ImageView hero=u.logo();hero.setBackground(u.box(0xffeaf0f6,23));hero.setClipToOutline(true);card.addView(hero,u.dp(146),u.dp(146));
-  TextView title=u.label("Version 1.1.0",17,0xffffffff);title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-  u.add(card,title,0,-2,9);card.addView(u.label("No ads or account. Typing stays on your device.",14,0xffd0e5e2));u.add(list,card,0,-2,4);
+  GradientDrawable glass=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+   new int[]{0xff07534d,0xff0b3739,0xff112331});
+  glass.setCornerRadius(u.dp(26));glass.setStroke(u.dp(1),0xff32665f);
+  card.setBackground(glass);card.setPadding(u.dp(18),u.dp(16),u.dp(18),u.dp(13));
+  LinearLayout brand=u.line(false);
+  ImageView mark=new ImageView(this);
+  mark.setImageResource(getApplicationInfo().icon);mark.setBackground(u.box(0xff000000,17));mark.setClipToOutline(true);
+  mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+  brand.addView(mark,u.dp(62),u.dp(62));
+  LinearLayout text=u.line(true);text.setPadding(u.dp(14),0,0,0);
+  text.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+  TextView name=u.label("1-key Premium",22,0xffffffff);
+  name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+  name.setGravity(Gravity.START);text.addView(name,-1,-2);
+  TextView build=u.label(version==null?"Version unavailable":"Version "+version,15,0xffcaf6e9);
+  build.setGravity(Gravity.START);build.setPadding(0,u.dp(4),0,0);text.addView(build,-1,-2);
+  u.add(brand,text,1,-2,0);
+  card.addView(brand,-1,-2);
+  View edge=new View(this);edge.setBackgroundColor(0x40c0f6eb);
+  LinearLayout.LayoutParams divider=new LinearLayout.LayoutParams(-1,u.dp(1));
+  divider.setMargins(0,u.dp(14),0,u.dp(11));card.addView(edge,divider);
+  LinearLayout footer=u.line(false);footer.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+  if(preview){
+   TextView badge=u.label("Preview",13,0xff073d36);badge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+   badge.setBackground(u.box(0xff9df2d8,16));badge.setPadding(u.dp(10),u.dp(4),u.dp(10),u.dp(4));
+   footer.addView(badge,-2,-2);
+  }else{
+   KeyIcon lock=new KeyIcon(this,"Lock",0xff9df2d8);
+   lock.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);footer.addView(lock,u.dp(23),u.dp(23));
+  }
+  TextView privacy=u.label("Offline typing · No ads",14,0xffdcf7f0);
+  privacy.setGravity(Gravity.START);privacy.setPadding(u.dp(10),0,0,0);
+  u.add(footer,privacy,1,-2,0);card.addView(footer,-1,-2);
+  list.addView(card,-1,-2);
+  section("Updates");
+  action("What’s new",()->aboutText(version==null?"What’s new":"What’s new in "+version,"whats-new.txt"));
+  String status=pairedUpdater()?(preview?"Manage stable release alerts":"Manage automatic checks"):
+   (preview?"Set up 1-key Updates Preview":"Set up 1-key Updates");
+  action("OTA updates · "+status,this::updates);
   section("Designed and developed by");
-  LinearLayout author=u.line(false);author.setPadding(u.dp(15),u.dp(15),u.dp(15),u.dp(15));
-  TextView monogram=u.label("AS",18,0xffffffff);monogram.setBackground(u.box(0xff007365,28));author.addView(monogram,u.dp(50),u.dp(50));
-  LinearLayout details=u.line(true);
-  TextView name=u.label("Aakash Sharma",20,u.ink);name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-  name.setGravity(Gravity.START);details.addView(name,-1,-2);
-  TextView handle=u.label("GitHub  ·  @xskysharma",14,u.sub);handle.setGravity(Gravity.START);details.addView(handle,-1,-2);
-  u.add(author,details,1,-2,10);author.addView(u.label("↗",22,u.sub));author.setOnClickListener(v->browse(""));group.addView(author,-1,-2);
-  action("View source on GitHub",()->browse("/1-key"));
-  section("App updates");action("OTA updates · Check for a new version",this::updates);
-  action("Release notes",()->browse("/1-key/releases/latest"));
-  note("© 2026 Aakash Sharma");
+  LinearLayout author=u.line(false);author.setPadding(u.dp(15),u.dp(14),u.dp(15),u.dp(14));
+  TextView monogram=u.label("AS",16,0xffecfff9);monogram.setBackground(u.box(0xff006e60,24));
+  monogram.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+  author.addView(monogram,u.dp(44),u.dp(44));
+  LinearLayout details=u.line(true);details.setPadding(u.dp(13),0,u.dp(6),0);
+  TextView developer=u.label("Aakash Sharma",18,u.ink);developer.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+  developer.setGravity(Gravity.START);details.addView(developer,-1,-2);
+  TextView handle=u.label("@xskysharma",14,u.sub);handle.setGravity(Gravity.START);details.addView(handle,-1,-2);
+  u.add(author,details,1,-2,0);
+  TextView link=u.label("↗",21,u.sub);link.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);author.addView(link);
+  author.setBackground(new RippleDrawable(ColorStateList.valueOf(0x225678ac),null,u.box(0xffffffff,0)));
+  author.setOnClickListener(v->browse(""));group.addView(author,-1,-2);
+  action("Source on GitHub",()->browse(preview?"/1-key/tree/fix/keyboard-precision":"/1-key"));
+  action("Report a problem",()->browse("/1-key/issues"));
+  section("More about 1-key");
+  action("All releases",()->browse("/1-key/releases"));
+  action("Credits and licences",this::credits);
+  TextView copyright=u.label("© 2026 Aakash Sharma",13,u.sub);u.add(list,copyright,0,-2,18);
  }
  void secondary(){
   ArrayList<String> names=new ArrayList<>(),codes=new ArrayList<>();names.add("Off");codes.add("");
@@ -276,6 +345,12 @@ public class Studio extends Activity {
   group=u.line(true);group.setBackground(u.box(u.dark?u.key:0xfffafafe,21));group.setClipToOutline(true);list.addView(group,-1,-2);
  }
  String icon(String k){
+  if(k.equals("What’s new"))return "Spark";
+  if(k.equals("OTA updates"))return "Update";
+  if(k.equals("Source on GitHub"))return "Code";
+  if(k.equals("Report a problem"))return "Feedback";
+  if(k.equals("All releases"))return "Download";
+  if(k.equals("Credits and licences"))return "Info";
   if(k.startsWith("Voice"))return "Voice";
   if(k.startsWith("Language"))return "Language";
   if(k.startsWith("Glide")||k.startsWith("Cursor"))return "Glide";
@@ -294,7 +369,7 @@ public class Studio extends Activity {
    View divider=new View(this);divider.setBackgroundColor(u.dark?0xff323236:0xffe6e6ed);
    LinearLayout.LayoutParams line=new LinearLayout.LayoutParams(-1,1);line.height=u.dp(2);group.addView(divider,line);
   }
-  LinearLayout r=u.line(false);r.setMinimumHeight(u.dp(74));r.setPadding(u.dp(13),u.dp(11),u.dp(14),u.dp(11));
+  LinearLayout r=u.line(false);r.setMinimumHeight(u.dp(tab==4?62:74));r.setPadding(u.dp(13),u.dp(11),u.dp(14),u.dp(11));
   KeyIcon badge=new KeyIcon(this,icon(k),u.sub);badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
   GradientDrawable tile=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff45505b,0xff20252c});
   tile.setCornerRadius(u.dp(11));tile.setStroke(u.dp(1),0xff646b75);
@@ -307,7 +382,12 @@ public class Studio extends Activity {
  }
  void action(String s,Runnable f){
   String[] parts=s.split(" *· *",2);LinearLayout r=row(parts[0],parts.length==2?parts[1]:"");
-  if(tab!=5&&tab!=2)r.addView(u.label("›",24,u.sub));r.setOnClickListener(v->f.run());
+  if(tab!=5&&tab!=2){
+   boolean external=tab==4&&(parts[0].equals("Source on GitHub")||parts[0].equals("Report a problem")||parts[0].equals("All releases"));
+   TextView arrow=u.label(external?"↗":"›",external?21:24,u.sub);
+   arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);r.addView(arrow);
+  }
+  r.setOnClickListener(v->f.run());
  }
  void toggle(String k,boolean def){toggle(k,def,"");}
  void toggle(String k,boolean def,String info){

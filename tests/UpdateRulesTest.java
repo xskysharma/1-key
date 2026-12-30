@@ -4,10 +4,11 @@ import java.nio.file.*;
 public final class UpdateRulesTest {
  static void check(boolean value){if(!value)throw new AssertionError();}
  public static void main(String[] args)throws Exception{
-  String ver="1.1.0",base=UpdateRules.REPO+"/releases/download/v1.1.0/1-key-1.1.0.apk";
+  String ver="1.0.10",base=UpdateRules.REPO+"/releases/download/v1.0.10/1-key-1.0.10.apk";
   String hash="sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
   check(UpdateRules.compare("1.0.10","1.0.9")>0);
-  check(UpdateRules.compare("1.1.0","1.1.0")==0);
+  check(UpdateRules.compare(ver,ver)==0);
+  check(UpdateRules.compare("1.1.0",ver)>0);
   check(!UpdateRules.version("01.1.0")&&!UpdateRules.version("1.1.0-beta"));
   check(UpdateRules.allowed(new URL("https://release-assets.githubusercontent.com/file")));
   for(String u:new String[]{"http://github.com/a","https://github.com.evil.invalid/","https://name@github.com/a","https://github.com:3000/a"})check(!UpdateRules.allowed(new URL(u)));

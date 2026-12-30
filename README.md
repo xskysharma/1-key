@@ -1,8 +1,14 @@
 <p align="center"><img src="premium.webp" width="148" alt="1-key Premium"></p>
 
-# 1-key 1.1.0
+# 1-key 1.0.10
 
 An Android keyboard by [Aakash Sharma](https://github.com/xskysharma). The keyboard works offline on Android 8 and later. It needs no account, internet permission or tracking SDK.
+
+## About 1-key
+
+**[What’s new in 1.0.10](notes/1.0.10.txt)** · [Stable downloads](https://github.com/xskysharma/1-key/releases/latest) · [Report a problem](https://github.com/xskysharma/1-key/issues)
+
+Open **About** to see your installed version, read the changes offline and manage OTA checks. A **Preview** label identifies a separate test installation. Preview builds can alert you to stable releases. Production upgrades require the stable keyboard and matching updater.
 
 ## Try the keyboard
 
@@ -44,6 +50,6 @@ python3 build.py
 
 The Android workflow builds the keyboard and updater, then runs emulator checks. **Preview** APKs have separate application IDs, share a disposable test certificate and can coexist with stable installs. They can check for releases but cannot install a production upgrade over a preview. Previews from different runs may require removing the earlier preview first.
 
-For a stable release, sign both production APKs with the existing release key outside the repository. Verify both certificates and the emitted APKs. Publish the signed assets as `1-key-1.1.0.apk` and `1-key-Updates-1.1.0.apk` under `v1.1.0` only after validation. The unsigned build and test certificates are unsuitable for production updates.
+For a stable release, sign both production APKs with the existing release key outside the repository. Verify both certificates and the emitted APKs. Publish the signed assets as `1-key-1.0.10.apk` and `1-key-Updates-1.0.10.apk` under `v1.0.10` only after validation. The unsigned build and test certificates are unsuitable for production updates.
 
 Emoji artwork comes from the Google Noto 3D release under the SIL Open Font Licence. See [data and artwork notices](NOTICE.md).

@@ -1,6 +1,7 @@
 """Run from the source directory on Linux with Android SDK, NDK and Rust installed."""
 import os, shutil, subprocess, zipfile, hashlib
 from pathlib import Path as P
+from version import VERSION, NOTES
 def run(*args):
     subprocess.run(list(map(str,args)),check=True)
 def build():
@@ -15,6 +16,8 @@ def build():
     generate()
     from artwork import pack
     pack(out/"data")
+    shutil.copyfile(NOTES, out/"data"/"whats-new.txt")
+    shutil.copyfile("LICENSE", out/"data"/"LICENSE.txt")
     run('rustc','--edition=2021','--test','engine.rs','-o','out/tests')
     run('./out/tests')
     for abi,target,cc in [('arm64-v8a','aarch64-linux-android','aarch64-linux-android'),('armeabi-v7a','armv7-linux-androideabi','armv7a-linux-androideabi'),('x86_64','x86_64-linux-android','x86_64-linux-android')]:
@@ -46,7 +49,7 @@ def build():
             if main:
                 for f in out.glob("data/*"): z.write(f,"assets/"+f.name,zipfile.ZIP_STORED if f.suffix==".bin" else zipfile.ZIP_DEFLATED)
                 for f in out.glob('lib/*/*.so'): z.write(f,f.relative_to(out))
-        apk=out/(name+'-1.1.0.apk')
+        apk=out/f"{name}-{VERSION}.apk"
         run(bt/'zipalign','-f','4',tmp,apk)
         permissions=subprocess.check_output([bt/'aapt','dump','permissions',apk]).decode()
         print(permissions)

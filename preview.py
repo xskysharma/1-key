@@ -2,6 +2,7 @@
 from pathlib import Path
 from xml.etree import ElementTree as ET
 import os, subprocess, zipfile
+from version import VERSION
 
 PREFIX = "com.onewave.onekey"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
@@ -36,8 +37,8 @@ def create():
     def run(*cmd):
         subprocess.run(list(map(str,cmd)),check=True)
     for app,xml in [("1-key","AndroidManifest.xml"),("1-key-Updates","Updater.xml")]:
-        src=Path("out")/(app+"-1.1.0.apk")
-        target=folder/(app+"-Preview-1.1.0.apk")
+        src=Path("out")/f"{app}-{VERSION}.apk"
+        target=folder/f"{app}-Preview-{VERSION}.apk"
         raw=folder/"temp.apk"
         manifest(xml).write(folder/"AndroidManifest.xml",encoding="utf-8",xml_declaration=True)
         run(tools/"aapt2","link","-I",sdk/"platforms/android-35/android.jar","--manifest",folder/"AndroidManifest.xml","-o",raw,"out/res.zip")

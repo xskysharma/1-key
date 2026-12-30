@@ -1,5 +1,6 @@
 import subprocess,time,xml.etree.ElementTree as ET,re
 from pathlib import Path
+from version import VERSION, NOTES
 def adb(*a):
     return subprocess.check_output(['adb',*map(str,a)]).decode()
 def dump():
@@ -16,6 +17,25 @@ def shot(name):
     Path('screens/'+name+'.png').write_bytes(subprocess.check_output(['adb','exec-out','screencap','-p']))
 def field(nodes):
     return next(n for n in nodes if n.get('class')=='android.widget.EditText')
+def click_label(text):
+    tap(next(n for n in dump() if n.get("text")==text))
+    time.sleep(.5)
+def check_about(name,preview=False):
+    click_label("About")
+    shot(name+"-about")
+    labels=[n.get('text','') for n in dump()]
+    assert "Version "+VERSION in labels, labels
+    assert ("Preview" in labels)==preview, labels
+    assert "OTA updates" in labels and "What’s new" in labels
+    if preview:
+        assert "Manage stable release alerts" in labels
+    click_label("What’s new")
+    shot(name+"-whats-new")
+    notes=[n.get("text","") for n in dump()]
+    assert "What’s new in "+VERSION in notes, notes
+    assert any(NOTES.read_text().splitlines()[0] in t for t in notes), notes
+    adb('shell','input','keyevent','4')
+    time.sleep(.5)
 ime='com.onewave.onekey/.service.OneKeyImeService'
 print(adb('shell','ime','enable',ime),adb('shell','ime','set',ime))
 # Both actual density overrides and the ~363/380 dp smallest-width cases.
@@ -32,7 +52,17 @@ for width,height,density in [(1080,2400,363),(1080,2400,380),(1080,1920,476),(10
         if density in (455,476):
             def page(title):
                 tap(next(n for n in dump() if n.get('text')==title));time.sleep(.5)
-            page('About');shot(name+'-about');page('Layout');shot(name+'-preferences');page('Typing');shot(name+'-typing-options');page('Setup')
+            check_about(name)
+            if density==476:
+                adb('shell','input','swipe',510,1380,510,440,380)
+                time.sleep(.8)
+                shot(name+'-about-links')
+                click_label("Credits and licences")
+                click_label("1-key · GPL v3 or later")
+                assert any("GNU GENERAL PUBLIC LICENSE" in n.get("text","") for n in dump())
+                adb('shell','input','keyevent','4')
+                time.sleep(.5)
+            page('Layout');shot(name+'-preferences');page('Typing');shot(name+'-typing-options');page('Setup')
         if density==476:
             adb('shell','input','swipe',910,700,160,700,260)
             time.sleep(.5)
@@ -207,7 +237,7 @@ def updates_check():
     tap(next(n for n in nodes if n.get('text','').lower()=='manual only'))
     time.sleep(.5)
     nodes=dump()
-    assert any('Installed' in n.get('text','') and '1.1.0' in n.get('text','') for n in nodes)
+    assert any('Installed' in n.get('text','') and VERSION in n.get('text','') for n in nodes)
     assert any('Check automatically' in n.get('text','') for n in nodes)
     shot('updates-manual')
     # Exercise the scheduling switch on the disposable emulator. Android may
@@ -240,7 +270,13 @@ def test_preview():
     time.sleep(.45)
     assert field(dump()).get('text','').lower()=='q'
     shot('preview-typing')
-    adb('shell','am','start','-W','-n',pkg+'.updater/com.onewave.onekey.updater.Updates')
+    adb('shell','input','keyevent','4')
+    adb('shell','wm','size','1080x2400')
+    adb('shell','wm','density',476)
+    adb('shell','am','start','-S','-W','-n',pkg+'/com.onewave.onekey.Studio')
+    time.sleep(1.5)
+    check_about("preview",True)
+    click_label("OTA updates")
     time.sleep(.7)
     assert any('Enable OTA update checks' in n.get('text','') for n in dump())
     print('Preview typing and updater pairing OK')

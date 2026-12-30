@@ -17,6 +17,11 @@ public final class KeyIcon extends TextView{
   c.save();c.translate(getWidth()/2f,getHeight()/2f);c.scale(k,k);c.translate(-12,-12);
   p.setColor(getCurrentTextColor());p.setStyle(Paint.Style.STROKE);path.reset();
   switch(id){
+   case "Spark":lines(c,10,3,12.3f,9.7f,19,12,12.3f,14.3f,10,21,7.7f,14.3f,1,12,7.7f,9.7f,10,3);lines(c,19,2,19,7);lines(c,16.5f,4.5f,21.5f,4.5f);break;
+   case "Update":c.drawArc(3,3,21,21,-145,295,false,p);lines(c,4,3,4,8,9,8);lines(c,12,8,12,16,9,13);lines(c,12,16,15,13);break;
+   case "Code":lines(c,7,6,1.5f,12,7,18);lines(c,17,6,22.5f,12,17,18);lines(c,14,4,10,20);break;
+   case "Feedback":lines(c,3,4,21,4,21,17,9,17,3,22,3,4);lines(c,12,7,12,10.5f);lines(c,12,13.5f,12,13.8f);break;
+   case "Download":lines(c,12,3,12,15,7,10);lines(c,12,15,17,10);lines(c,4,15,4,20,20,20,20,15);break;
    case "Voice":p.setStyle(Paint.Style.FILL);c.drawRoundRect(8.6f,2,15.4f,15,4,4,p);p.setStyle(Paint.Style.STROKE);c.drawArc(5,5,19,19,0,180,false,p);lines(c,12,19,12,22);break;
    case "Close":lines(c,5,5,19,19);lines(c,5,19,19,5);break;
    case "Hand":c.drawRoundRect(7,2,20,21,2,2,p);lines(c,13,5,14,5);lines(c,7,8,3,12,3,20,10,20,14,15,12,13,8,16);break;

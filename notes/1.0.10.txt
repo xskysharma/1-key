@@ -1,0 +1,11 @@
+Fast typing
+Overlapping taps now follow the order your fingers land. A small movement as you lift your finger keeps the letter you pressed.
+
+Suggestions
+English and Hinglish suggestions use nearby letters and the words you just typed. Strict taps keeps your spelling while leaving suggestions available.
+
+Tap check
+Try the guided typing test in 1-key settings to check taps and repeated letters on your phone.
+
+Updates
+The separate 1-key Updates app can check for releases twice a day. You choose when to download and install them.
