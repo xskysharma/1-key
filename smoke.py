@@ -46,14 +46,14 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
         base=int(re.findall(r'\d+',nav.get('bounds'))[-1])
         d=density/160
         split=width/d>=595
-        unit=(width-4*d)/(12 if split else 10)
+        unit=width/(12 if split else 10)
         print('Layout',width,height,d,base,unit,flush=True)
         if density==420:
-            ax=int(2*d+unit*.5);bx=int(2*d+unit*10.5);top=int(base+d*84)
+            ax=int(unit*.5);bx=int(unit*10.5);top=int(base+d*84)
         for c in 'kaise':
             row=0 if c in 'qwertyuiop' else 1
             index=['qwertyuiop','asdfghjkl'][row].index(c)
-            x=2*d+unit*(.5+index+.5*row+(2 if split and index>=(4 if row else 5) else 0))
+            x=unit*(.5+index+.5*row+(2 if split and index>=(4 if row else 5) else 0))
             y=base+d*(7+49+57*(row+.5))
             adb('shell','input','tap',int(x),int(y))
         time.sleep(1)
@@ -71,7 +71,7 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
             time.sleep(.6)
             def press(k):
                 x,y={'space':(5,3.5),'del':(9.25,2.5),'t':(4.5,.5),'e':(2.5,.5),'h':(6,1.5)}[k]
-                adb('shell','input','tap',int(2*d+unit*x),int(base+d*(56+57*y)))
+                adb('shell','input','tap',int(unit*x),int(base+d*(56+57*y)))
             def expect(value):
                 time.sleep(.4)
                 got=field(dump()).get('text')
@@ -83,16 +83,16 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
             expect('kaise teh')
             for k in ['del','del','del']:press(k)
             y=int(base+d*84)
-            adb('shell','input','swipe',int(2*d+unit*4.5),y,int(2*d+unit*8.5),y,430)
+            adb('shell','input','swipe',int(unit*4.5),y,int(unit*8.5),y,430)
             shot('swipe')
             expect('kaise to')
             for duration in (145,245):
-                adb('shell','input','swipe',int(2*d+unit*4.5),y,int(2*d+unit*8.5),y,duration)
+                adb('shell','input','swipe',int(unit*4.5),y,int(unit*8.5),y,duration)
             expect('kaise to to to')
             y=int(base+d*(56+57*2.5))
-            adb('shell','input','swipe',int(2*d+unit*9.25),y,int(2*d+unit*6.25),y,185)
+            adb('shell','input','swipe',int(unit*9.25),y,int(unit*6.25),y,185)
             expect('kaise to to')
-            adb('shell','input','tap',int(2*d+unit*3),int(base+d*(56+57*3.5)))
+            adb('shell','input','tap',int(unit*3),int(base+d*(56+57*3.5)))
             time.sleep(1)
             time.sleep(.7)
             shot('emoji')
@@ -106,6 +106,8 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
             assert any(n.get('text')=='1-key settings' for n in dump()),'Gear missing'
             shot('settings')
             page('Theme');shot('theme')
+            page('Pure black');shot('black-theme')
+            page('White');shot('white-theme')
             adb('shell','input','keyevent','4');time.sleep(.6)
             adb('shell','input','keyevent','4');time.sleep(.6)
             page('Privacy');page('Private mode');page('Setup')
@@ -116,12 +118,12 @@ for width,height,density in [(1080,1920,476),(1080,1920,455),(1768,2208,420)]:
                 for j,letter in enumerate(letters):
                     dx=(.29 if j%2 else -.29)
                     centre=[.5,1,2][r]+j
-                    adb('shell','input','tap',int(2*d+unit*(centre+dx)),int(base+d*(56+57*(r+.5))))
+                    adb('shell','input','tap',int(unit*(centre+dx)),int(base+d*(56+57*(r+.5))))
             expect('teh qwertyuiopasdfghjklzxcvbnm')
             y=int(base+d*84)
-            adb('shell','input','swipe',int(2*d+unit*.96),y,int(2*d+unit*1.36),y,55)
+            adb('shell','input','swipe',int(unit*.96),y,int(unit*1.36),y,55)
             expect('teh qwertyuiopasdfghjklzxcvbnmw')
-            adb('shell','input','tap',int(2*d+unit*3),int(base+d*(56+57*3.5)))
+            adb('shell','input','tap',int(unit*3),int(base+d*(56+57*3.5)))
             time.sleep(.7)
             adb('shell','input','tap',int(24*d),int(base+d*120))
             time.sleep(.4)

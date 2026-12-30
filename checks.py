@@ -3,7 +3,9 @@ import xml.etree.ElementTree as ET
 import hashlib
 a='{http://schemas.android.com/apk/res/android}'
 root=ET.parse('AndroidManifest.xml')
-assert not root.findall('uses-permission')
+assert {x.get(a+'name') for x in root.findall('uses-permission')} == {'android.permission.INTERNET','android.permission.REQUEST_INSTALL_PACKAGES'}
+assert root.find('application/provider').get(a+'exported')=='false'
+assert root.find('application').get(a+'usesCleartextTraffic')=='false' 
 assert root.find('application/service').get(a+'permission')=='android.permission.BIND_INPUT_METHOD'
 assert root.find('application').get(a+'allowBackup')=='false'
 assert hashlib.sha256(Path('premium.webp').read_bytes()).hexdigest()=='c02dfc217fd225b9d16294f238209b9a141ae77e47e0d705389ec79db78cebc1'

@@ -95,6 +95,7 @@ fn correct(input:&str,en:bool)->String{
 fn suggest(s:&str,swipe:bool,en:bool)->String{
  let lower=s.to_ascii_lowercase();
  let p=lower.rsplit(|c:char|!c.is_ascii_alphabetic()).next().unwrap_or("");
+ if !en&&!swipe {if let Some(s)=conversation(&lower,p){return s}}
  if p.is_empty(){
    return match lower.split_whitespace().last().unwrap_or(""){
      "kaise"|"kaisi" if !en=>"ho|hain|hai","aap" if !en=>"kaise|kahan|kya","kya" if !en=>"kar|hua|hai",
@@ -295,3 +296,88 @@ fn decode(input:&str,en:bool)->String{
 }
 
 #[test] fn contextual_strip(){assert_eq!(suggest("Hi h",false,false),"h|how|ho");assert_eq!(suggest("H",false,true),"h|hi|how");assert_eq!(suggest("kaise h",false,false),"h|ho|hain");}
+
+// Use the longest matching phrase. Keep the literal prefix and never auto-apply a completion.
+fn conversation(text:&str,p:&str)->Option<String>{
+ let left=&text[..text.len()-p.len()];
+ let mut it=left.split_whitespace().rev();
+ let mut next=||it.next().unwrap_or("").trim_matches(|c:char|!c.is_ascii_alphabetic());
+ let last=next();let prior=next();let third=next();
+ let pool=match (third,prior,last){
+  (_,"aap","kaise"|"kaisi")=>"hain ho the",
+  (_,"tum","kaise"|"kaisi")=>"ho the aaye",
+  (_,"main"|"mai","theek"|"thik")=>"hoon hu hun",
+  (_,"kya","kar"|"kr")=>"rahe rahi raha rhe rha rhi",
+  ("main"|"mai",_, "raha"|"rahi"|"rha"|"rhi")=>"hoon hu hun",
+  ("aap",_,"rahe"|"rahi")=>"hain ho the",
+  (_,"koi","baat")=>"nahi nahin nhi",
+  (_,"milte","hain")=>"kal phir jaldi",
+  (_,"ghar","pahunch")=>"gaya gaye gayi",
+  (_,"kal","kitne")=>"baje log din",
+  (_,"aaj","ka")=>"plan din mausam",
+  (_,"kya","haal")=>"hai hain chaal",
+  (_,"bahut","achha"|"accha")=>"hai laga tha",
+  (_,"aap","kahan"|"kaha")=>"hain ho rehte",
+  (_,_,w)=>match w{
+   "aap"|"ap"=>"kaise kahan kya kab kaun bhi abhi",
+   "tum"|"tumne"=>"kya kahan kaise kab bhi abhi",
+   "main"|"mai"|"mein"=>"hoon abhi ghar bhi kal theek aa office kar",
+   "mujhe"|"muje"=>"bhi nahi lagta pata batao ek",
+   "aaj"=>"kya ka kal raat subah shaam office",
+   "kal"=>"milte subah shaam kya kitne office aana",
+   "kya"|"kyaaa"=>"kar hua hai haal baat chal plan",
+   "kaha"|"kahan"|"kidhar"=>"ho hai ja rahe se tak",
+   "kab"=>"tak aa aoge miloge hai se",
+   "kaise"|"kaisi"|"kese"=>"ho hain hai chal kare karna",
+   "abhi"=>"tak nahi aaya ghar kar office",
+   "ghar"=>"par aa ja pahunch pe kab",
+   "pahunch"|"pohanch"=>"gaya gaye gayi jaunga kar",
+   "kar"|"kr"=>"rahe raha rahi do dena lo sakte",
+   "raha"|"rha"=>"hoon hai tha hu hun",
+   "rahi"|"rhi"=>"ho hai hoon thi hu",
+   "rahe"|"rhe"=>"ho hain the hai",
+   "nahi"|"nhi"|"nahin"=>"hai pata hua hoon aaya kar",
+   "haan"|"han"|"haa"=>"ji bhai bilkul theek bolo",
+   "theek"|"thik"=>"hai hoon hain ho tha",
+   "koi"=>"baat nahi hai bhi",
+   "bahut"|"bohot"|"bht"=>"achha badhiya accha zyada shukriya",
+   "aur"=>"batao kya aap tum kaise",
+   "chalo"=>"theek milte phir ghar",
+   "milte"=>"hain hai kal phir",
+   "mera"|"aapka"|"tumhara"=>"naam ghar phone number",
+   "call"=>"kar karo me karna karunga",
+   "message"|"msg"=>"kar karna bhej karo",
+   "office"=>"mein se ja kab pahunch",
+   "khana"=>"kha khaya ban gaya",
+   "bhai"=>"kya kaise kal tu sun",
+   "kitne"=>"baje din log paise",
+   "baje"=>"tak milte aa aana",
+   "mat"=>"kar karo jaana bhoolna",
+   "jaldi"=>"aao karo aa milte",
+   "pata"=>"hai nahi tha chalega",
+   "lag"=>"raha rahi rahe",
+   "chal"=>"raha rahi rahe theek",
+   "baat"=>"kar karo nahi hui",
+   "shukriya"=>"ji bhai dost",
+   "dil"=>"se mein ki",
+   "aana"=>"hai padega kal zaroor",
+   "ho"=>"gaya kya na raha",
+   "yaad"=>"hai aa rakhna",
+   _=>""
+  }
+ };
+ if p.is_empty(){return if text.ends_with(char::is_whitespace)&&!pool.is_empty(){Some(pool.split_whitespace().take(3).collect::<Vec<_>>().join("|"))}else{None}}
+ let mut hit=vec![p];
+ for word in pool.split_whitespace(){
+  if word!=p&&word.starts_with(p){hit.push(word);if hit.len()==3{break}}
+ }
+ if hit.len()==1{return None}
+ Some(hit.join("|"))
+}
+#[test] fn mixed_phrases(){
+ assert_eq!(suggest("Aap kaise ",false,false),"hain|ho|the");
+ assert_eq!(suggest("tum kya kr r",false,false),"r|rahe|rahi");
+ assert_eq!(suggest("main ja raha ",false,false),"hoon|hu|hun");
+ assert_eq!(suggest("koi baat n",false,false),"n|nahi|nahin");
+ assert!(!suggest("aap kaise ",false,true).contains("hain"));
+}

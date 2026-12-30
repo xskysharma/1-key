@@ -1,6 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.onewave.onekey" android:versionCode="10" android:versionName="1.0.9">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.onewave.onekey" android:versionCode="11" android:versionName="1.0.10">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
- <application android:enableOnBackInvokedCallback="false" android:allowBackup="false" android:fullBackupContent="false" android:label="1-key" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+ <application android:usesCleartextTraffic="false" android:enableOnBackInvokedCallback="false" android:allowBackup="false" android:fullBackupContent="false" android:label="1-key" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.Light.NoActionBar">
   <activity android:name=".Studio" android:exported="true" android:windowSoftInputMode="adjustResize">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>
@@ -8,5 +10,7 @@
    <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
    <meta-data android:name="android.view.im" android:resource="@xml/method"/>
   </service>
+  <activity android:name=".Updates" android:exported="false" android:excludeFromRecents="true"/>
+  <provider android:name=".Updates$Apk" android:authorities="com.onewave.onekey.verified" android:exported="false" android:grantUriPermissions="true"/>
  </application>
 </manifest>

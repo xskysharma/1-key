@@ -36,7 +36,7 @@ def build():
         folder=out/name
         folder.mkdir()
         manifest='AndroidManifest.xml' if main else 'Translate.xml'
-        sources=[p for p in P('.').glob('*.java') if (p.stem not in ("Translate","Updates"))==main]
+        sources=[p for p in P('.').glob('*.java') if (p.stem not in ("Translate",))==main]
         run('javac','-encoding','UTF-8','--release','8','-cp',jar,'-d',folder,*sources)
         run(bt/'d8','--min-api','26','--lib',jar,'--output',folder,*folder.rglob('*.class'))
         tmp=folder/'raw.apk'
@@ -46,11 +46,11 @@ def build():
             if main:
                 for f in out.glob("data/*"): z.write(f,"assets/"+f.name,zipfile.ZIP_STORED if f.suffix==".bin" else zipfile.ZIP_DEFLATED)
                 for f in out.glob('lib/*/*.so'): z.write(f,f.relative_to(out))
-        apk=out/(name+'-1.0.9.apk')
+        apk=out/(name+'-1.0.10.apk')
         run(bt/'zipalign','-f','4',tmp,apk)
         permissions=subprocess.check_output([bt/'aapt','dump','permissions',apk]).decode()
         print(permissions)
-        if main and 'uses-permission' in permissions: raise ValueError('Unexpected keyboard permission')
+        if main and {line.split("'")[1] for line in permissions.splitlines() if line.startswith('uses-permission')} != {'android.permission.INTERNET','android.permission.REQUEST_INSTALL_PACKAGES'}: raise ValueError('Unexpected keyboard permission')
         if os.getenv('KEYSTORE'):
             run(bt/'apksigner','sign','--ks',os.environ['KEYSTORE'],'--ks-key-alias',os.environ['KEY_ALIAS'],'--ks-pass','env:KEYSTORE_PASSWORD','--key-pass','env:KEY_PASSWORD',apk)
             run(bt/'apksigner','verify','--verbose',apk)

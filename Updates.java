@@ -1,6 +1,6 @@
-package com.onewave.onekey.translate;
+package com.onewave.onekey;
 import android.app.*;
-import android.app.job.*;
+
 import android.content.*;
 import android.content.pm.*;
 import android.database.Cursor;
@@ -18,9 +18,9 @@ import org.json.*;
 
 public final class Updates extends Activity {
  static final String PKG="com.onewave.onekey", REPO="https://github.com/xskysharma/1-key";
- static final Uri URI=Uri.parse("content://com.onewave.onekey.translate.verified/update.apk");
+ static final Uri URI=Uri.parse("content://com.onewave.onekey.verified/update.apk");
  static final ExecutorService IO=Executors.newSingleThreadExecutor();
- static final int JOB=106;
+ 
  static final class Release {
   String name,hash,url;
   int size;
@@ -35,7 +35,7 @@ public final class Updates extends Activity {
     if(!a.getString("name").equals(file))continue;
     url=REPO+"/releases/download/"+tag+"/"+file;
     if(!url.equals(a.getString("browser_download_url")))throw new IOException();
-    size=a.getInt("size");hash=a.getString("digest");
+    size=Math.toIntExact(a.getLong("size"));hash=a.getString("digest");
     if(size<=0||size>67108864||!hash.matches("sha256:[a-f0-9]{64}"))throw new IOException();
     return;
    }
@@ -119,16 +119,7 @@ public final class Updates extends Activity {
   next=label("",17,0xff05261e);next.setMinimumHeight(dp(52));GradientDrawable pill=new GradientDrawable();pill.setCornerRadius(dp(28));pill.setColor(0xff69e9c8);next.setBackground(pill);
   button("Check now",this::check);
   label("What’s new  ↗",16,0xff98bfff).setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(REPO+"/releases/latest")));}catch(ActivityNotFoundException ignored){}});
-  Switch auto=new Switch(this);auto.setText("Check automatically");auto.setTextColor(-1);auto.setTextSize(17);auto.setMinimumHeight(dp(60));column.addView(auto,-1,-2);
-  JobScheduler jobs=getSystemService(JobScheduler.class);auto.setChecked(jobs.getPendingJob(JOB)!=null);
-  auto.setOnCheckedChangeListener((v,on)->{
-   if(!on){jobs.cancel(JOB);getSystemService(NotificationManager.class).cancel(JOB);return;}
-   JobInfo job=new JobInfo.Builder(JOB,new ComponentName(this,Poll.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(43200000L).setPersisted(true).build();
-   if(jobs.schedule(job)!=JobScheduler.RESULT_SUCCESS){auto.setChecked(false);detail.setText("Could not schedule checks.");return;}
-   if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},1);
-   if(release==null&&next.isEnabled())check();
-  });
-  label("The companion checks GitHub about twice a day when enabled. Android may delay checks. Allow notifications for alerts. No typing data is sent. You choose when to download and install.",14,0xffc4d1cf);
+  label("Only Check now and Download connect to GitHub. No typing data is included. Android asks before installing.",14,0xffc4d1cf);
   label("Back",16,-1).setOnClickListener(v->finish());
  }
  void check(){
@@ -169,32 +160,13 @@ public final class Updates extends Activity {
  void install(){
   try{
    if(!getPackageManager().canRequestPackageInstalls()){
-    detail.setText("Allow installs from this companion, then tap Install again.");
+    detail.setText("Allow installs from 1-key, then tap Install again.");
     startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));return;
    }
    startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(URI,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
   }catch(RuntimeException e){detail.setText("Android could not open the installer.");}
  }
  protected void onDestroy(){paused=true;super.onDestroy();}
- public static final class Poll extends JobService {
-  volatile boolean stopped;
-  public boolean onStartJob(JobParameters p){
-   stopped=false;IO.execute(()->{
-    try{
-     Release r=latest();String current=installed(this).versionName;
-     if(!stopped){remember(this,r);
-      if(compare(r.name,current)>0){
-       NotificationManager m=getSystemService(NotificationManager.class);
-       m.createNotificationChannel(new NotificationChannel("updates","App updates",NotificationManager.IMPORTANCE_DEFAULT));
-       PendingIntent pi=PendingIntent.getActivity(this,0,new Intent(this,Updates.class),PendingIntent.FLAG_IMMUTABLE);
-       if(m.areNotificationsEnabled())m.notify(JOB,new Notification.Builder(this,"updates").setSmallIcon(android.R.drawable.stat_sys_download_done).setContentTitle("1-key "+r.name+" available").setContentText("Review the update").setContentIntent(pi).setAutoCancel(true).build());
-      }
-     }
-    }catch(Exception ignored){}finally{if(!stopped)jobFinished(p,false);}
-   });return true;
-  }
-  public boolean onStopJob(JobParameters p){stopped=true;return false;}
- }
  public static final class Apk extends ContentProvider{
   public boolean onCreate(){return true;}
   public String getType(Uri uri){return "application/vnd.android.package-archive";}

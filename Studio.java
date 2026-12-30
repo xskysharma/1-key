@@ -47,8 +47,10 @@ public class Studio extends Activity {
    action("Manage voice keyboards",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
    note("The microphone switches to an enabled voice keyboard. Its provider handles audio and may use the network. Voice input is hidden in private fields.");
   }else if(tab==6){
-   section("My themes");action("Save current theme",()->{u.p.edit().putInt("savedTheme",u.p.getInt("Theme",0)).apply();draw();});
-   if(u.p.contains("savedTheme"))action("Apply saved theme",()->{u.p.edit().putInt("Theme",u.p.getInt("savedTheme",0)).apply();draw();});
+   section("My themes");action("Save current theme",()->{u.p.edit().putInt("savedAccent",u.p.getInt("Accent",-1)).putInt("savedTheme",u.p.getInt("Theme",0)).apply();draw();});
+   if(u.p.contains("savedTheme"))action("Apply saved theme",()->{u.p.edit().putInt("Accent",u.p.getInt("savedAccent",-1)).putInt("Theme",u.p.getInt("savedTheme",0)).apply();draw();});
+   section("Surfaces");themes(10,"White","Pure black","Dark");themes(13,"Grey","Off-white","Cream");themes(16,"Soft cherry","Soft mustard");
+   section("Accent colour");accents();
    section("Default");themes(0,"System auto","Light","Graphite");
    section("Colours");themes(3,"Forest","Lagoon","Clay");themes(6,"Iris","Leaf","Rose");themes(9,"Ocean");
    section("Appearance");toggle("Key outlines",true);toggle("Raised keys",true);
@@ -94,6 +96,8 @@ public class Studio extends Activity {
   }else if(tab==1){
    section("Appearance");
    action("Theme",()->select(6));
+   choice("Touch response","Balanced","Steady","Strict taps");
+   note("Steady gives you taller keys and longer holds. Strict taps keeps the first key and turns off glide typing, flicks, cursor swipes and automatic corrections.");
    choice("Height","Balanced","Short","Tall");
    choice("Letters","Regular","Large","Small");
    toggle("Key outlines",true);
@@ -114,11 +118,11 @@ public class Studio extends Activity {
    toggle("Press feedback",true,"Highlight each key as you touch it");
    toggle("Haptics",true,"Follow your phone’s vibration settings");
    choice("Tap feel","Keyboard","Light tick","Firm");
-   choice("Hold time","300 ms","250 ms","500 ms");
+   choice("Hold time","300 ms","250 ms","500 ms","420 ms");
    note("Auto splits the keyboard on wide screens. Short screens use a lower height limit.");
   }else if(tab==4){about();}else{
    section("On this device");toggle("Private mode",false);
-   note("The keyboard has no internet permission, advertising or analytics. It saves settings only. Private mode hides suggestions and disables writing tools. Password fields automatically use private mode.");
+   note("Typing and predictions run locally. The updater uses internet access for manual GitHub checks and downloads. No adverts or analytics. Private mode hides suggestions and disables writing tools. Password fields automatically use private mode.");
    note("Search opens DuckDuckGo in your browser only when you submit. Translation uses the system on-device provider where available.");
    section("App updates");action("Check for updates",this::updates);section("About 1-key");action("Dictionary credits",()->new AlertDialog.Builder(this).setMessage(Languages.read(this,"NOTICE.txt")).setPositiveButton("Close",null).show());
    action("Reset preferences",()->new AlertDialog.Builder(this).setMessage("Restore all keyboard defaults?").setPositiveButton("Reset",(d,i)->{u.p.edit().clear().apply();draw();}).setNegativeButton("Cancel",null).show());
@@ -169,27 +173,46 @@ public class Studio extends Activity {
  }
  void back(){if(tab==0)finish();else select(tab==5||tab==2?0:5);}
  public void onBackPressed(){back();}
+ void accents(){
+  String[] names={"Denim","Blue","Indigo","Violet","Plum","Berry","Cherry","Red","Rust","Amber","Mustard","Olive","Leaf","Jade","Teal","Cyan","Ocean","Slate","Cocoa","Carbon"};
+  for(int row=0;row<4;row++){
+   LinearLayout line=u.line(false);u.add(group,line,0,u.dp(56),1);
+   for(int col=0;col<5;col++){
+    int index=row*5+col;
+    boolean chosen=u.p.getInt("Accent",-1)==index;
+    TextView pick=u.label(chosen?"✓":"",20,-1);pick.setContentDescription(names[index]);pick.setSelected(chosen);
+    pick.setBackground(u.box(Style.accents[index],28));
+    pick.setOnClickListener(v->accent(index));u.add(line,pick,1,-1,4);
+   }
+  }
+  action("Use theme accent",()->accent(-1));
+ }
+ void accent(int n){
+  int pos=((View)list.getParent()).getScrollY();
+  u.p.edit().putInt("Accent",n).apply();draw();
+  list.post(()->((View)list.getParent()).scrollTo(0,pos));
+ }
  void themes(int start,String... names){
   LinearLayout line=u.line(false);u.add(group,line,0,u.dp(108),4);
   int[] fills={0xffd7dce5,0xffedf0fc,0xff222329,0xff143731,0xff00776b,0xff964d35,0xff74529e,0xff388947,0xffb72f47,0xff1865ad};
   for(int j=0;j<3;j++){
    int i=j+start;if(j>=names.length){u.add(line,new View(this),1,-1,4);continue;}
    LinearLayout tile=u.line(true);boolean checked=i==u.p.getInt("Theme",0);
-   LinearLayout preview=u.line(true);GradientDrawable bg=u.raised(fills[i],18);if(checked)bg.setStroke(u.dp(3),i<2?u.accent:0xffafceff);preview.setBackground(bg);
-   preview.addView(u.label(checked?"✓":"",23,i<2?u.ink:0xffffffff),-1,u.dp(38));
-   LinearLayout bar=u.line(false);for(int n:new int[]{1,1,4,1}){View v=new View(this);v.setBackground(u.box(0xaaffffff,4));u.add(bar,v,n,u.dp(9),2);}
+   LinearLayout preview=u.line(true);GradientDrawable bg=u.raised(i>=10?Style.bases[i-10]:fills[i],18);boolean pale=i<2||i==10||i>12;bg.setStroke(u.dp(checked?3:1),checked?(pale?u.accent:0xffafceff):0x44888899);preview.setBackground(bg);
+   preview.addView(u.label(checked?"✓":"",23,pale?0xff202532:0xffffffff),-1,u.dp(38));
+   LinearLayout bar=u.line(false);for(int n:new int[]{1,1,4,1}){View v=new View(this);v.setBackground(u.box(pale?u.accent:0xaaffffff,4));u.add(bar,v,n,u.dp(9),2);}
    u.add(preview,bar,0,u.dp(15),4);tile.addView(preview,-1,u.dp(70));tile.addView(u.label(names[j],12,u.ink),-1,u.dp(24));
    tile.setOnClickListener(v->{u.p.edit().putInt("Theme",i).apply();draw();});u.add(line,tile,1,-1,4);
   }
  }
- void updates(){browse("/1-key/releases/latest");}
+ void updates(){startActivity(new Intent(this,Updates.class));}
  void about(){
   LinearLayout card=u.line(true);
   GradientDrawable glass=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff0d4745,0xff101b27});
   glass.setCornerRadius(u.dp(28));glass.setStroke(u.dp(1),0xff41756e);
   card.setBackground(glass);card.setPadding(u.dp(14),u.dp(18),u.dp(14),u.dp(19));
   ImageView hero=u.logo();hero.setBackground(u.box(0xffeaf0f6,23));hero.setClipToOutline(true);card.addView(hero,u.dp(146),u.dp(146));
-  TextView title=u.label("Version 1.0.9",17,0xffffffff);title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+  TextView title=u.label("Version 1.0.10",17,0xffffffff);title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
   u.add(card,title,0,-2,9);card.addView(u.label("No ads or account. Typing stays on your device.",14,0xffd0e5e2));u.add(list,card,0,-2,4);
   section("Designed and developed by");
   LinearLayout author=u.line(false);author.setPadding(u.dp(15),u.dp(15),u.dp(15),u.dp(15));
@@ -299,7 +322,7 @@ public class Studio extends Activity {
   r.setOnClickListener(v->sw.toggle());
  }
  void choice(String k,String... options){
-  int n=u.p.getInt(k,0);
+  int n=u.p.getInt(k,k.equals("Hold time")?3:0);
   LinearLayout r=row(k,"");
   TextView value=u.label(options[n]+"  ›",14,u.ink);value.setBackground(u.box(u.dark?0xff303036:0xffeff1f8,18));value.setPadding(u.dp(12),u.dp(7),u.dp(12),u.dp(7));r.addView(value);
 

@@ -1,18 +1,15 @@
 <p align="center"><img src="premium.webp" width="148" alt="1-key Premium"></p>
 <p align="center">An offline Android keyboard for English and Hinglish, by <a href="https://github.com/xskysharma">Aakash Sharma</a>.</p>
-<p align="center"><a href="https://github.com/xskysharma/1-key/releases/latest"><strong>Download 1.0.9 stable</strong></a> &nbsp; · &nbsp; <a href="https://github.com/xskysharma/1-key/tree/preview/1.0.10"><strong>Explore 1.0.10 Preview</strong></a></p>
+[Download the latest stable APK](https://github.com/xskysharma/1-key/releases/latest)
 
-## About 1-key 1.0.10 Preview
+# 1-key 1.0.10
 
-When two fingers overlap, 1-key now types the letters in the order you touched them. Use **Tap check** to test your keyboard or **Strict taps** to keep the exact letters you press. The new **About** screen shows the installed version, offline release notes and controls for the optional updater.
+* Layout → Touch response offers Balanced, Steady and Strict taps. Steady enlarges the rows and delays holds. Strict taps disables glides, letter holds, flicks and automatic corrections. Hold comma for settings.
+* Theme offers eight additional surfaces and twenty independent accents. Save both together with Save current theme.
+* English + Hinglish uses local phrase suggestions, including common short spellings. Try “aap kaise ” or “main ja raha ”.
+* Tap the four squares → Updates → Check now. The updater contacts GitHub on request, checks the file size, digest, package name, newer version and matching signer, then offers the Android installer. Downloads can be paused. No notification service, background checks or typed text in update requests. This build adds internet and package installation request permissions. Older versions need one manual upgrade. The separate preview has a different app ID.
 
-[Read the changes](https://github.com/xskysharma/1-key/blob/preview/1.0.10/notes/1.0.10.txt) · [View the Android build](https://github.com/xskysharma/1-key/actions/runs/52672151126)
-
-The preview installs alongside the stable keyboard. Keep 1.0.9 installed for production updates.
-
-# 1-key 1.0.9
-
-An Android keyboard by [Aakash Sharma](https://github.com/xskysharma). Install the single keyboard APK, enable it and choose it in Android settings. No account, tracking SDK or internet permission. Android 8 or later.
+An Android keyboard by [Aakash Sharma](https://github.com/xskysharma). Install the single keyboard APK, enable it and choose it in Android settings. No account or tracking SDK. Android 8 or later.
 
 * Hold the comma for settings or slide right while holding it for one-handed mode. Hold the tools icon to open settings directly. Hold Space for languages. Use the four squares and swipe between tool pages.
 * Drag left on Delete to preview the words to erase. Move back before lifting to cancel. Use Undo immediately after deletion.
@@ -21,7 +18,7 @@ An Android keyboard by [Aakash Sharma](https://github.com/xskysharma). Install t
 * Emoji artwork is packaged locally from the Google Noto 3D release under the SIL Open Font Licence. New highlights Emoji 17. Sending inserts Unicode. The receiving app chooses its own appearance. GIF and sticker paste needs a compatible editor and an image on the system clipboard.
 * Clipboard tools read plain text on opening the panel. Session history is optional, limited to ten items in memory and cleared on leaving the input view. Private mode disables search, translation, clipboard, predictions and glide.
 * English and Hinglish support glide and correction. Other character sets vary in coverage. Split layout uses window width. Floating mode supports horizontal adjustment inside the keyboard area.
-* About links to GitHub for manual updates. No separate translation APK is needed.
+* About also opens the built-in updater. No separate translation APK is needed.
 
 * The microphone switches to an enabled voice keyboard or opens the system picker. The selected provider handles audio under its own privacy policy. Turn off Voice typing to show the gear instead.
 
