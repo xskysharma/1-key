@@ -1,4 +1,14 @@
 <p align="center"><img src="premium.webp" width="148" alt="1-key Premium"></p>
+<p align="center">An offline Android keyboard for English and Hinglish, by <a href="https://github.com/xskysharma">Aakash Sharma</a>.</p>
+<p align="center"><a href="https://github.com/xskysharma/1-key/releases/latest"><strong>Download 1.0.9 stable</strong></a> &nbsp; · &nbsp; <a href="https://github.com/xskysharma/1-key/tree/preview/1.0.10"><strong>Explore 1.0.10 Preview</strong></a></p>
+
+## About 1-key 1.0.10 Preview
+
+When two fingers overlap, 1-key now types the letters in the order you touched them. Use **Tap check** to test your keyboard or **Strict taps** to keep the exact letters you press. The new **About** screen shows the installed version, offline release notes and controls for the optional updater.
+
+[Read the changes](https://github.com/xskysharma/1-key/blob/preview/1.0.10/notes/1.0.10.txt) · [View the Android build](https://github.com/xskysharma/1-key/actions/runs/52672151126)
+
+The preview installs alongside the stable keyboard. Keep 1.0.9 installed for production updates.
 
 # 1-key 1.0.9
 
