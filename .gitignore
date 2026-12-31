@@ -1,19 +1,15 @@
-# Rust
-rust/target/
-**/*.rs.bk
-
-# Android / Gradle
-android/.gradle/
-android/local.properties
-android/app/build/
-android/build/
-android/app/src/main/jniLibs/
+build/
+.gradle/
+.kotlin/
+local.properties
+target/
+app/src/main/jniLibs/
+__pycache__/
 *.apk
-*.aab
 *.jks
+*.p12
 *.keystore
-
-# IDE & OS
+keystore.properties
 .idea/
 .vscode/
 .DS_Store

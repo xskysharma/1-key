@@ -1,0 +1,204 @@
+package com.onewave.onekey.ime
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Outline
+import android.graphics.Rect
+import android.os.Build
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewOutlineProvider
+import android.view.WindowInsets
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import com.onewave.onekey.data.EmojiStore
+import com.onewave.onekey.keyboard.GlassBackground
+import com.onewave.onekey.keyboard.Icon
+import com.onewave.onekey.keyboard.KeyboardTheme
+import com.onewave.onekey.keyboard.KeyboardView
+import com.onewave.onekey.keyboard.PopupLayer
+import com.onewave.onekey.panels.MATCH
+import com.onewave.onekey.panels.TopBar
+import com.onewave.onekey.panels.Ui
+import com.onewave.onekey.panels.WRAP
+import com.onewave.onekey.panels.sized
+import com.onewave.onekey.settings.Prefs
+
+/**
+ * Arranges the parts of the keyboard: an optional field, the top bar, and
+ * either the keys or a panel. It also handles one-handed and floating modes.
+ */
+@SuppressLint("ViewConstructor")
+class Deck(
+    context: Context, val theme: KeyboardTheme, private val prefs: Prefs, emoji: EmojiStore,
+    keysListener: KeyboardView.Listener, barActions: TopBar.Actions, private val onModeChanged: () -> Unit,
+) : FrameLayout(context) {
+    val ui = Ui(context, theme)
+    private val popup = PopupLayer(context).also { it.theme = theme }
+    val keys = KeyboardView(context, popup, keysListener).also { it.theme = theme }
+    val bar = TopBar(ui, emoji, barActions)
+    private val fieldSlot = FrameLayout(context)
+    private val keysRow = LinearLayout(context)
+    private val panelSlot = FrameLayout(context).apply { visibility = View.GONE }
+    private val card = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    /**
+     * Room for the system bars. A keyboard rebuilt while open starts with the room the old one
+     * had: Android sizes the window straight away, and only reports the bars afterwards.
+     */
+    var bars = Rect()
+        set(value) {
+            if (field == value) return
+            field = value
+            pad()
+            // This can arrive in the middle of a layout, where a request is lost.
+            post { requestLayout() }
+        }
+
+    val floating get() = prefs.mode == "floating"
+    val panelOpen get() = panelSlot.visibility == View.VISIBLE
+
+    init {
+        clipChildren = false
+        card.background = GlassBackground(theme, context)
+        card.addView(fieldSlot.sized(MATCH, WRAP))
+        card.addView(bar.sized(MATCH, ui.px(46)))
+        card.addView(Body().apply {
+            addView(keysRow, MATCH, WRAP)
+            addView(panelSlot, MATCH, MATCH)
+        }.sized(MATCH, WRAP))
+        addView(card)
+        addView(popup, LayoutParams(MATCH, MATCH))
+        arrange()
+        setOnApplyWindowInsetsListener { _, insets ->
+            bars = if (Build.VERSION.SDK_INT >= 30) {
+                insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()).let { Rect(it.left, it.top, it.right, it.bottom) }
+            } else {
+                @Suppress("DEPRECATION")
+                insets.run { Rect(systemWindowInsetLeft, systemWindowInsetTop, systemWindowInsetRight, systemWindowInsetBottom) }
+            }
+            insets
+        }
+    }
+
+    override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+        // The popup layer copies the size of everything else and never adds to it.
+        popup.visibility = View.GONE
+        super.onMeasure(widthSpec, heightSpec)
+        popup.visibility = View.VISIBLE
+        popup.measure(MeasureSpec.makeMeasureSpec(measuredWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(measuredHeight, MeasureSpec.EXACTLY))
+    }
+
+    private fun pad() = if (floating) card.setPadding(0, 0, 0, ui.px(4)) else card.setPadding(bars.left, 0, bars.right, bars.bottom)
+
+    /** Lay out for full width, one hand or floating. */
+    fun arrange() {
+        keysRow.removeAllViews()
+        val rail = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            val left = prefs.mode == "left"
+            addView(ui.iconButton(if (left) Icon.RIGHT else Icon.LEFT, "Move to the other side") { change(if (left) "right" else "left") }.sized(ui.px(44), ui.px(56)))
+            addView(ui.iconButton(Icon.RESIZE, "Full width") { change("full") }.sized(ui.px(44), ui.px(56)))
+        }
+        val width = resources.displayMetrics.widthPixels
+        when (prefs.mode) {
+            "left" -> { keysRow.addView(keys.sized(0, WRAP, 1f)); keysRow.addView(rail.sized(width * 17 / 100, MATCH)) }
+            "right" -> { keysRow.addView(rail.sized(width * 17 / 100, MATCH)); keysRow.addView(keys.sized(0, WRAP, 1f)) }
+            else -> keysRow.addView(keys.sized(MATCH, WRAP))
+        }
+        if (floating) {
+            minimumHeight = resources.displayMetrics.heightPixels * 86 / 100
+            val wide = minOf(width * 82 / 100, ui.px(420))
+            card.layoutParams = LayoutParams(wide, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = ui.px(56) }
+            card.outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, 22 * ui.density)
+            }
+            card.clipToOutline = true
+            card.addView(handle(), 0)
+        } else {
+            minimumHeight = 0
+            card.layoutParams = LayoutParams(MATCH, WRAP)
+        }
+        pad()
+    }
+
+    private fun change(mode: String) {
+        prefs.mode = mode
+        onModeChanged()
+    }
+
+    /** Drag this to move the floating keyboard. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun handle(): View {
+        var from = 0f to 0f
+        val grip = View(context).apply { background = ui.glass(3, theme.hint, edge = false) }
+        return FrameLayout(context).apply {
+            contentDescription = "Move keyboard"
+            addView(grip, LayoutParams(ui.px(44), ui.px(5), Gravity.CENTER))
+            addView(
+                ui.iconButton(Icon.CLOSE, "Stop floating", 16) { change("full") },
+                LayoutParams(ui.px(40), MATCH, Gravity.END),
+            )
+            setOnTouchListener { _, e ->
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> from = card.translationX - e.rawX to card.translationY - e.rawY
+                    MotionEvent.ACTION_MOVE -> {
+                        val side = (width() - card.width) / 2f
+                        card.translationX = (from.first + e.rawX).coerceIn(-side, maxOf(-side, side))
+                        card.translationY = (from.second + e.rawY).coerceIn(-card.top.toFloat(), maxOf(0f, (this@Deck.height - card.bottom).toFloat()))
+                    }
+                    MotionEvent.ACTION_UP -> this@Deck.requestLayout()
+                }
+                true
+            }
+            layoutParams = LinearLayout.LayoutParams(MATCH, ui.px(26))
+        }
+    }
+
+    private fun width() = this.width
+
+    /** The part of the screen the floating keyboard covers. */
+    fun cardBounds() = Rect(card.left, card.top, card.right, card.bottom).apply { offset(card.translationX.toInt(), card.translationY.toInt()) }
+
+    /** [tall] panels also take the place of the top bar. */
+    fun showPanel(view: View, tall: Boolean = false) {
+        bar.visibility = if (tall) View.GONE else View.VISIBLE
+        panelSlot.removeAllViews()
+        panelSlot.addView(view, MATCH, MATCH)
+        // Keep the keys measured, so the keyboard never changes height.
+        keysRow.visibility = View.INVISIBLE
+        panelSlot.visibility = View.VISIBLE
+        appear(panelSlot)
+    }
+
+    fun showKeys() {
+        if (!panelOpen) return
+        bar.visibility = View.VISIBLE
+        panelSlot.removeAllViews()
+        panelSlot.visibility = View.GONE
+        keysRow.visibility = View.VISIBLE
+        appear(keysRow)
+    }
+
+    fun showField(view: View?) {
+        fieldSlot.removeAllViews()
+        view?.let { fieldSlot.addView(it, MATCH, WRAP) }
+    }
+
+    /** Panels always take exactly the height of the keys, so the keyboard never jumps. */
+    private inner class Body : FrameLayout(context) {
+        override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+            measureChildWithMargins(keysRow, widthSpec, 0, heightSpec, 0)
+            setMeasuredDimension(MeasureSpec.getSize(widthSpec), keysRow.measuredHeight + if (bar.visibility == View.GONE) ui.px(46) else 0)
+            panelSlot.measure(MeasureSpec.makeMeasureSpec(measuredWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(measuredHeight, MeasureSpec.EXACTLY))
+        }
+    }
+
+    private fun appear(view: View) {
+        if (!prefs.animations) return
+        view.alpha = 0f
+        view.translationY = 10 * ui.density
+        view.animate().alpha(1f).translationY(0f).setDuration(130).start()
+    }
+}

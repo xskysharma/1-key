@@ -1,0 +1,20 @@
+[package]
+name = "onekey-translate"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-only"
+
+[lib]
+name = "onekey_translate"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Mozilla's Firefox translation engine (MPL-2.0), a git submodule fixed to the exact version tested.
+bergamot-sys = { path = "../vendor/bergamot-sys" }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+
+[profile.release]
+opt-level = 3
+strip = true

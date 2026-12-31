@@ -1,26 +1,73 @@
-<p align="center"><img src="premium.webp" width="148" alt="1-key Premium"></p>
-<p align="center">An offline Android keyboard for English and Hinglish, by <a href="https://github.com/xskysharma">Aakash Sharma</a>.</p>
-[Download the latest stable APK](https://github.com/xskysharma/1-key/releases/latest)
+<p align="center"><img src="docs/logo.webp" width="132" alt="1-key logo"></p>
+<h1 align="center">1-key</h1>
+<p align="center">A free, open source Android keyboard for English and Hinglish, and 49 more languages.<br>By <a href="https://github.com/xskysharma">Aakash Sharma</a></p>
+<p align="center"><a href="https://github.com/xskysharma/1-key/releases/latest"><b>Download the latest APK</b></a> · Android 8 or later · No adverts, no account, no tracking</p>
 
-# 1-key 1.0.10
+![1-key keyboard and settings](docs/screens.webp)
 
-* Layout → Touch response offers Balanced, Steady and Strict taps. Steady enlarges the rows and delays holds. Strict taps disables glides, letter holds, flicks and automatic corrections. Hold comma for settings.
-* Theme offers eight additional surfaces and twenty independent accents. Save both together with Save current theme.
-* English + Hinglish uses local phrase suggestions, including common short spellings. Try “aap kaise ” or “main ja raha ”.
-* Tap the four squares → Updates → Check now. The updater contacts GitHub on request, checks the file size, digest, package name, newer version and matching signer, then offers the Android installer. Downloads can be paused. No notification service, background checks or typed text in update requests. This build adds internet and package installation request permissions. Older versions need one manual upgrade. The separate preview has a different app ID.
+## What it does
 
-An Android keyboard by [Aakash Sharma](https://github.com/xskysharma). Install the single keyboard APK, enable it and choose it in Android settings. No account or tracking SDK. Android 8 or later.
+**Typing**
+- English and Hinglish together, with no switching. Suggestions, next words and corrections that know Hindi sounds, so "bhookh" stays "bhookh".
+- [51 keyboards](#languages), from Hindi, Tamil and Korean to Greek and Icelandic, each with its own word list.
+- Glide typing, swipe on Space to move the cursor, swipe on Delete to erase words, with a button that brings them back.
+- English grammar fixes with a reason for each one.
 
-* Hold the comma for settings or slide right while holding it for one-handed mode. Hold the tools icon to open settings directly. Hold Space for languages. Use the four squares and swipe between tool pages.
-* Drag left on Delete to preview the words to erase. Move back before lifting to cancel. Use Undo immediately after deletion.
-* Tap the magnifier and type a separate DuckDuckGo query. Only submitting opens your browser. The browser and DuckDuckGo receive the query and connection information.
-* Open Translate and type a phrase, then press Enter to translate and insert it. Tap a language to cycle through choices. You can also select text before opening Translate. Translation uses the Android 12+ on-device service if installed and supported by your device. It cannot guarantee a particular provider. No cloud fallback, keys or sign-in.
-* Emoji artwork is packaged locally from the Google Noto 3D release under the SIL Open Font Licence. New highlights Emoji 17. Sending inserts Unicode. The receiving app chooses its own appearance. GIF and sticker paste needs a compatible editor and an image on the system clipboard.
-* Clipboard tools read plain text on opening the panel. Session history is optional, limited to ten items in memory and cleared on leaving the input view. Private mode disables search, translation, clipboard, predictions and glide.
-* English and Hinglish support glide and correction. Other character sets vary in coverage. Split layout uses window width. Floating mode supports horizontal adjustment inside the keyboard area.
-* About also opens the built-in updater. No separate translation APK is needed.
+**Tools**
+- Translation on the phone, without internet. Proton, DeepL, Google and Microsoft can be added with your own key.
+- Voice typing on the phone, without internet, that leaves out "um" and repeated words.
+- Meanings: look up a word in Cambridge, Oxford, Merriam-Webster, Collins, Longman or American Heritage, in your browser.
+- Clipboard with pins, text shortcuts, text editing keys, DuckDuckGo search, and a switch from Hinglish to Hindi script.
+- Emoji with search and skin tones.
 
-* The microphone switches to an enabled voice keyboard or opens the system picker. The selected provider handles audio under its own privacy policy. Turn off Voice typing to show the gear instead.
+**Look**
+- Royal blue by default, with nine more themes, your own colour, wallpaper colours, painted scenes or your own photo. Text contrast is checked in every theme.
+- One-handed, floating and split layouts for foldables, tablets and landscape.
+- TalkBack reads and presses every key.
 
-### Build
-Use Android SDK 35, build tools 35.0.0, NDK r27+, JDK 17, Node.js, Python and Rust with aarch64-linux-android, armv7-linux-androideabi and x86_64-linux-android. Run python3 checks.py then python3 build.py. Build-time downloads include wordfreq, Unicode and Noto resources. Keep signing keys outside the repository.
+## Privacy
+
+What 1-key learns stays in its private storage on your phone. Nothing is learned from password fields or in incognito.
+
+It goes online only to check for updates, to download a language you ask for, to open a search, a dictionary or an AI chat in your browser, or to translate with an online service you turned on. All connections use HTTPS. Updates are installed only when the checksum matches and the file has the same signature as the app you have. Android then asks you to confirm.
+
+## Languages
+
+| | Languages |
+| --- | --- |
+| Suggestions and automatic correction | English + Hinglish, English, Hindi, Bengali, Urdu, Arabic, Persian, Hebrew, Russian, Ukrainian, Bulgarian, Macedonian, Serbian, Greek, Spanish, French, German, Portuguese, Italian, Dutch, Catalan, Romanian, Polish, Czech, Slovak, Hungarian, Croatian, Slovenian, Lithuanian, Latvian, Swedish, Norwegian, Danish, Finnish, Icelandic, Turkish, Vietnamese (Telex), Indonesian, Malay, Filipino |
+| Suggestions only | Korean, Marathi, Nepali, Gujarati, Punjabi, Tamil, Telugu, Kannada, Malayalam |
+| Typed by sound | Chinese (pinyin), Japanese (romaji) |
+| Private translation | 42 languages, to and from English and each other. The list with sizes is in Settings, Tools, Offline |
+| Grammar fixes | English, and the English in Hinglish |
+
+## Good to know
+
+- Private translation needs a 64-bit ARM phone. Voice typing does not work on 32-bit phones. Everything else works on both.
+- Private translation uses small models. They are quick and private, but make more mistakes than the large online services.
+- Emoji you send are drawn by the app that receives them.
+- Some phones keep a strip at the screen edge for their Back gesture. Start a swipe on Delete from the middle of the key.
+
+## Build
+
+You need JDK 17 or later, the Android SDK, NDK 30.0.16248370, CMake with Ninja, Rust with the three Android targets, and PowerShell 7.
+
+```
+git clone --recurse-submodules https://github.com/xskysharma/1-key
+cd 1-key
+pwsh tools/build-native.ps1
+./gradlew assembleDebug testDebugUnitTest
+```
+
+| Folder | What is in it |
+| --- | --- |
+| `app` | The Android app, in Kotlin |
+| `engine` | Suggestions, corrections and glide typing, in Rust |
+| `grammar` | English grammar: Harper with 1-key's own rules |
+| `translate`, `voice` | Small bridges to the translation and speech engines |
+| `assets` | Word lists, emoji and the pinned lists of downloadable models |
+| `tools` | Scripts that make the word lists and test on a phone |
+
+## Licence
+
+1-key is free software under the [GPL-3.0](LICENSE). It is built on the work of many others, thanked in [NOTICE.md](NOTICE.md).

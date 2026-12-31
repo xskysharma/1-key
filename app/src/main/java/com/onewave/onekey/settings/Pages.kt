@@ -1,0 +1,548 @@
+package com.onewave.onekey.settings
+
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.drawBehind
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.view.inputmethod.InputMethodManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.onewave.onekey.BuildConfig
+import com.onewave.onekey.R
+import com.onewave.onekey.data.Secrets
+import com.onewave.onekey.data.Shortcuts
+import com.onewave.onekey.engine.OfflineModels
+import com.onewave.onekey.engine.Service
+import com.onewave.onekey.engine.Tongues
+import com.onewave.onekey.engine.VoiceModels
+import com.onewave.onekey.ime.OneKeyService
+import com.onewave.onekey.keyboard.Icon
+import com.onewave.onekey.keyboard.KeyboardTheme
+import com.onewave.onekey.keyboard.Language
+import com.onewave.onekey.keyboard.Photo
+import com.onewave.onekey.keyboard.Scene
+import com.onewave.onekey.net.Updater
+import java.text.DateFormat
+import java.util.Date
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@Composable
+fun Field(value: String, hint: String, modifier: Modifier = Modifier, secret: Boolean = false, onChange: (String) -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    BasicTextField(
+        value, onChange, modifier.fillMaxWidth(), textStyle = TextStyle(c(glass.text), fontSize = 16.sp, fontFamily = Figtree), cursorBrush = SolidColor(c(glass.accent)),
+        keyboardOptions = if (secret) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default,
+        visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+        decorationBox = { inner ->
+            Box(Modifier.clip(shape).background(c(glass.specialKey)).border(1.dp, c(glass.hint).copy(alpha = 0.45f), shape).padding(16.dp, 14.dp)) {
+                if (value.isEmpty()) Text(hint, color = c(glass.hint), fontSize = 16.sp)
+                inner()
+            }
+        },
+    )
+}
+
+// Home --------------------------------------------------------------------
+
+@Composable
+@androidx.compose.runtime.NonSkippableComposable // The saved choices they show are not parameters.
+fun SettingsActivity.HomePage() {
+    Updates()
+    val manager = getSystemService(InputMethodManager::class.java)
+    val enabled = manager.enabledInputMethodList.any { it.packageName == packageName }
+    val chosen = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD).orEmpty().startsWith("$packageName/")
+    if (!enabled || !chosen) {
+        Spacer(Modifier.height(12.dp))
+        Card {
+            Line(Icon.KEYBOARD, if (enabled) "Choose 1-key" else "Turn on 1-key", if (enabled) "Make it the keyboard that opens everywhere." else "One tap in the Android list.") {
+                Action(if (enabled) "Choose" else "Turn on") { if (enabled) manager.showInputMethodPicker() else startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    var trial by remember { mutableStateOf("") }
+    Field(trial, "Try your keyboard here") { trial = it }
+    Spacer(Modifier.height(12.dp))
+    Tiles {
+        Door(Icon.THEME, "Colours", if (prefs.wallpaperColours) "Matches your wallpaper" else if (prefs.accent == "Custom") "Your own shade" else prefs.accent) { part = 0; tab = 1 }
+        Door(Icon.GLOBE, "Languages", prefs.languageList().joinToString { Language.find(it).name }) { part = 0; tab = 2 }
+        Door(Icon.TRANSLATE, "Translate", Service.find(prefs.translateService).label) { part = 0; tab = 3 }
+        Door(Icon.MIC, "Voice typing", "Works without internet") { part = 2; tab = 3 }
+    }
+    Heading("Quick controls")
+    Tiles {
+        fun set(change: () -> Unit) { change(); changes++ }
+        Toggle(Icon.INCOGNITO, "Incognito", "Nothing is remembered.", prefs.incognito) { set { prefs.incognito = it } }
+        Toggle(Icon.GRAMMAR, "Grammar fixes", "Offered when you pause.", prefs.liveGrammar) { set { prefs.liveGrammar = it } }
+        Toggle(Icon.SOUND, "Key sounds", value = prefs.sound) { set { prefs.sound = it } }
+        Toggle(Icon.NUMBERS, "Number row", value = prefs.numberRow) { set { prefs.numberRow = it } }
+    }
+}
+
+@Composable
+private fun SettingsActivity.Updates() {
+    val updater = remember { Updater(applicationContext) }
+    val scope = rememberCoroutineScope()
+    var release by remember { mutableStateOf<Updater.Release?>(null) }
+    var status by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var automatic by remember { mutableStateOf(prefs.updateChecks) }
+
+    var sheet by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf(0) }
+
+    fun check(asked: Boolean) {
+        busy = true
+        if (asked) status = "Checking\u2026"
+        scope.launch {
+            val found = withContext(Dispatchers.IO) { runCatching(updater::check) }
+            busy = false
+            found.onSuccess {
+                release = it
+                status = if (it != null) "Version ${it.version} is ready." else if (asked) "You have the newest version." else ""
+                // A version put off with Later does not open by itself again.
+                if (it != null && (asked || prefs.updateLater != it.version)) sheet = true
+            }.onFailure { if (asked) status = if (it.message == "Not found.") "No release has been published yet." else it.message ?: "The check did not work." }
+        }
+    }
+    fun install(found: Updater.Release) {
+        busy = true
+        progress = 0
+        scope.launch {
+            val done = withContext(Dispatchers.IO) {
+                runCatching {
+                    status = "Downloading\u2026"
+                    val file = updater.fetch(found) { progress = it }
+                    updater.install(file, Intent(applicationContext, InstallActivity::class.java))
+                }
+            }
+            busy = false
+            status = if (done.isSuccess) "Checked and safe. Android will ask you to confirm." else done.exceptionOrNull()?.message ?: "The update did not work."
+        }
+    }
+    LaunchedEffect(Unit) {
+        val asked = checkNow
+        checkNow = false
+        if (asked || prefs.updateChecks && (prefs.updateFound.isNotEmpty() || System.currentTimeMillis() - prefs.lastUpdateCheck > 86_400_000L)) check(asked)
+    }
+    release?.let { found -> if (sheet) UpdateSheet(found, if (busy || progress > 0) status else "", progress, busy, { sheet = false; prefs.updateLater = found.version }) { install(found) } }
+
+    val deep = c(glass.deep)
+    val clock = LocalClock.current
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).drawBehind {
+            drawRect(Brush.linearGradient(listOf(deep, androidx.compose.ui.graphics.lerp(deep, Color.Black, 0.42f))))
+            // Rings of light turn slowly in the corner. They stay faint, so the words are always clear.
+            for (i in 1..4) drawCircle(Color.White.copy(alpha = 0.07f), size.width * (0.13f * i + 0.012f * kotlin.math.sin(clock.floatValue * 0.8f + i)), androidx.compose.ui.geometry.Offset(size.width * 0.94f, size.width * 0.06f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+        }.border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(28.dp)).padding(vertical = 6.dp),
+    ) {
+        Row(Modifier.padding(18.dp, 14.dp, 18.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.logo), null, Modifier.size(58.dp).clip(RoundedCornerShape(17.dp)))
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text("Updates", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                val last = if (prefs.lastUpdateCheck == 0L) "" else ", checked ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(prefs.lastUpdateCheck))}"
+                Text("Version ${BuildConfig.VERSION_NAME}$last", color = Color.White, fontSize = 13.sp)
+            }
+        }
+        if (status.isNotEmpty()) Text(status, Modifier.padding(horizontal = 18.dp, vertical = 4.dp), Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        LiveKeyboard(Modifier.padding(12.dp, 10.dp))
+        val found = release
+        Row(Modifier.padding(12.dp, 2.dp, 12.dp, 6.dp), Arrangement.spacedBy(10.dp)) {
+            OnColour(if (found != null) "See what\u2019s new" else "Check now", Modifier.weight(1f), solid = true, enabled = !busy) { if (found != null) sheet = true else check(true) }
+            OnColour(if (automatic) "Daily check on" else "Daily check off", Modifier.weight(1f), solid = false) { automatic = !automatic; prefs.updateChecks = automatic }
+        }
+    }
+}
+
+/** A button for the coloured card: white, or a white outline. */
+@Composable
+private fun OnColour(label: String, modifier: Modifier, solid: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier.heightIn(min = 46.dp).clip(shape).background(if (solid) Color.White else Color.Transparent).border(1.dp, Color.White.copy(alpha = 0.6f), shape)
+            .clickable(enabled, role = Role.Button, onClick = onClick).padding(horizontal = 14.dp),
+        Alignment.Center,
+    ) { Text(label, color = if (solid) c(glass.deep) else Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+}
+
+// Look --------------------------------------------------------------------
+
+@Composable
+@androidx.compose.runtime.NonSkippableComposable // The saved choices they show are not parameters.
+fun SettingsActivity.LookPage(part: Int) {
+    fun set(change: () -> Unit) { change(); changes++ }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) set { if (savePhoto(uri)) { prefs.photo = true; prefs.scene = "" } else say("This picture could not be opened") }
+    }
+    when (part) {
+        0 -> {
+            Choice(listOf("system" to "Automatic", "light" to "Light", "dark" to "Dark"), prefs.brightness) { set { prefs.brightness = it } }
+            Spacer(Modifier.height(12.dp))
+            val dark = glass.dark
+            KeyboardTheme.all.map { if (dark) it.first else it.second }.chunked(5).forEach { line ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                    for (theme in line) Orb(theme, !prefs.wallpaperColours && theme.name == prefs.accent, Modifier.weight(1f)) { set { prefs.accent = theme.name; prefs.wallpaperColours = false } }
+                }
+            }
+            Tiles {
+                Toggle(Icon.THEME, "Your own colour", "Any shade, always easy to read.", prefs.accent == "Custom" && !prefs.wallpaperColours) { on -> set { prefs.accent = if (on) "Custom" else "Royal"; prefs.wallpaperColours = false } }
+                if (Build.VERSION.SDK_INT >= 31) Toggle(Icon.SPARK, "Match wallpaper", "Follows your home screen.", prefs.wallpaperColours) { set { prefs.wallpaperColours = it } }
+                if (prefs.accent == "Custom" && !prefs.wallpaperColours) Slide("Shade", prefs.hue, 0..355, "\u00B0") { set { prefs.hue = it } }
+            }
+        }
+        1 -> {
+            Scene.entries.chunked(3).forEach { row ->
+                Row(Modifier.padding(bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
+                    for (scene in row) SceneTile(scene, prefs.photo && prefs.scene == scene.name, Modifier.weight(1f)) {
+                        set {
+                            if (prefs.photo && prefs.scene == scene.name) { prefs.photo = false; prefs.scene = "" } else {
+                                Photo.file(this@LookPage).outputStream().use { scene.draw(1200, 860).compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it) }
+                                prefs.scene = scene.name
+                                prefs.photo = true
+                            }
+                        }
+                    }
+                }
+            }
+            Tiles {
+                Toggle(Icon.STICKER, "My own photo", "Every key stays clear on any picture.", prefs.photo && prefs.scene.isEmpty()) { on ->
+                    if (on) picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) else set { prefs.photo = false; Photo.file(this@LookPage).delete() }
+                }
+                if (prefs.photo) Slide("Background tint", prefs.photoDim, 0..100, "%") { set { prefs.photoDim = it } }
+            }
+        }
+        2 -> Tiles {
+            Slide("Keyboard height", prefs.height, 80..140, "%") { set { prefs.height = it } }
+            Toggle(Icon.NUMBERS, "Number row", "Always above the letters.", prefs.numberRow) { set { prefs.numberRow = it } }
+            Toggle(Icon.KEYBOARD, "Key shapes", "A glass tile behind letters.", prefs.keyBorders) { set { prefs.keyBorders = it } }
+            Toggle(Icon.SYMBOL, "Marks on letters", "Hold a letter to type its mark.", prefs.holdSymbols) { set { prefs.holdSymbols = it } }
+            Toggle(Icon.EMOJI, "Emoji key", value = prefs.emojiKey) { set { prefs.emojiKey = it } }
+            Toggle(Icon.EDIT, "Comma key", value = prefs.commaKey) { set { prefs.commaKey = it } }
+            Toggle(Icon.EDIT, "Full stop key", value = prefs.periodKey) { set { prefs.periodKey = it } }
+            Toggle(Icon.UP, "Letter pop-up", "Shows what you press.", prefs.preview) { set { prefs.preview = it } }
+            Toggle(Icon.SPARK, "Smooth motion", value = prefs.animations) { set { prefs.animations = it } }
+        }
+        else -> {
+            Choice(listOf("full" to "Full", "left" to "Left", "right" to "Right", "floating" to "Float"), prefs.mode) { set { prefs.mode = it } }
+            Spacer(Modifier.height(12.dp))
+            Tiles { Toggle(Icon.FLOAT, "Split when wide", "For foldables, tablets and landscape.", prefs.splitOnWide) { set { prefs.splitOnWide = it } } }
+        }
+    }
+}
+
+/** A drop of coloured glass. */
+@Composable
+private fun Orb(theme: KeyboardTheme, chosen: Boolean, modifier: Modifier, onPick: () -> Unit) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Column(modifier.sinks(source).clickable(source, null, role = Role.RadioButton, onClick = onPick).semantics { selected = chosen }, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(54.dp).border(2.dp, if (chosen) c(glass.text) else Color.Transparent, RoundedCornerShape(50)).padding(5.dp).clip(RoundedCornerShape(50))
+                .background(Brush.linearGradient(listOf(c(theme.fill), Color(theme.glowRight).copy(alpha = 1f)))).background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.6f), Color.Transparent), androidx.compose.ui.geometry.Offset(38f, 30f), 70f)),
+            Alignment.Center,
+        ) { if (chosen) Box(Modifier.size(24.dp).clip(RoundedCornerShape(50)).background(c(theme.fill)), Alignment.Center) { Glyph(Icon.CHECK, c(theme.onFill), 16) } }
+        Text(theme.name, Modifier.padding(top = 4.dp), c(glass.text), fontSize = 12.sp, maxLines = 1)
+    }
+}
+
+private fun SettingsActivity.savePhoto(uri: Uri): Boolean = runCatching {
+    val source = android.graphics.ImageDecoder.createSource(contentResolver, uri).takeIf { Build.VERSION.SDK_INT >= 28 }
+    val picture = if (source != null) android.graphics.ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+        decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+        val scale = 1600f / maxOf(info.size.width, info.size.height)
+        if (scale < 1) decoder.setTargetSize((info.size.width * scale).toInt().coerceAtLeast(1), (info.size.height * scale).toInt().coerceAtLeast(1))
+    } else contentResolver.openInputStream(uri).use { android.graphics.BitmapFactory.decodeStream(it) }
+    Photo.file(this).outputStream().use { picture!!.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
+}.getOrDefault(false)
+
+@Composable
+private fun SceneTile(scene: Scene, chosen: Boolean, modifier: Modifier, onPick: () -> Unit) {
+    val picture = remember(scene) { scene.draw(300, 200).asImageBitmap() }
+    val shape = RoundedCornerShape(20.dp)
+    Column(modifier.clip(shape).clickable(role = Role.RadioButton, onClick = onPick).semantics { selected = chosen }, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().height(74.dp).clip(shape).border(if (chosen) 2.5.dp else 1.dp, if (chosen) c(glass.accent) else c(glass.hint).copy(alpha = 0.35f), shape), Alignment.Center) {
+            Image(picture, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            if (chosen) Box(Modifier.size(30.dp).clip(RoundedCornerShape(50)).background(c(glass.fill)), Alignment.Center) { Glyph(Icon.CHECK, c(glass.onFill), 18) }
+        }
+        Text(scene.label, Modifier.padding(4.dp), c(glass.text), fontSize = 12.sp, maxLines = 1)
+    }
+}
+
+/** A letter each language is known by. */
+private val MARKS = mapOf("en-hi" to "A\u0905", "en" to "A", "hi" to "\u0905", "bn" to "\u0985", "zh" to "\u4E2D", "ja" to "\u3042", "ar" to "\u0639", "ur" to "\u0627", "ru" to "\u042F", "ko" to "\uD55C", "mr" to "म", "te" to "త", "ta" to "த", "gu" to "ગ", "kn" to "ಕ", "ml" to "മ", "pa" to "ਪ", "ne" to "न", "el" to "Ω", "uk" to "Ї", "bg" to "Ж", "mk" to "Ѓ", "sr" to "Ђ", "fa" to "پ", "he" to "א")
+
+// Typing ------------------------------------------------------------------
+
+@Composable
+@androidx.compose.runtime.NonSkippableComposable // The saved choices they show are not parameters.
+fun SettingsActivity.TypingPage(part: Int) {
+    fun set(change: () -> Unit) { change(); changes++ }
+    val chosen = prefs.languageList()
+    val contacts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> set { prefs.contacts = ok } }
+    when (part) {
+        0 -> {
+            var wanted by remember { mutableStateOf("") }
+            // The ones in use come first. The order is fixed while the page is open, so nothing jumps under a finger.
+            val inOrder = remember { Language.all.sortedBy { it.code !in chosen } }
+            val shown = inOrder.filter { wanted.isBlank() || it.name.contains(wanted.trim(), true) || it.english.contains(wanted.trim(), true) }
+            Field(wanted, "Find one of ${Language.all.size} languages") { wanted = it }
+            Spacer(Modifier.height(12.dp))
+            if (shown.isEmpty()) Text("No language with that name yet.", Modifier.padding(6.dp), c(glass.hint), fontSize = 14.sp)
+            Tiles {
+                for (language in shown) Toggle(Icon.GLOBE, language.name, if (language.code == "en-hi") "Both at once, no switching." else language.english.takeIf { it != language.name }.orEmpty(), language.code in chosen, mark = MARKS[language.code] ?: language.code.take(2).uppercase()) { on ->
+                    val next = if (on) chosen + language.code else chosen - language.code
+                    if (next.isEmpty()) say("Keep at least one language") else set {
+                        prefs.languages = next.joinToString(",")
+                        if (prefs.language !in next) prefs.language = next.first()
+                    }
+                }
+            }
+        }
+        1 -> Tiles {
+            Toggle(Icon.CHECK, "Correct mistakes", "Delete undoes one. When off, mistakes are underlined.", prefs.autocorrect) { set { prefs.autocorrect = it } }
+            Toggle(Icon.GRAMMAR, "Grammar fixes", "Offered above the keys when you pause.", prefs.liveGrammar) { set { prefs.liveGrammar = it } }
+            Toggle(Icon.SPARK, "Suggest words", value = prefs.suggestions) { set { prefs.suggestions = it } }
+            Toggle(Icon.MORE, "Guess next word", "Before you type a letter.", prefs.nextWords) { set { prefs.nextWords = it } }
+            Toggle(Icon.EMOJI, "Suggest emoji", value = prefs.emojiSuggestions) { set { prefs.emojiSuggestions = it } }
+            Toggle(Icon.LOCK, "Hide rude words", "Never suggested. You can still type them.", prefs.hideOffensive) { set { prefs.hideOffensive = it } }
+            Toggle(Icon.PERSON, "Contact names", "Read on this phone, never saved or sent.", prefs.contacts) { on ->
+                if (on && checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) contacts.launch(android.Manifest.permission.READ_CONTACTS) else set { prefs.contacts = on }
+            }
+            Toggle(Icon.UP, "Auto capitals", "For new sentences.", prefs.autocapital) { set { prefs.autocapital = it } }
+            Toggle(Icon.KEYBOARD, "Double space", "Types a full stop.", prefs.doubleSpace) { set { prefs.doubleSpace = it } }
+            Toggle(Icon.EDIT, "Auto space", "After punctuation.", prefs.autoSpace) { set { prefs.autoSpace = it } }
+            Toggle(Icon.SYMBOL, "Back to letters", "After an apostrophe.", prefs.backToLetters) { set { prefs.backToLetters = it } }
+        }
+        2 -> Tiles {
+            Toggle(Icon.SHORTCUT, "Glide typing", "Slide from letter to letter.", prefs.glide) { set { prefs.glide = it } }
+            Toggle(Icon.SPARK, "Glide trail", value = prefs.glideTrail) { set { prefs.glideTrail = it } }
+            Toggle(Icon.DELETE, "Swipe on Delete", "Removes whole words.", prefs.glideDelete) { set { prefs.glideDelete = it } }
+            Toggle(Icon.EDIT, "Slide on Space", "Moves the cursor.", prefs.glideCursor) { set { prefs.glideCursor = it } }
+            Toggle(Icon.DOWN, "Flick for marks", "Pull a letter down quickly.", prefs.flickSymbols) { set { prefs.flickSymbols = it } }
+            Toggle(Icon.SOUND, "Key sounds", value = prefs.sound) { set { prefs.sound = it } }
+            if (prefs.sound) Slide("Volume", prefs.volume, 5..100, "%") { prefs.volume = it }
+            Slide("Vibration", prefs.vibration, 0..100, "%") { prefs.vibration = it }
+            Slide("Hold a key for", prefs.holdDelay, 150..700, " ms", 10) { prefs.holdDelay = it }
+        }
+        else -> {
+            var sure by remember { mutableStateOf(false) }
+            Tiles {
+                Toggle(Icon.LOCK, "Learn my style", "Kept only on this phone.", prefs.learn) { set { prefs.learn = it } }
+                Toggle(Icon.INCOGNITO, "Incognito", "Nothing is remembered.", prefs.incognito) { set { prefs.incognito = it } }
+                Card {
+                    Line(Icon.BIN, "Forget learned words", if (sure) "This cannot be undone." else "Start again with the built-in words.") {
+                        Action(if (sure) "Forget" else "Clear", main = sure) { if (sure) { OneKeyService.forgetAll(this@TypingPage); say("Learned words are gone") }; sure = !sure }
+                    }
+                }
+            }
+            Heading("Shortcuts")
+            ShortcutEditor()
+        }
+    }
+}
+
+@Composable
+private fun SettingsActivity.ShortcutEditor() {
+    val shortcuts = remember { Shortcuts(prefs) }
+    var short by remember { mutableStateOf("") }
+    var full by remember { mutableStateOf("") }
+    var list by remember { mutableStateOf(shortcuts.all()) }
+    Card {
+        for ((from, to) in list) Line(null, from, to) { Action("Remove", main = false) { shortcuts.remove(from); list = shortcuts.all() } }
+        Column(Modifier.padding(12.dp, 6.dp), Arrangement.spacedBy(8.dp)) {
+            Field(short, "Short form, such as omw") { short = it.filter(Char::isLetter).take(20) }
+            Field(full, "Full text, such as On my way!") { full = it }
+            Action("Add shortcut", Modifier.fillMaxWidth(), enabled = short.isNotBlank() && full.isNotBlank()) { shortcuts.set(short, full); list = shortcuts.all(); short = ""; full = "" }
+        }
+    }
+}
+
+// Tools -------------------------------------------------------------------
+
+@Composable
+@androidx.compose.runtime.NonSkippableComposable // The saved choices they show are not parameters.
+fun SettingsActivity.ToolsPage(part: Int) {
+    fun set(change: () -> Unit) { change(); changes++ }
+    val secrets = remember { Secrets(applicationContext) }
+    val service = Service.find(prefs.translateService)
+    if (part == 0) {
+    Card {
+        for (option in Service.entries) Line(
+            if (option == Service.OFFLINE) Icon.LOCK else Icon.GLOBE, option.label,
+            if (option == Service.OFFLINE) "Free, private and works without internet." else "Uses your own key. What you translate is sent to them.", { set { prefs.translateService = option.id } },
+        ) { if (option == service) Glyph(Icon.CHECK, c(glass.accent), 24) }
+    }
+    if (service != Service.OFFLINE) {
+        Spacer(Modifier.height(12.dp))
+        var key by remember(service) { mutableStateOf("") }
+        var saved by remember(service) { mutableStateOf(secrets[service.id].isNotEmpty()) }
+        Card {
+            Column(Modifier.padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp)) {
+                Text(if (saved) "Your ${service.label} key is saved, locked by this phone." else "Paste your ${service.label} key.", Modifier.padding(6.dp, 0.dp), c(glass.text), fontSize = 14.sp)
+                Field(key, if (saved) "Replace the key" else "Key", secret = true) { key = it }
+                if (service == Service.BING) { var region by remember { mutableStateOf(prefs.bingRegion) }; Field(region, "Region, such as centralindia") { region = it; prefs.bingRegion = it } }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Action("Save key", Modifier.weight(1f), enabled = key.isNotBlank()) { secrets[service.id] = key; key = ""; saved = true }
+                    if (saved) Action("Remove", Modifier.weight(1f), main = false) { secrets[service.id] = ""; saved = false } else Action("Get a key", Modifier.weight(1f), main = false) { visit(service.keyPage) }
+                }
+            }
+        }
+    }
+    }
+    if (part == 1) {
+    val models = remember { OfflineModels(applicationContext) }
+    Card { for (tongue in Tongues.all) if (tongue.code != "en-hi" && models.offered(tongue.code)) {
+        val pairs = listOf("${tongue.code}-en", "en-${tongue.code}")
+        Download("text ${tongue.code}", tongue.name + if (tongue.code == "hi") " and Hinglish" else "", { models.installed(tongue.code) }, { models.size(pairs) }, { models.download(pairs, onProgress = it) }) { models.remove(tongue.code) }
+    } }
+    }
+    if (part == 2) {
+    val voices = remember { VoiceModels(applicationContext) }
+    Tiles { Toggle(Icon.MIC, "Tidy speech", "Leaves out um, uh and repeated words.", prefs.tidySpeech) { set { prefs.tidySpeech = it } } }
+    Spacer(Modifier.height(12.dp))
+    Card { for ((code, name) in listOf("hi" to "हिन्दी, Hinglish and اردو", "en" to "English, Español, Português and Italiano", "fr" to "Français and Deutsch", "ar" to "العربية", "bn" to "বাংলা", "ru" to "Русский and Українська", "id" to "Indonesia", "ja" to "日本語", "zh" to "中文", "tr" to "Türkçe", "vi" to "Tiếng Việt", "ko" to "한국어")) {
+        Download("voice $code", name, { voices.speech(code) != null }, { voices.size(code) }, { voices.download(code, onProgress = it) }) { voices.remove(code) }
+    } }
+    }
+    if (part == 3) {
+        Tiles {
+            Toggle(Icon.CLIPBOARD, "Keep what I copy", "Private text is never kept.", prefs.clipboard) { set { prefs.clipboard = it } }
+            if (prefs.clipboard) Choice(listOf("1" to "1 hour", "24" to "1 day", "168" to "1 week"), prefs.clipboardHours.toString()) { set { prefs.clipboardHours = it.toInt() } }
+        }
+        Heading("Ask AI opens")
+        Choice(listOf("duck" to "Duck.ai", "lumo" to "Lumo by Proton"), prefs.assistant) { set { prefs.assistant = it } }
+        Heading("Meaning opens")
+        Card {
+            val chosen = com.onewave.onekey.net.Dictionaries.find(prefs.dictionary)
+            for (book in com.onewave.onekey.net.Dictionaries.entries) Line(Icon.BOOK, book.label, book.detail, { set { prefs.dictionary = book.name } }) { if (book == chosen) Glyph(Icon.CHECK, c(glass.accent)) }
+        }
+    }
+}
+
+/** Downloads belong to the app, not to a page, so swiping away or turning the phone never stops one. */
+private object Downloads {
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
+    /** How far each one is, by its id. One that is not here is not running. */
+    val running = androidx.compose.runtime.mutableStateMapOf<String, Int>()
+    val problems = androidx.compose.runtime.mutableStateMapOf<String, String>()
+
+    fun start(id: String, fetch: ((Int) -> Unit) -> Unit) {
+        if (id in running) return
+        running[id] = 0
+        problems.remove(id)
+        scope.launch {
+            val done = withContext(Dispatchers.IO) { runCatching { fetch { percent -> scope.launch { if (id in running) running[id] = percent } } } }
+            done.exceptionOrNull()?.let { problems[id] = it.message ?: "The download did not work." }
+            running.remove(id)
+        }
+    }
+}
+
+/** One thing to download, with its size, progress and a way to remove it. */
+@Composable
+private fun SettingsActivity.Download(id: String, name: String, installed: () -> Boolean, size: () -> Long, fetch: ((Int) -> Unit) -> Unit, remove: () -> Unit) {
+    val percent = Downloads.running[id]
+    var removed by remember { mutableIntStateOf(0) }
+    val here = remember(percent == null, removed) { installed() }
+    val problem = Downloads.problems[id].orEmpty()
+    val detail = when {
+        percent != null -> "Downloading\u2026 $percent%"
+        problem.isNotEmpty() -> problem
+        here -> "Ready to use"
+        else -> "${(size() / 1_000_000).coerceAtLeast(1)} MB"
+    }
+    Line(null, name, detail) {
+        if (percent == null) Action(if (here) "Remove" else "Get", main = !here) {
+            if (here) { remove(); removed++ } else Downloads.start(id, fetch)
+        }
+    }
+}
+
+// About -------------------------------------------------------------------
+
+@Composable
+@androidx.compose.runtime.NonSkippableComposable // The saved choices they show are not parameters.
+fun SettingsActivity.AboutPage() {
+    Hero()
+    Spacer(Modifier.height(12.dp))
+    Maker()
+    Spacer(Modifier.height(12.dp))
+    Card {
+        Line(Icon.DOWNLOAD, "Look for a new version", if (prefs.updateFound.isEmpty()) "You have version ${BuildConfig.VERSION_NAME}." else "Version ${prefs.updateFound} is ready.", { checkNow = true; part = 0; tab = 0 }) { Glyph(Icon.MORE, c(glass.hint)) }
+        Line(Icon.SPARK, "Share 1-key", "Send the download page to a friend.", {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "1-key, a free keyboard for English and Hinglish: https://github.com/xskysharma/1-key/releases/latest"), "Share 1-key"))
+        }) { Glyph(Icon.MORE, c(glass.hint)) }
+        Line(Icon.BULB, "Help and feedback", "Ask a question or report a problem.", { visit("https://github.com/xskysharma/1-key/issues") }) { Glyph(Icon.MORE, c(glass.hint)) }
+    }
+    Heading("Your privacy")
+    Card {
+        Line(Icon.LOCK, "What you type stays yours", "No adverts, no tracking and no account. Learned words, copied text and your voice stay on this phone.")
+        Line(Icon.GLOBE, "When 1-key goes online", "Only to check for updates, download languages you ask for, open a search or a dictionary, or translate with an online service you turned on.")
+    }
+    Heading("Thanks to")
+    var open by remember { mutableStateOf("") }
+    Card {
+        for ((name, text) in CREDITS) Line(null, name, if (open == name) text.second else text.first, { open = if (open == name) "" else name }) { Glyph(if (open == name) Icon.UP else Icon.DOWN, c(glass.hint), 20) }
+        Line(null, "Licence texts and source code", "1-key is free software under GPL-3.0.", { visit("https://github.com/xskysharma/1-key/blob/main/NOTICE.md") }) { Glyph(Icon.MORE, c(glass.hint)) }
+    }
+}
+
+private val CREDITS = listOf(
+    "Noto Emoji" to ("Emoji pictures" to "By Google, under the SIL Open Font Licence 1.1."),
+    "wordfreq and Wikipedia" to ("Word lists" to "wordfreq by Robyn Speer and contributors. Seven Indian and Nepali lists were counted from Wikipedia, by its contributors. Both under CC BY-SA 4.0, shortened and cleaned for 1-key."),
+    "Figtree" to ("The typeface" to "By Erik Kennedy and the Figtree Project Authors, under the SIL Open Font Licence 1.1."),
+    "pypinyin and UniDic" to ("Chinese and Japanese readings" to "pypinyin by mozillazg under MIT. UniDic by the UniDic Consortium, used under its BSD licence, with fugashi by Paul O\u2019Leary McCann."),
+    "Unicode CLDR" to ("Emoji names" to "By Unicode, Inc., under the Unicode Licence."),
+    "Harper" to ("English grammar" to "By Automattic and contributors, under Apache 2.0."),
+    "Bergamot and Firefox Translations" to ("Private translation" to "By Mozilla and the Bergamot project, under MPL 2.0."),
+    "TinyASR and Silero VAD" to ("Private voice typing" to "TinyASR by dkaraush under Apache 2.0, trained mainly on YODAS (CC BY 3.0). Silero VAD by the Silero Team under MIT."),
+)

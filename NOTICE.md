@@ -1,5 +1,39 @@
-The offline dictionaries are adapted from [wordfreq 3.1.1](https://pypi.org/project/wordfreq/3.1.1/) by Robyn Speer and contributors. Frequency-ranked entries were filtered by character class and length and truncated. The derived dictionary data is available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See the [source and data acknowledgements](https://github.com/rspeer/wordfreq/tree/v3.1.1) for corpus credits. The wordfreq Python code runs only at build time.
+# Thanks and licences
 
-Character data is adapted from Unicode CLDR 46.1, © Unicode, Inc. The accompanying Unicode licence is packaged in assets/UNICODE-LICENSE.txt. Exemplar character sets are filtered and arranged into keyboard pages.
+1-key's own code is by Aakash Sharma, under the GPL-3.0. It includes or uses the work below. The full texts are in the [licences](licences) folder.
 
-Emoji names, categories and sequences are adapted from Unicode Emoji 18.0 emoji-test.txt, © 2026 Unicode, Inc. Distributed under the Unicode licence in assets/UNICODE-LICENSE.txt. Glyphs are provided by Android.
+## Data in the app
+
+| Work | Used for | Licence |
+| --- | --- | --- |
+| [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google | Emoji pictures, resized and packed | SIL Open Font Licence 1.1 |
+| [Figtree](https://github.com/erikdkennedy/figtree) by the Figtree Project Authors | Typeface, as four fixed weights | SIL Open Font Licence 1.1 |
+| [wordfreq 3.1.1](https://github.com/rspeer/wordfreq) by Robyn Speer and contributors | Word lists in `assets/dict` | CC BY-SA 4.0 |
+| [Wikipedia](https://dumps.wikimedia.org) in Marathi, Nepali, Gujarati, Punjabi, Telugu, Kannada and Malayalam, by its contributors | Word counts in `assets/dict` | CC BY-SA 4.0 |
+| [pypinyin](https://github.com/mozillazg/python-pinyin) by mozillazg | Chinese readings | MIT |
+| [UniDic](https://clrd.ninjal.ac.jp/unidic/) by the UniDic Consortium, through [fugashi](https://github.com/polm/fugashi) and [unidic-lite](https://github.com/polm/unidic-lite) by Paul O'Leary McCann | Japanese readings | BSD 3-Clause, MIT |
+| [Unicode CLDR and emoji data](https://cldr.unicode.org) by Unicode, Inc. | Emoji names and order | Unicode Licence V3 |
+
+The word lists in `assets/dict` were made from wordfreq and Wikipedia by shortening, filtering, cleaning, writing Hindi in English letters and adding readings. They are shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). wordfreq thanks the [sources of its data](https://github.com/rspeer/wordfreq/blob/master/NOTICE.md).
+
+## Code in the app
+
+| Work | Used for | Licence |
+| --- | --- | --- |
+| [Harper](https://github.com/Automattic/harper) by Automattic and contributors | English grammar | Apache-2.0 |
+| [bergamot-sys](https://github.com/DavidVentura/bergamot-sys), [Bergamot](https://github.com/browsermt/bergamot-translator) and [Marian](https://github.com/marian-nmt/marian-dev), with their parts such as SentencePiece, ruy, intgemm and PCRE2 | Private translation | MPL-2.0, MIT, Apache-2.0, BSD |
+| [TinyASR](https://github.com/dkaraush/tinyasr) by dkaraush | Private voice typing. Its source is in `vendor/tinyasr`, with a shortened `Cargo.toml` | Apache-2.0 |
+| [AndroidX and Jetpack Compose](https://developer.android.com/jetpack/androidx) by The Android Open Source Project | Settings and lists | Apache-2.0 |
+| [Kotlin](https://kotlinlang.org) by JetBrains | Language library | Apache-2.0 |
+
+Every Rust library, with its licence, is listed in [licences/rust-libraries.md](licences/rust-libraries.md).
+
+## Downloaded only when you ask
+
+| Work | Used for | Licence |
+| --- | --- | --- |
+| [Firefox Translations models](https://github.com/mozilla/firefox-translations-models) by Mozilla | Private translation | MPL-2.0 |
+| [TinyASR models](https://github.com/dkaraush/tinyasr) by dkaraush, trained mainly on YODAS (CC BY 3.0) | Private voice typing | Apache-2.0 |
+| [Silero VAD](https://github.com/snakers4/silero-vad) by the Silero Team | Finding speech | MIT |
+
+GitHub, X, Proton, DeepL, Google, Microsoft and DuckDuckGo are names of their owners. 1-key is independent and is not endorsed by them.

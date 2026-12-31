@@ -1,0 +1,20 @@
+[package]
+name = "onekey-voice"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-only"
+
+[lib]
+name = "onekey_voice"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+tinyasr = { path = "../vendor/tinyasr" }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

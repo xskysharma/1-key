@@ -1,0 +1,3 @@
+[submodule "vendor/bergamot-sys"]
+	path = vendor/bergamot-sys
+	url = https://github.com/DavidVentura/bergamot-sys.git

@@ -1,0 +1,83 @@
+package com.onewave.onekey.keyboard
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.view.MotionEvent
+import android.view.View
+
+/** Draws key previews and hold menus above everything else. It never takes touches itself. */
+@SuppressLint("ViewConstructor")
+class PopupLayer(context: Context) : View(context) {
+    var theme = KeyboardTheme.RoyalDark
+    private val density = resources.displayMetrics.density
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = Fonts.regular(context)
+    }
+    private val box = RectF()
+    private var options: List<String> = emptyList()
+    private var cell = 0f
+    private var selected = 0
+
+    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+
+    /** [key] is in this view's coordinates. */
+    fun show(key: RectF, choices: List<String>) {
+        options = choices
+        selected = 0
+        cell = maxOf(key.width() * 0.98f, 40 * density).coerceAtMost((width - 12 * density) / choices.size)
+        val total = cell * choices.size
+        val left = (key.centerX() - cell / 2).coerceIn(6 * density, maxOf(6 * density, width - total - 6 * density))
+        val height = (key.height() * 0.95f).coerceIn(44 * density, 58 * density)
+        val top = maxOf(2 * density, key.top + 4 * density - height)
+        box.set(left, top, left + total, top + height)
+        invalidate()
+    }
+
+    fun select(x: Float) {
+        if (options.isEmpty()) return
+        val next = ((x - box.left) / cell).toInt().coerceIn(0, options.size - 1)
+        if (next != selected) { selected = next; invalidate() }
+    }
+
+    fun choice(): String? = options.getOrNull(selected)
+
+    fun hide() {
+        if (options.isEmpty()) return
+        options = emptyList()
+        invalidate()
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent) = false
+
+    override fun onDraw(canvas: Canvas) {
+        if (options.isEmpty()) return
+        val radius = 14 * density
+        fill.color = theme.solid
+        canvas.drawRoundRect(box, radius, radius, fill)
+        fill.style = Paint.Style.STROKE
+        fill.strokeWidth = 1.2f * density
+        fill.color = theme.fill
+        canvas.drawRoundRect(box, radius, radius, fill)
+        fill.style = Paint.Style.FILL
+        options.forEachIndexed { i, text ->
+            val left = box.left + i * cell
+            val chosen = i == selected && options.size > 1
+            if (chosen) {
+                fill.color = theme.fill
+                val m = 4 * density
+                canvas.drawRoundRect(left + m, box.top + m, left + cell - m, box.bottom - m, radius - m, radius - m, fill)
+            }
+            label.color = if (chosen) theme.onFill else theme.text
+            label.textSize = 26 * density
+            val wide = label.measureText(text)
+            if (wide > cell * 0.86f) label.textSize *= cell * 0.86f / wide
+            canvas.drawText(text, left + cell / 2, box.centerY() - (label.ascent() + label.descent()) / 2, label)
+        }
+    }
+}

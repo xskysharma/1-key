@@ -1,0 +1,200 @@
+package com.onewave.onekey.panels
+
+import android.annotation.SuppressLint
+import android.graphics.drawable.BitmapDrawable
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.onewave.onekey.data.Emoji
+import com.onewave.onekey.data.EmojiStore
+import com.onewave.onekey.keyboard.Icon
+import com.onewave.onekey.keyboard.IconDrawable
+
+/** Everything the keyboard can do besides typing. */
+enum class Tool(val label: String, val icon: Icon) {
+    CLIPBOARD("Clipboard", Icon.CLIPBOARD),
+    TRANSLATE("Translate", Icon.TRANSLATE),
+    GRAMMAR("Fix grammar", Icon.GRAMMAR),
+    VOICE("Voice typing", Icon.MIC),
+    SEARCH("Search", Icon.SEARCH),
+    MEANING("Meaning", Icon.BOOK),
+    ASK("Ask AI", Icon.SPARK),
+    EMOJI("Emoji", Icon.EMOJI),
+    EDIT("Edit text", Icon.EDIT),
+    THEME("Themes", Icon.THEME),
+    ONE_HAND("One-handed", Icon.ONE_HAND),
+    FLOAT("Floating", Icon.FLOAT),
+    RESIZE("Resize", Icon.RESIZE),
+    INCOGNITO("Incognito", Icon.INCOGNITO),
+    SCRIPT("Hindi script", Icon.SCRIPT),
+    SHORTCUTS("Shortcuts", Icon.SHORTCUT),
+    SETTINGS("Settings", Icon.SETTINGS),
+}
+
+/** The bar above the keys: words while typing, tools the rest of the time. */
+@SuppressLint("ViewConstructor")
+class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val actions: Actions) : LinearLayout(ui.context) {
+    interface Actions {
+        fun onWord(word: String)
+        fun onForget(word: String)
+        fun onEmoji(emoji: String)
+        fun onTool(tool: Tool)
+        fun onToolsPanel(open: Boolean)
+        fun onPaste(text: String)
+    }
+
+    private val menu = ui.iconButton(Icon.TOOLS, "Tools") { actions.onToolsPanel(!open) }
+    private val middle = FrameLayout(ui.context)
+    private val words = LinearLayout(ui.context).apply { gravity = Gravity.CENTER_VERTICAL }
+    private val quick = LinearLayout(ui.context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        background = GlassPill(ui)
+        setPadding(ui.px(3), ui.px(3), ui.px(3), ui.px(3))
+    }
+    private val buttons = LinkedHashMap<Tool, ImageView>()
+
+    /** The tool whose panel is open. Its icon sits on a brighter pill. */
+    var current: Tool? = null
+        set(value) {
+            field = value
+            for ((tool, button) in buttons) {
+                val on = tool == value
+                button.background = ui.glass(18, if (on) ui.theme.fill else 0, edge = false)
+                button.setImageDrawable(IconDrawable(tool.icon, ui.px(22), if (on) ui.theme.onFill else ui.theme.text))
+                button.isSelected = on
+            }
+        }
+    private val paste = ui.oneLine(ui.text("", 14)).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(ui.px(14), 0, ui.px(14), 0)
+        background = ui.glass(18)
+        compoundDrawablePadding = ui.px(8)
+        setCompoundDrawablesWithIntrinsicBounds(IconDrawable(Icon.PASTE, ui.px(18), ui.theme.accent), null, null, null)
+    }
+    private val choices = LinearLayout(ui.context)
+    private val many = android.widget.HorizontalScrollView(ui.context).apply {
+        isHorizontalScrollBarEnabled = false
+        visibility = View.GONE
+    }
+    /** Thin lines between words, shown only where there is a word on both sides. */
+    private val lines = ArrayList<View>(2)
+    // Made once and reused, so typing never creates a view.
+    private val labels = List(3) { i ->
+        ui.oneLine(ui.text("", 17, bold = i == 0)).apply {
+            gravity = Gravity.CENTER
+            background = ui.glass(12, 0, edge = false)
+            setPadding(ui.px(4), 0, ui.px(4), 0)
+            setOnClickListener { actions.onWord((it as TextView).text.toString()) }
+            setOnLongClickListener { actions.onForget((it as TextView).text.toString()); true }
+        }
+    }
+    private val faces = List(2) {
+        ImageView(ui.context).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(ui.px(8), ui.px(9), ui.px(8), ui.px(9))
+            background = ui.glass(12, 0, edge = false)
+            setOnClickListener { v -> (v.tag as? Emoji)?.let { actions.onEmoji(it.text) } }
+        }
+    }
+    var open = false
+        set(value) {
+            field = value
+            menu.setImageDrawable(IconDrawable(if (value) Icon.CLOSE else Icon.TOOLS, ui.px(22), ui.theme.text))
+            menu.contentDescription = if (value) "Close tools" else "Tools"
+            showQuick(value)
+            if (!value) current = null
+        }
+
+    init {
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(ui.px(6), ui.px(2), ui.px(6), 0)
+        addView(menu.sized(ui.px(44), ui.px(40)))
+        labels.forEachIndexed { i, label ->
+            if (i > 0) words.addView(View(context).apply { setBackgroundColor(ui.theme.edge); lines += this }.sized(maxOf(1, ui.px(1)), ui.px(18)))
+            words.addView(label.sized(0, MATCH, 1f))
+        }
+        faces.forEach { words.addView(it.sized(ui.px(42), MATCH)) }
+        for (tool in listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.GRAMMAR, Tool.VOICE, Tool.SEARCH, Tool.SETTINGS)) {
+            val button = ui.iconButton(tool.icon, tool.label) { actions.onTool(tool) }
+            buttons[tool] = button
+            quick.addView(button.sized(0, MATCH, 1f))
+        }
+        middle.addView(words, MATCH, MATCH)
+        middle.addView(quick, FrameLayout.LayoutParams(MATCH, ui.px(40), Gravity.CENTER))
+        middle.addView(paste, FrameLayout.LayoutParams(WRAP, ui.px(36), Gravity.CENTER))
+        many.addView(choices, android.view.ViewGroup.LayoutParams(WRAP, MATCH))
+        middle.addView(many, MATCH, MATCH)
+        addView(middle.sized(0, MATCH, 1f))
+        showWords(emptyList(), emptyList())
+    }
+
+    /** Chinese and Japanese have many words for one sound, so this row scrolls. */
+    fun showMany(found: List<String>) {
+        if (open) return
+        words.visibility = View.INVISIBLE
+        quick.visibility = View.INVISIBLE
+        paste.visibility = View.GONE
+        many.visibility = View.VISIBLE
+        many.scrollTo(0, 0)
+        while (choices.childCount < found.size) choices.addView(ui.oneLine(ui.text("", 19)).apply {
+            gravity = Gravity.CENTER
+            minWidth = ui.px(46)
+            background = ui.glass(12, 0, edge = false)
+            setPadding(ui.px(11), 0, ui.px(11), 0)
+            setOnClickListener { actions.onWord((it as TextView).text.toString()) }
+        }, LayoutParams(WRAP, MATCH))
+        for (i in 0 until choices.childCount) (choices.getChildAt(i) as TextView).apply {
+            visibility = if (i < found.size) View.VISIBLE else View.GONE
+            text = found.getOrElse(i) { "" }
+        }
+    }
+
+    private fun showQuick(show: Boolean) {
+        many.visibility = View.GONE
+        quick.visibility = if (show) View.VISIBLE else View.INVISIBLE
+        words.visibility = if (show) View.INVISIBLE else View.VISIBLE
+        if (show) paste.visibility = View.GONE
+    }
+
+    fun showWords(found: List<String>, emojis: List<Emoji>) {
+        if (open) return
+        showQuick(found.isEmpty() && emojis.isEmpty())
+        paste.visibility = View.GONE
+        labels.forEachIndexed { i, label ->
+            label.text = found.getOrElse(i) { "" }
+            label.isClickable = i < found.size
+        }
+        lines.forEachIndexed { i, line -> line.visibility = if (found.size > i + 1) View.VISIBLE else View.INVISIBLE }
+        faces.forEachIndexed { i, face ->
+            val e = emojis.getOrNull(i)
+            face.visibility = if (e == null) View.GONE else View.VISIBLE
+            face.tag = e
+            face.contentDescription = e?.text
+            if (e != null) face.setImageDrawable(BitmapDrawable(resources, emoji.picture(e)))
+        }
+    }
+
+    /** Offer a grammar fix for what was just written. */
+    fun showFix(text: String, onFix: () -> Unit) = offer(Icon.GRAMMAR, text, "Fix to $text", onFix)
+
+    /** Offer back words that were just swiped away. */
+    fun showUndo(text: String, onUndo: () -> Unit) = offer(Icon.UNDO, text, "Bring back $text", onUndo)
+
+    /** Offer text copied a moment ago. */
+    fun showPaste(text: String) = text.trim().replace('\n', ' ').take(60).let { offer(Icon.PASTE, it, "Paste $it") { actions.onPaste(text) } }
+
+    private fun offer(icon: Icon, text: String, spoken: String, onTap: () -> Unit) {
+        if (open) return
+        many.visibility = View.GONE
+        words.visibility = View.INVISIBLE
+        quick.visibility = View.INVISIBLE
+        paste.visibility = View.VISIBLE
+        paste.setCompoundDrawablesWithIntrinsicBounds(IconDrawable(icon, ui.px(18), ui.theme.accent), null, null, null)
+        paste.text = text
+        paste.contentDescription = spoken
+        paste.setOnClickListener { onTap() }
+    }
+}

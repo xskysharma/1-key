@@ -1,0 +1,83 @@
+package com.onewave.onekey.data
+
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import com.onewave.onekey.settings.Prefs
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+data class Clip(val text: String, val time: Long, val pinned: Boolean)
+
+/** Copied text, kept only on this phone. Anything an app marks as sensitive is never kept. */
+class ClipboardStore(private val context: Context, private val prefs: Prefs) {
+    private val manager = context.getSystemService(ClipboardManager::class.java)
+    private val file = File(context.filesDir, "clipboard.json")
+    private val listener = ClipboardManager.OnPrimaryClipChangedListener { keep() }
+    private var clips: List<Clip> = read()
+    var onChange: (() -> Unit)? = null
+
+    fun start() = manager.addPrimaryClipChangedListener(listener)
+    fun stop() = manager.removePrimaryClipChangedListener(listener)
+
+    fun all(): List<Clip> {
+        val oldest = System.currentTimeMillis() - prefs.clipboardHours * 3_600_000L
+        val fresh = clips.filter { it.pinned || it.time >= oldest }
+        if (fresh.size != clips.size) save(fresh)
+        return clips.sortedWith(compareByDescending<Clip> { it.pinned }.thenByDescending { it.time })
+    }
+
+    /** Text copied within the last minute, offered in the top bar. */
+    fun justCopied() = clips.maxByOrNull { it.time }?.takeIf { System.currentTimeMillis() - it.time < 60_000 }
+
+    private fun keep() {
+        if (!prefs.clipboard || prefs.incognito) return
+        val clip = runCatching { manager.primaryClip }.getOrNull() ?: return
+        val extras = clip.description.extras
+        val key = if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE"
+        if (extras?.getBoolean(key) == true || clip.itemCount == 0) return
+        val text = clip.getItemAt(0).text?.toString()?.take(MAX_LENGTH)?.takeIf(String::isNotBlank) ?: return
+        val pinned = clips.firstOrNull { it.text == text }?.pinned == true
+        save((listOf(Clip(text, System.currentTimeMillis(), pinned)) + clips.filter { it.text != text }).let { list ->
+            list.filter(Clip::pinned) + list.filterNot(Clip::pinned).take(MAX_CLIPS)
+        })
+    }
+
+    fun togglePin(clip: Clip) = save(clips.map { if (it.text == clip.text) it.copy(pinned = !it.pinned) else it })
+    fun remove(clip: Clip) = save(clips.filter { it.text != clip.text })
+    fun clearUnpinned() = save(clips.filter(Clip::pinned))
+
+    private fun read(): List<Clip> = runCatching {
+        val list = JSONArray(file.readText())
+        List(list.length()) { i -> list.getJSONObject(i).let { Clip(it.getString("text"), it.getLong("time"), it.getBoolean("pinned")) } }
+    }.getOrDefault(emptyList())
+
+    private fun save(next: List<Clip>) {
+        clips = next
+        val list = JSONArray(next.map { JSONObject().put("text", it.text).put("time", it.time).put("pinned", it.pinned) })
+        runCatching { file.writeText(list.toString()) }
+        onChange?.invoke()
+    }
+
+    private companion object {
+        const val MAX_CLIPS = 40
+        const val MAX_LENGTH = 20_000
+    }
+}
+
+/** Text shortcuts: type the short form and press Space. */
+class Shortcuts(private val prefs: Prefs) {
+    fun all(): Map<String, String> = runCatching {
+        val saved = JSONObject(prefs.store.getString("shortcuts", "{}") ?: "{}")
+        saved.keys().asSequence().associateWith(saved::getString).toSortedMap()
+    }.getOrDefault(emptyMap())
+
+    fun set(short: String, full: String) = save(all() + (short.lowercase().trim() to full))
+    fun remove(short: String) = save(all() - short)
+    fun expand(word: String) = all()[word.lowercase()]
+
+    private fun save(next: Map<String, String>) =
+        prefs.store.edit().putString("shortcuts", JSONObject(next).toString()).apply()
+}

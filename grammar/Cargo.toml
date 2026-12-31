@@ -1,0 +1,23 @@
+[package]
+name = "onekey-grammar"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-only"
+
+[lib]
+name = "onekey_grammar"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+harper-core = { version = "3.2.0", default-features = false, features = ["concurrent"] }
+regex = "1.12"
+onekey-engine = { path = "../engine" }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 4
+strip = true
