@@ -37,10 +37,10 @@ class Feel(context: Context, private val prefs: Prefs) {
     private fun effect(scale: Float, strong: Boolean): VibrationEffect? = when {
         scale <= 0f -> null
         fine && Build.VERSION.SDK_INT >= 30 -> VibrationEffect.startComposition().addPrimitive(
-            if (strong || scale > 0.5f) VibrationEffect.Composition.PRIMITIVE_CLICK else VibrationEffect.Composition.PRIMITIVE_TICK,
+            if (strong) VibrationEffect.Composition.PRIMITIVE_CLICK else VibrationEffect.Composition.PRIMITIVE_TICK,
             scale,
         ).compose()
-        else -> VibrationEffect.createOneShot(if (strong) 18 else 10, (scale * 255).toInt().coerceIn(1, 255))
+        else -> VibrationEffect.createOneShot(if (strong) 14 else 8, (scale * 255).toInt().coerceIn(1, 255))
     }
 
     fun press(kind: Kind) {

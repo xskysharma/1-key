@@ -168,6 +168,14 @@ class Language(
     }
 }
 
+/** Portrait proportions measured on a 576 px keyboard. Drawing insets never shrink hit areas. */
+internal object KeyGrid {
+    fun margin(width: Float, density: Float, four: Boolean = false) = minOf(width * (if (four) 3.5f / 588f else 11.5f / 576f), 9f * density)
+    fun pitch(width: Float, density: Float, four: Boolean = false) = (width * (if (four) 82.5f / 588f else 73f / 576f)).coerceIn(42f * density, 54f * density)
+    fun inset(unit: Float) = unit * 3.65f / 55.3f
+    fun vertical(pitch: Float, four: Boolean = false) = pitch * (if (four) 8.25f / 82.5f else 6f / 73f)
+}
+
 class Board(val rows: List<List<Key>>) {
     var keyWidth = 0f
         private set

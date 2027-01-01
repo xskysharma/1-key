@@ -39,7 +39,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     }
 
     private class Finger(var key: Key, val x: Float, val y: Float) {
-        val path = ArrayList<Float>(128)
+        val path = ArrayList<Float>(8)
         val since = SystemClock.uptimeMillis()
         var gliding = false
         var done = false
@@ -67,6 +67,8 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         set(value) { field = value; invalidate() }
     var spaceLabel = ""
         set(value) { field = value; invalidate() }
+    var letterScale = 1f
+    var animateKeys = true
     var glideEnabled = true
     var preview = true
     var showTrail = true
@@ -96,13 +98,17 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = Fonts.regular(context)
+        typeface = android.graphics.Typeface.DEFAULT
     }
     /** The swipe so far, as lines from point to point. A path would leave a picture of every frame in memory. */
     private var trail = FloatArray(256)
     private var trailSize = 0
     private val icon = Path()
     private val fingers = HashMap<Int, Finger>()
+    private var active: Finger? = null
+    private var pitch = 0f
+    private var released: Key? = null
+    private var releasedAt = 0L
     private val timer = Handler(Looper.getMainLooper())
     private val stick = Stick()
     private var stickAt: Pair<Float, Float>? = null
@@ -122,10 +128,11 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
             val config = resources.configuration
             // Never fill more than about half of a short or landscape screen.
             val limit = config.screenHeightDp * (if (config.screenHeightDp < 480) 0.5f else 0.36f)
-            return minOf(54f, limit / board.rows.size) * scale * density
+            return minOf(pitch, limit * density / board.rows.size) * scale
         }
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+        pitch = KeyGrid.pitch(MeasureSpec.getSize(widthSpec).toFloat(), density, board.rows.size == 4)
         val height = rowHeight * board.rows.size + 6 * density
         setMeasuredDimension(MeasureSpec.getSize(widthSpec), height.toInt())
     }
@@ -135,7 +142,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     private fun placeKeys() {
         if (width == 0) return
         edges.clear()
-        val side = 3 * density
+        val side = KeyGrid.margin(width.toFloat(), density, board.rows.size == 4)
         val usable = width - 2 * side
         // Split on unfolded phones and tablets so both thumbs can reach.
         val gap = if (splitOnWide && usable / density >= 600) usable * 0.2f else 0f
@@ -168,7 +175,8 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         val held = fingers.values.any { it.pushing }
         val lean = kotlin.math.hypot(stick.leanX, stick.leanY).coerceAtLeast(1f)
         val far = if (held) minOf(lean, 7f) / lean * density else 0f
-        val (cx, cy) = x + stick.leanX * far to y + stick.leanY * far
+        val cx = x + stick.leanX * far
+        val cy = y + stick.leanY * far
         if (held) {
             paint.color = Colours.withAlpha(theme.accent, 70)
             canvas.drawCircle(x, y, 20 * density, paint)
@@ -180,45 +188,60 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     }
 
     private fun drawKey(canvas: Canvas, key: Key) {
-        val inset = 2.6f * density
+        val inset = minOf(KeyGrid.inset(board.keyWidth), 3f * density)
         // Rows need more air than columns. The gaps are only drawn: a tap in one still finds its key.
-        val rowGap = ((key.bottom - key.top) * 0.09f).coerceAtMost(5f * density)
-        val (l, t) = key.left + inset to key.top + rowGap
-        val (r, b) = key.right - inset to key.bottom - rowGap
-        val pressed = fingers.values.any { it.key === key && !it.gliding && !it.done }
-        val special = key.kind != Kind.TEXT && key.kind != Kind.SPACE
-        val radius = if (special) (b - t) / 2 else 11 * density
+        val rowGap = KeyGrid.vertical(board.rowHeight, board.rows.size == 4)
+        val l = key.left + inset
+        val t = key.top + rowGap
+        val r = key.right - inset
+        val b = if (key.bottom == board.rows.last().first().bottom) key.bottom - rowGap * (if (board.rows.size == 4) 0.76f else 0.2f) else key.bottom - rowGap
+        val pressed = active?.let { it.key === key && !it.gliding && (!it.done || key.kind == Kind.DELETE) } == true
+        val special = when (key.kind) {
+            Kind.EMOJI, Kind.SPACE -> false
+            Kind.TEXT -> key.top == board.rows.last().first().top && board.rows.last().any { it.kind == Kind.SPACE }
+            else -> true
+        }
+        val capsule = key.kind == Kind.ENTER || key.kind == Kind.SYMBOLS || key.kind == Kind.LETTERS
+        val radius = if (capsule) (b - t) / 2 else minOf(6f * density, board.keyWidth * 0.17f)
         paint.color = when {
             pressed -> theme.pressedKey
-            key.kind == Kind.ENTER -> theme.fill
+            key.kind == Kind.ENTER -> theme.specialKey
             special -> theme.specialKey
             else -> theme.key
         }
         if (borders || pressed || special) canvas.drawRoundRect(l, t, r, b, radius, radius, paint)
+        if (key === released && !pressed) {
+            val left = 1f - (SystemClock.uptimeMillis() - releasedAt) / 70f
+            if (left > 0f) {
+                paint.color = Colours.withAlpha(theme.pressedKey, (200 * left * left).toInt())
+                canvas.drawRoundRect(l, t, r, b, radius, radius, paint)
+                postInvalidateOnAnimation()
+            } else released = null
+        }
         // One shader per row lights the top of each outline and fades below it.
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = density * 0.9f
+        paint.strokeWidth = density * 0.5f
         paint.shader = edgeShader(t, b)
         if (borders) canvas.drawRoundRect(l, t, r, b, radius, radius, paint)
         paint.shader = null
         paint.style = Paint.Style.FILL
 
         val x = key.centreX
-        label.color = if (key.kind == Kind.ENTER && !pressed) theme.onFill else theme.text
+        label.color = if (!pressed && (key.kind == Kind.ENTER || key.kind == Kind.SHIFT && (shifted || capsLock))) theme.accent else theme.text
         when (key.kind) {
             Kind.TEXT -> {
                 // Letters sit a little lower and smaller where there is a corner mark, so the two never touch.
                 val marked = key.hint.isNotEmpty()
-                val narrow = r - l < 36 * density
-                write(canvas, face(key), if (marked && narrow) x - density else x, key.centreY + if (marked) 3 * density else 0f, if (marked && narrow) 21f else 23f, r - l)
+                val narrow = r - l < 30 * density
+                write(canvas, face(key), if (marked && narrow) x - density else x, key.centreY + if (marked) 3 * density else 0f, minOf((if (marked && narrow) 23f else 27f) * letterScale, board.rowHeight * 0.62f / density, board.keyWidth * 0.83f / density), r - l)
                 if (key.hint.isNotEmpty()) {
                     label.color = theme.hint
                     write(canvas, key.hint, r - 6.5f * density, t + 8 * density, 10f, r - l)
                 }
             }
-            Kind.SPACE -> { label.color = theme.hint; write(canvas, spaceLabel, x, key.centreY, 13f, r - l) }
-            Kind.ENTER -> if (enterLabel.isEmpty()) drawIcon(canvas, key) else write(canvas, enterLabel, x, key.centreY, 14f, r - l)
-            Kind.SYMBOLS -> write(canvas, "123", x, key.centreY, 15f, r - l)
+            Kind.SPACE -> Unit // TalkBack still announces the language through KeyReader.
+            Kind.ENTER -> drawIcon(canvas, key)
+            Kind.SYMBOLS -> write(canvas, "?123", x, key.centreY, 15f, r - l)
             Kind.MORE_SYMBOLS -> write(canvas, "#+=", x, key.centreY, 15f, r - l)
             Kind.LETTERS -> write(canvas, "abc", x, key.centreY, 15f, r - l)
             Kind.SHIFT, Kind.DELETE, Kind.EMOJI -> drawIcon(canvas, key)
@@ -240,10 +263,11 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     }
 
     private fun drawIcon(canvas: Canvas, key: Key) {
-        val s = 9.5f * density
-        val (x, y) = key.centreX to key.centreY
+        val s = minOf(11.5f * density, board.keyWidth * 0.32f, board.rowHeight * 0.32f)
+        val x = key.centreX
+        val y = key.centreY
         icon.reset()
-        paint.color = if (key.kind == Kind.ENTER) label.color else theme.text
+        paint.color = label.color
         paint.strokeWidth = 1.8f * density
         paint.strokeJoin = Paint.Join.ROUND
         paint.strokeCap = Paint.Cap.ROUND
@@ -262,9 +286,22 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
                 icon.moveTo(x, y - s * 0.3f); icon.lineTo(x + s * 0.6f, y + s * 0.3f)
                 icon.moveTo(x + s * 0.6f, y - s * 0.3f); icon.lineTo(x, y + s * 0.3f)
             }
-            Kind.ENTER -> {
-                icon.moveTo(x + s, y - s * 0.7f); icon.lineTo(x + s, y + s * 0.2f); icon.lineTo(x - s, y + s * 0.2f)
-                icon.moveTo(x - s * 0.4f, y - s * 0.4f); icon.lineTo(x - s, y + s * 0.2f); icon.lineTo(x - s * 0.4f, y + s * 0.8f)
+            Kind.ENTER -> when (enterLabel) {
+                "Done" -> {
+                    icon.moveTo(x - s, y); icon.lineTo(x - s * 0.35f, y + s * 0.6f); icon.lineTo(x + s, y - s * 0.8f)
+                }
+                "Search" -> {
+                    icon.addCircle(x - s * 0.2f, y - s * 0.2f, s * 0.65f, Path.Direction.CW)
+                    icon.moveTo(x + s * 0.3f, y + s * 0.3f); icon.lineTo(x + s, y + s)
+                }
+                "Go", "Next", "Send" -> {
+                    icon.moveTo(x - s, y); icon.lineTo(x + s, y)
+                    icon.moveTo(x + s * 0.3f, y - s * 0.7f); icon.lineTo(x + s, y); icon.lineTo(x + s * 0.3f, y + s * 0.7f)
+                }
+                else -> {
+                    icon.moveTo(x + s, y - s * 0.7f); icon.lineTo(x + s, y + s * 0.2f); icon.lineTo(x - s, y + s * 0.2f)
+                    icon.moveTo(x - s * 0.4f, y - s * 0.4f); icon.lineTo(x - s, y + s * 0.2f); icon.lineTo(x - s * 0.4f, y + s * 0.8f)
+                }
             }
             else -> {
                 icon.addCircle(x, y, s, Path.Direction.CW)
@@ -293,7 +330,11 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 // A second thumb landing types the first key, so fast typing keeps its order.
-                fingers.values.filter { !it.gliding }.forEach(::finish)
+                val previous = active
+                if (previous?.gliding == true) return true
+                fingers.clear()
+                active = null
+                if (previous != null) finish(previous)
                 press(e.getPointerId(i), e.getX(i), e.getY(i))
             }
             MotionEvent.ACTION_MOVE -> for (p in 0 until e.pointerCount) {
@@ -302,7 +343,10 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
                 move(finger, e.getX(p), e.getY(p))
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
-                fingers.remove(e.getPointerId(i))?.let(::finish)
+                val finger = fingers.remove(e.getPointerId(i)) ?: return true
+                active = null
+                if (finger.gliding) move(finger, e.getX(i), e.getY(i))
+                finish(finger)
                 invalidate()
             }
             MotionEvent.ACTION_CANCEL -> cancelFingers()
@@ -316,10 +360,11 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         finger.path += x
         finger.path += y
         stickAt?.let { (sx, sy) -> finger.onStick = stickOn && fingers.isEmpty() && key.kind == Kind.TEXT && hypot(x - sx, y - sy) <= Stick.GRIP * density }
+        active = finger
         fingers[id] = finger
         listener.onPress(key.kind, held = false)
         timer.removeCallbacksAndMessages(null)
-        if (preview && key.kind == Kind.TEXT) popup.show(place(key), listOf(face(key)))
+        if (preview && key.kind == Kind.TEXT) popup.show(place(key), listOf(face(key))) else popup.hide()
         when {
             key.kind == Kind.DELETE -> {
                 // Delete acts at once and then repeats, getting faster.
@@ -467,7 +512,10 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         finger.path += y
         if (!finger.gliding) {
             val letter = finger.key.text.singleOrNull()?.isWordPart() == true
-            val far = hypot(x - finger.x, y - finger.y) > board.keyWidth * 0.8f
+            val dx = abs(x - finger.x)
+            val dy = y - finger.y
+            val pullingMark = flick && finger.key.hint.isNotEmpty() && dx < board.keyWidth * 0.5f && dy in 0f..rowHeight * 1.6f
+            val far = !pullingMark && hypot(dx, dy) > board.keyWidth * 0.92f
             if (glideEnabled && letter && far && fingers.size == 1 && board.keyAt(x, y) !== finger.key) {
                 finger.gliding = true
                 popup.hide()
@@ -495,16 +543,20 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     }
 
     private fun finish(finger: Finger) {
+        if (animateKeys && !finger.gliding && !finger.pushing && !finger.choosing) {
+            released = finger.key
+            releasedAt = SystemClock.uptimeMillis()
+        }
         timer.removeCallbacksAndMessages(null)
         if (finger.pushing) { finger.pushing = false; finger.onStick = false; stick.reset(); invalidate(); return }
         val picked = if (finger.choosing && !finger.done) popup.choice() else null
-        popup.hide()
+        if (finger.choosing || finger.gliding) popup.hide() else popup.release()
         if (finger.choosing) {
             finger.done = true
             picked?.let(listener::onText)
             return
         }
-        if (flick && !finger.done && finger.key.hint.isNotEmpty() && flicked(finger)) {
+        if (flick && !finger.gliding && !finger.done && finger.key.hint.isNotEmpty() && flicked(finger)) {
             finger.done = true
             trailSize = 0
             listener.onText(finger.key.hint)
@@ -528,6 +580,8 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     private fun cancelFingers() {
         timer.removeCallbacksAndMessages(null)
         fingers.clear()
+        active = null
+        released = null
         stick.reset()
         popup.hide()
         trailSize = 0

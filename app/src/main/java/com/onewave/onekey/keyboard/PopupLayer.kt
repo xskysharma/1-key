@@ -22,17 +22,22 @@ class PopupLayer(context: Context) : View(context) {
     private var options: List<String> = emptyList()
     private var cell = 0f
     private var selected = 0
+    private val dismiss = Runnable { hide() }
+    fun release() {
+        if (options.size == 1) postDelayed(dismiss, 48L) else hide()
+    }
 
     init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
 
     /** [key] is in this view's coordinates. */
     fun show(key: RectF, choices: List<String>) {
+        removeCallbacks(dismiss)
         options = choices
         selected = 0
-        cell = maxOf(key.width() * 0.98f, 40 * density).coerceAtMost((width - 12 * density) / choices.size)
+        cell = (if (choices.size == 1) (key.width() * 1.48f).coerceIn(44 * density, 58 * density) else maxOf(key.width() * 0.98f, 40 * density)).coerceAtMost((width - 12 * density) / choices.size)
         val total = cell * choices.size
         val left = (key.centerX() - cell / 2).coerceIn(6 * density, maxOf(6 * density, width - total - 6 * density))
-        val height = (key.height() * 0.95f).coerceIn(44 * density, 58 * density)
+        val height = if (choices.size == 1) cell else (key.height() * 0.95f).coerceIn(44 * density, 58 * density)
         val top = maxOf(2 * density, key.top + 4 * density - height)
         box.set(left, top, left + total, top + height)
         invalidate()
@@ -47,6 +52,7 @@ class PopupLayer(context: Context) : View(context) {
     fun choice(): String? = options.getOrNull(selected)
 
     fun hide() {
+        removeCallbacks(dismiss)
         if (options.isEmpty()) return
         options = emptyList()
         invalidate()
@@ -57,12 +63,12 @@ class PopupLayer(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         if (options.isEmpty()) return
-        val radius = 14 * density
+        val radius = if (options.size == 1) cell / 2 else 14 * density
         fill.color = theme.solid
         canvas.drawRoundRect(box, radius, radius, fill)
         fill.style = Paint.Style.STROKE
-        fill.strokeWidth = 1.2f * density
-        fill.color = theme.fill
+        fill.strokeWidth = 0.8f * density
+        fill.color = theme.edge
         canvas.drawRoundRect(box, radius, radius, fill)
         fill.style = Paint.Style.FILL
         options.forEachIndexed { i, text ->
@@ -74,7 +80,7 @@ class PopupLayer(context: Context) : View(context) {
                 canvas.drawRoundRect(left + m, box.top + m, left + cell - m, box.bottom - m, radius - m, radius - m, fill)
             }
             label.color = if (chosen) theme.onFill else theme.text
-            label.textSize = 26 * density
+            label.textSize = (if (options.size == 1) 30 else 26) * density
             val wide = label.measureText(text)
             if (wide > cell * 0.86f) label.textSize *= cell * 0.86f / wide
             canvas.drawText(text, left + cell / 2, box.centerY() - (label.ascent() + label.descent()) / 2, label)
