@@ -332,7 +332,8 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
                 // A second thumb landing types the first key, so fast typing keeps its order.
                 val previous = active
                 if (previous?.gliding == true) return true
-                fingers.clear()
+                removeCallbacks(stickFrame)
+        fingers.clear()
                 active = null
                 if (previous != null) finish(previous)
                 press(e.getPointerId(i), e.getX(i), e.getY(i))
@@ -548,7 +549,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
             releasedAt = SystemClock.uptimeMillis()
         }
         timer.removeCallbacksAndMessages(null)
-        if (finger.pushing) { finger.pushing = false; finger.onStick = false; stick.reset(); invalidate(); return }
+        if (finger.pushing) { finger.pushing = false; finger.onStick = false; removeCallbacks(stickFrame); stick.reset(); invalidate(); return }
         val picked = if (finger.choosing && !finger.done) popup.choice() else null
         if (finger.choosing || finger.gliding) popup.hide() else popup.release()
         if (finger.choosing) {
@@ -579,6 +580,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
 
     private fun cancelFingers() {
         timer.removeCallbacksAndMessages(null)
+        removeCallbacks(stickFrame)
         fingers.clear()
         active = null
         released = null
