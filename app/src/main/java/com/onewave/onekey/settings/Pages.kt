@@ -127,6 +127,7 @@ fun SettingsActivity.HomePage() {
     }
     Heading("Tools")
     Card {
+        Line(Icon.TOOLS, "Toolbar shortcuts", prefs.toolbar.replaceFirstChar { it.uppercase() }, onClick = { part = 3; tab = 3 })
         Line(Icon.CLIPBOARD, "Clipboard", if (prefs.clipboard) "History on" else "History off", onClick = { part = 3; tab = 3 })
         Line(Icon.TRANSLATE, "Translate", Service.find(prefs.translateService).label, onClick = { part = 0; tab = 3 })
         Line(Icon.MIC, "Voice typing", "Works offline", onClick = { part = 2; tab = 3 })
@@ -134,7 +135,7 @@ fun SettingsActivity.HomePage() {
     Heading("Quick controls")
     Tiles {
         fun set(change: () -> Unit) { change(); changes++ }
-        Toggle(Icon.INCOGNITO, "Incognito", "Nothing is remembered.", prefs.incognito) { set { prefs.incognito = it } }
+        Toggle(Icon.INCOGNITO, "Incognito", "Pause word learning and clipboard history.", prefs.incognito) { set { prefs.incognito = it } }
         Toggle(Icon.GRAMMAR, "Grammar fixes", "Offered when you pause.", prefs.liveGrammar) { set { prefs.liveGrammar = it } }
         Toggle(Icon.SOUND, "Key sounds", "A soft click on each press.", value = prefs.sound) { set { prefs.sound = it } }
         Toggle(Icon.NUMBERS, "Number row", value = prefs.numberRow) { set { prefs.numberRow = it } }
@@ -274,6 +275,8 @@ fun SettingsActivity.LookPage(part: Int) {
             }
         }
         2 -> Tiles {
+            Heading("Key lettering")
+            Choice(listOf("system" to "Device font", "figtree" to "Figtree"), if (prefs.bundledFont) "figtree" else "system") { set { prefs.bundledFont = it == "figtree" } }
             Slide("Letter size", prefs.letterSize, 80..120, "%") { set { prefs.letterSize = it } }
             Slide("Keyboard height", prefs.height, 80..140, "%") { set { prefs.height = it } }
             Heading("Keys")
@@ -393,14 +396,18 @@ fun SettingsActivity.TypingPage(part: Int) {
             Heading("Key feedback")
             Toggle(Icon.SOUND, "Key sounds", "A soft click on each press.", value = prefs.sound) { set { prefs.sound = it } }
             if (prefs.sound) Slide("Volume", prefs.volume, 5..100, "%") { prefs.volume = it }
-            Slide("Vibration", prefs.vibration, 0..100, "%") { prefs.vibration = it }
+            val feedback = remember { com.onewave.onekey.keyboard.Feel(this@TypingPage, prefs) }
+            Slide("Vibration strength", prefs.vibration, 0..100, "%") {
+                prefs.vibration = it
+                feedback.preview()
+            }
             Slide("Touch and hold duration", prefs.holdDelay, 150..700, " ms", 10) { prefs.holdDelay = it }
         }
         else -> {
             var sure by remember { mutableStateOf(false) }
             Tiles {
                 Toggle(Icon.LOCK, "Learn my style", "Kept only on this phone.", prefs.learn) { set { prefs.learn = it } }
-                Toggle(Icon.INCOGNITO, "Incognito", "Nothing is remembered.", prefs.incognito) { set { prefs.incognito = it } }
+                Toggle(Icon.INCOGNITO, "Incognito", "Pause word learning and clipboard history.", prefs.incognito) { set { prefs.incognito = it } }
                 Card {
                     Line(Icon.BIN, "Forget learned words", if (sure) "This cannot be undone." else "Start again with the built-in words.") {
                         Action(if (sure) "Forget" else "Clear", main = sure) { if (sure) { OneKeyService.forgetAll(this@TypingPage); say("Learned words are gone") }; sure = !sure }
@@ -477,6 +484,14 @@ fun SettingsActivity.ToolsPage(part: Int) {
     } }
     }
     if (part == 3) {
+        Heading("Toolbar shortcuts")
+        Choice(listOf("standard" to "Standard", "edit" to "Editing", "compact" to "Compact"), prefs.toolbar) { set { prefs.toolbar = it } }
+        Text(when (prefs.toolbar) {
+            "edit" -> "Undo, redo, clipboard, text editing, grammar and settings. Undo and redo depend on the app."
+            "compact" -> "Clipboard, translation, voice and settings with larger tap targets."
+            else -> "Clipboard, translation, grammar, voice, search and settings."
+        }, Modifier.padding(12.dp), c(glass.hint), fontSize = 14.sp, lineHeight = 20.sp)
+        Heading("Clipboard")
         Tiles {
             Toggle(Icon.CLIPBOARD, "Keep what I copy", "Private text is never kept.", prefs.clipboard) { set { prefs.clipboard = it } }
         }

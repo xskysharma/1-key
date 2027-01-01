@@ -47,6 +47,8 @@ class Prefs(context: Context) {
     var flickSymbols by flag(false)
     /** Keyboard height in percent. */
     var height by number(100)
+    var bundledFont by flag(false)
+    var toolbar by text("standard")
     var letterSize by number(100)
     var emojiCount by number(10)
     /** "full", "left", "right" or "floating". */
@@ -79,7 +81,7 @@ class Prefs(context: Context) {
     var preview by flag(true)
     var sound by flag(false)
     var volume by number(35)
-    var vibration by number(40)
+    var vibration by number(65)
     var holdDelay by number(300)
 
     // Clipboard

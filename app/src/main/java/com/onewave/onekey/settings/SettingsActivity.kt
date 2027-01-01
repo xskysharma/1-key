@@ -84,7 +84,7 @@ class SettingsActivity : ComponentActivity() {
                 val style = if (theme.dark) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, clear)
                 enableEdgeToEdge(style, style)
             }
-            CompositionLocalProvider(LocalGlass provides theme, androidx.compose.material3.LocalTextStyle provides androidx.compose.ui.text.TextStyle(fontFamily = Figtree), LocalClock provides rememberClock()) { if (prefs.setUp) Screen() else Backdrop { Welcome() } }
+            CompositionLocalProvider(LocalGlass provides theme, androidx.compose.material3.LocalTextStyle provides androidx.compose.ui.text.TextStyle(fontFamily = Figtree), LocalClock provides rememberClock(prefs.animations)) { if (prefs.setUp) Screen() else Backdrop { Welcome() } }
         }
     }
 
@@ -180,7 +180,7 @@ private fun SettingsActivity.Screen() {
                             }
                             val wide = Modifier.widthIn(max = 652.dp).padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
                             // On a short screen the preview would leave no room for the choices.
-                            if (shown == 1 && LocalConfiguration.current.screenHeightDp >= 560) LiveKeyboard(wide)
+                            if (shown == 1 && LocalConfiguration.current.screenHeightDp >= 650) LiveKeyboard(wide)
                             if (PARTS[shown].isNotEmpty()) Choice(PARTS[shown].mapIndexed { i, name -> i.toString() to name }, inside.currentPage.toString(), wide, { inside.currentPage + inside.currentPageOffsetFraction }) { part = it.toInt() }
                         }
                         HorizontalPager(inside, Modifier.weight(1f), key = { it }) { shownPart ->

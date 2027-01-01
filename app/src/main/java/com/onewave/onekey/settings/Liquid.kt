@@ -72,10 +72,11 @@ val LocalClock = compositionLocalOf<FloatState> { mutableFloatStateOf(1f) }
 
 /** One slow clock moves every light on the page. It stands still if Android's animations are off. */
 @Composable
-fun rememberClock(): FloatState {
+fun rememberClock(enabled: Boolean = true): FloatState {
     val clock = remember { mutableFloatStateOf(1f) }
     val resolver = LocalContext.current.contentResolver
-    LaunchedEffect(Unit) {
+    LaunchedEffect(enabled) {
+        if (!enabled) return@LaunchedEffect
         if (Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f) return@LaunchedEffect
         val start = withFrameNanos { it }
         // The light is slow, so 30 steps a second look the same as 120 and save battery.
@@ -210,6 +211,9 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
     changes
     val theme = glass.let { if (prefs.photo) it.overPicture() else it }
     val clock = LocalClock.current
+    val font = if (prefs.bundledFont) Figtree else androidx.compose.ui.text.font.FontFamily.Default
+    val stickEnabled = prefs.stick
+    val animate = prefs.animations
     val board = remember(changes) { Language.find(prefs.language).board(prefs.numberRow, KeyChoice(prefs.emojiKey, prefs.commaKey, prefs.periodKey, prefs.holdSymbols)) }
     val photo = remember(changes, theme) { if (prefs.photo) Photo.load(this, theme.dark) else null }
     val veil = remember(changes, theme) { photo?.let { Photo.tint(theme, it, prefs.photoDim * 255 / 100) } }
@@ -237,8 +241,8 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
                 val t = clock.floatValue
                 // The wave drifts from corner to corner and never quite repeats.
                 val light = Offset(size.width * (0.5f + 0.62f * sin(t * 0.7f)), size.height * (0.5f + 0.5f * cos(t * 0.53f)))
-                for (key in board.rows.flatten()) {
-                    val near = exp(-hypot(key.centreX - light.x, (key.centreY - light.y) * 1.3f).let { it * it } / (size.width * size.width * 0.028f))
+                for (keys in board.rows) for (key in keys) {
+                    val near = if (!animate) 0f else exp(-hypot(key.centreX - light.x, (key.centreY - light.y) * 1.3f).let { it * it } / (size.width * size.width * 0.028f))
                     val special = key.kind != Kind.EMOJI && key.kind != Kind.SPACE && (key.kind != Kind.TEXT || key.top == board.rows.last().first().top)
                     val (at, room) = Offset(key.left + gap, key.top + vertical) to Size(key.right - key.left - 2 * gap, key.bottom - key.top - 2 * vertical)
                     val round = CornerRadius(if (key.kind == Kind.ENTER || key.kind == Kind.SYMBOLS) room.height / 2 else board.keyWidth * 0.17f)
@@ -249,12 +253,16 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
                     drawRoundRect(c(theme.accent).copy(alpha = near * 0.9f), at, room, round, Stroke(1.2.dp.toPx()))
                     val label = when (key.kind) { Kind.TEXT -> key.text; Kind.SYMBOLS -> "?123"; else -> "" }
                     if (label.isNotEmpty()) {
-                        val text = measurer.measure(label, TextStyle(c(theme.text), if (key.kind == Kind.TEXT) letterSize else 10.sp, fontFamily = Figtree), maxLines = 1)
+                        val text = measurer.measure(label, TextStyle(c(theme.text), if (key.kind == Kind.TEXT) letterSize else 10.sp, fontFamily = font), maxLines = 1)
                         drawText(text, topLeft = Offset(key.centreX - text.size.width / 2, key.centreY - text.size.height / 2))
                     } else {
                         val icon = when (key.kind) { Kind.SHIFT -> Icon.UP; Kind.DELETE -> Icon.DELETE; Kind.EMOJI -> Icon.EMOJI; Kind.ENTER -> Icon.ENTER; else -> null }
                         if (icon != null) glyph(icon, if (enter) c(theme.accent) else c(theme.text), Offset(key.centreX, key.centreY), 17.dp.toPx())
                     }
+                }
+                if (stickEnabled) com.onewave.onekey.keyboard.Stick.place(board)?.let { (x, y) ->
+                    drawCircle(c(theme.solid), 5.dp.toPx(), Offset(x, y))
+                    drawCircle(c(theme.accent), 3.5.dp.toPx(), Offset(x, y))
                 }
             },
     )

@@ -126,7 +126,7 @@ fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> U
 fun Heading(text: String) = Text(text, Modifier.layoutId("wide").padding(start = 6.dp, top = 24.dp, bottom = 12.dp), c(glass.accent), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
 
 @Composable
-fun Line(icon: Icon?, title: String, detail: String = "", onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
+fun Line(icon: Icon?, title: String, detail: String = "", onClick: (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).heightIn(min = 68.dp).padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -140,8 +140,7 @@ fun Line(icon: Icon?, title: String, detail: String = "", onClick: (() -> Unit)?
             if (detail.isNotEmpty()) Text(detail, Modifier.padding(top = 2.dp), c(glass.hint), fontSize = 14.sp, lineHeight = 19.sp)
         }
         Spacer(Modifier.width(10.dp))
-        trailing()
-        if (onClick != null) Glyph(Icon.RIGHT, c(glass.hint), 18)
+        if (trailing != null) trailing() else if (onClick != null) Glyph(Icon.RIGHT, c(glass.hint), 18)
     }
 }
 
