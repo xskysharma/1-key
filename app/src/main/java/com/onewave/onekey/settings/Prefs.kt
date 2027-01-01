@@ -34,6 +34,7 @@ class Prefs(context: Context) {
     var photoDim by number(10)
     /** The painted background in use, or empty for the user's own photo. */
     var scene by text("")
+    var keyMaterial by text("satin")
     var keyBorders by flag(true)
     var animations by flag(true)
 

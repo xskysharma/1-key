@@ -68,12 +68,25 @@ data class KeyboardTheme(
     val onFill: Int = onAccent,
     /** A shade white text is always clear on. */
     val deep: Int = accent,
+    val satin: Boolean = false,
 ) {
     /** For menus that must cover what is under them. */
     val solid get() = Colours.over(key, backdrop or (0xFF shl 24))
 
     /** The board colour with nothing behind it, for full screens. */
     val solidBack get() = Colours.over(backdrop, if (dark) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
+
+    /** A tactile, subdued material with theme colour in the undertone and action accents. */
+    fun asSatin(): KeyboardTheme {
+        if (satin) return this
+        val base = Colours.over(Colours.withAlpha(accent, if (dark) 12 else 9), solidBack)
+        val cap = Colours.over(Colours.withAlpha(0xFFFFFFFF.toInt(), if (dark) 25 else 170), base)
+        val special = Colours.over(Colours.withAlpha(if (dark) 0xFFFFFFFF.toInt() else deep, if (dark) 14 else 23), base)
+        return copy(backdrop = base, key = cap, specialKey = special,
+            pressedKey = Colours.over(Colours.withAlpha(accent, if (dark) 73 else 36), cap),
+            edge = if (dark) 0x24FFFFFF else 0x22000000,
+            glowLeft = 0, glowRight = 0, satin = true).readable()
+    }
 
     /** Over a picture, smoked glass keys keep white text clear without greying the picture. */
     fun overPicture() = if (dark) copy(key = 0x57000000, specialKey = 0x80000000.toInt(), edge = 0x66FFFFFF) else this

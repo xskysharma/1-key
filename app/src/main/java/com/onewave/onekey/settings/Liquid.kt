@@ -246,11 +246,12 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
                     drawText(ink, topLeft = Offset(x - ink.size.width / 2, toolbarY - ink.size.height / 2))
                 }
                 drawCircle(c(theme.fill), 13.dp.toPx(), Offset(size.width - 22.dp.toPx(), toolbarY))
-                glyph(Icon.MIC, c(theme.onFill), Offset(size.width - 22.dp.toPx(), toolbarY), 18.dp.toPx())
+                glyph(Icon.VOICE_WAVE, c(theme.onFill), Offset(size.width - 22.dp.toPx(), toolbarY), 18.dp.toPx())
                 if (standard) {
                     val railGap = 5.dp.toPx()
-                    val slot = (size.width - 5 * railGap) / 4
-                    listOf(Icon.GRAMMAR, Icon.GIF, Icon.SEARCH, Icon.SPARK).forEachIndexed { i, ic ->
+                    val count = if (size.width / density >= 310) 5 else 4
+                    val slot = (size.width - (count + 1) * railGap) / count
+                    listOf(Icon.GRAMMAR, Icon.GIF, Icon.SEARCH, Icon.SPARK, Icon.TRANSLATE).take(if (size.width / density >= 310) 5 else 4).forEachIndexed { i, ic ->
                         val at = Offset(railGap + i * (slot + railGap), 35.dp.toPx())
                         val room = Size(slot, 26.dp.toPx())
                         drawRoundRect(c(theme.specialKey), at, room, CornerRadius(12.dp.toPx()))
@@ -272,7 +273,7 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
                     val near = if (!animate) 0f else exp(-hypot(key.centreX - light.x, (key.centreY - light.y) * 1.3f).let { it * it } / (size.width * size.width * 0.028f))
                     val special = key.kind != Kind.EMOJI && key.kind != Kind.SPACE && (key.kind != Kind.TEXT || key.top == board.rows.last().first().top)
                     val (at, room) = Offset(key.left + gap, key.top + vertical) to Size(key.right - key.left - 2 * gap, key.bottom - key.top - 2 * vertical)
-                    val round = CornerRadius(if (key.kind == Kind.ENTER || key.kind == Kind.SYMBOLS) room.height / 2 else board.keyWidth * 0.17f)
+                    val round = CornerRadius(if (theme.satin) minOf(room.width * 0.26f, room.height * 0.28f, 9.dp.toPx()) else if (key.kind == Kind.ENTER || key.kind == Kind.SYMBOLS) room.height / 2 else board.keyWidth * 0.17f)
                     val enter = key.kind == Kind.ENTER
                     if (borders || special) drawRoundRect(if (special) c(theme.specialKey) else c(theme.key), at, room, round)
                     // Text must stay clear, so the light is strongest on the rim.
@@ -284,12 +285,7 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
                         drawText(text, topLeft = Offset(key.centreX - text.size.width / 2, key.centreY - text.size.height / 2))
                     } else if (key.kind == Kind.EMOJI) {
                         val r = minOf(9.dp.toPx(), room.width * 0.35f, room.height * 0.36f)
-                        val middle = Offset(key.centreX, key.centreY)
-                        val face = c(if (theme.dark) 0xFF111318.toInt() else 0xFFF8F9FC.toInt())
-                        drawCircle(c(theme.text), r, middle)
-                        drawCircle(face, r * 0.095f, middle + Offset(-r * 0.30f, -r * 0.23f))
-                        drawCircle(face, r * 0.095f, middle + Offset(r * 0.30f, -r * 0.23f))
-                        drawArc(face, 23f, 134f, false, middle + Offset(-r*0.38f,-r*0.17f), Size(r*0.76f,r*0.60f), style = Stroke(r*0.125f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                        glyph(Icon.EMOJI, c(theme.text), Offset(key.centreX, key.centreY), r / 0.40f)
                     } else if (key.kind == Kind.SPACE) {
                         val text = measurer.measure(language.name, TextStyle(c(theme.hint), 9.sp, fontFamily = font), maxLines = 1)
                         if (text.size.width < room.width - 4) drawText(text, topLeft = Offset(key.centreX - text.size.width / 2, key.centreY - text.size.height / 2))

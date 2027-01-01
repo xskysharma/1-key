@@ -114,15 +114,15 @@ class Translator(private val context: Context, private val prefs: Prefs) {
     private val secrets = Secrets(context)
     private val script by lazy { hindiScript(context) }
 
-    fun translate(text: String, from: String, to: String): String {
+    fun translate(text: String, from: String, to: String, allowOnline: Boolean = true): String {
         if (text.isBlank() || from == to) return text
         // Hinglish is Hindi in English letters, so it travels as Hindi.
         if (from == "en-hi") {
             val hindi = script.convert(text)
-            return if (to == "hi") hindi else translate(hindi, "hi", to)
+            return if (to == "hi") hindi else translate(hindi, "hi", to, allowOnline)
         }
-        if (to == "en-hi") return Roman.write(if (from == "hi") text else translate(text, from, "hi"))
-        val service = Service.find(prefs.translateService)
+        if (to == "en-hi") return Roman.write(if (from == "hi") text else translate(text, from, "hi", allowOnline))
+        val service = if (allowOnline) Service.find(prefs.translateService) else Service.OFFLINE
         if (service == Service.OFFLINE) {
             if (!OfflineTranslator.available) throw NetError("This phone is too old for private translation. Pick an online service in settings.")
             val route = models.route(from, to)

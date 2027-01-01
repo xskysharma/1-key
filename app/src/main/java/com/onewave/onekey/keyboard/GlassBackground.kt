@@ -69,6 +69,7 @@ object Photo {
 
 /** The tinted glass behind the keys, with a soft light in two corners. */
 class GlassBackground(private val theme: KeyboardTheme, context: Context? = null) : Drawable() {
+    private val grain by lazy { Satin() }
     private val left = Paint(Paint.ANTI_ALIAS_FLAG)
     private val right = Paint(Paint.ANTI_ALIAS_FLAG)
     private val photo = context?.let { c -> Prefs(c).takeIf { it.photo }?.let { Photo.load(c, theme.dark) } }
@@ -103,6 +104,7 @@ class GlassBackground(private val theme: KeyboardTheme, context: Context? = null
         if (photo == null) {
             canvas.drawRect(bounds, left)
             canvas.drawRect(bounds, right)
+            if (theme.satin) grain.draw(canvas, bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat(), 0f)
         }
     }
 

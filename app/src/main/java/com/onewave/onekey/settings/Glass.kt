@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -86,8 +87,19 @@ fun Glyph(icon: Icon, colour: Color, size: Int = 22) {
     Box(Modifier.size(size.dp).drawBehind { glyph(icon, colour, center, this.size.width) })
 }
 
-fun DrawScope.glyph(icon: Icon, colour: Color, middle: Offset, size: Float) = translate(middle.x - size / 2, middle.y - size / 2) {
-    scale(size / 24f, pivot = Offset.Zero) { drawPath(icon.path.asComposePath(), colour, style = Stroke(1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+fun DrawScope.glyph(icon: Icon, colour: Color, middle: Offset, size: Float) {
+    if (icon == Icon.EMOJI) {
+        val r = size * 0.40f
+        val ink = colour.luminance()
+        val face = if (ink > 0.35f) Color(0xFF101216) else Color(0xFFF8F9FC)
+        drawCircle(colour, r, middle)
+        drawCircle(face, r * 0.103f, middle + Offset(-r * 0.31f, -r * 0.23f))
+        drawCircle(face, r * 0.103f, middle + Offset(r * 0.31f, -r * 0.23f))
+        drawArc(face, 25f, 130f, false, middle + Offset(-r * 0.39f, -r * 0.13f),
+            androidx.compose.ui.geometry.Size(r * 0.78f, r * 0.57f), style = Stroke(r * 0.14f, cap = StrokeCap.Round))
+    } else translate(middle.x - size / 2, middle.y - size / 2) {
+        scale(size / 24f, pivot = Offset.Zero) { drawPath(icon.path.asComposePath(), colour, style = Stroke(1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+    }
 }
 
 /** The rich colour of buttons and badges, deeper towards one corner. The label stays clear on both ends. */

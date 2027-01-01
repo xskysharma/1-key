@@ -77,12 +77,14 @@ class Deck(
         addView(popup, LayoutParams(MATCH, MATCH))
         arrange()
         setOnApplyWindowInsetsListener { _, insets ->
+            val before = bars
             bars = if (Build.VERSION.SDK_INT >= 30) {
                 insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()).let { Rect(it.left, it.top, it.right, it.bottom) }
             } else {
                 @Suppress("DEPRECATION")
                 insets.run { Rect(systemWindowInsetLeft, systemWindowInsetTop, systemWindowInsetRight, systemWindowInsetBottom) }
             }
+            if (bars != before) pad()
             insets
         }
     }

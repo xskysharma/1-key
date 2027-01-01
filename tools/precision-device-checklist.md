@@ -19,3 +19,9 @@ App-provided formatting controls for rich text (bold, links, attachments and che
 - Switch emoji artwork/device style and grid density; check skin tones, local recents, search, long presses and portrait, split and narrow widths. Verify personal recent emoji do not appear in incognito mode.
 - Create, search, rename and delete a snippet, test duplicate triggers, multiline text, Unicode, saved URLs and changing a trigger while retaining its contents.
 - Type !e to find !email and !example, then explicitly tap a match or press Space after an exact trigger; check undo chip and Backspace restore the original trigger. Confirm no expansion mid-word, in URLs/emails, selected text, password/literal/no-personalised-learning fields, internal search or incognito mode. Turn off each snippet toggle independently. Check stale chips cannot insert into a different editor.
+
+## Android-native writing actions and finish
+- On supported apps, select editable and read-only text; open 1-key writing tools, cancel, apply an explicitly reviewed replacement, and verify read-only text never receives a replacement action.
+- Send plain text to 1-key through the sharesheet; open studio, run each local action, copy and share results. Verify selected/shared text is not saved, no network is used, oversized selections are rejected, and edits cancel stale results. Verify translation requires installed offline models and never falls back online.
+- Long press the launcher icon; verify Writing tools, Snippets, Keycap design. Add the Quick Settings tile from settings and launch it while unlocked and locked, on API 26–32, 33 and 34+.
+- Check Satin and Glass on every accent, light/dark/AMOLED, user photos, number row, folded/landscape and narrow widths. Validate glyphs, filled smile, visible labels, 4/5 action rail, deletion gesture exclusivity, system Back, navigation buttons and display cutout insets. Compare frame timings on real devices.

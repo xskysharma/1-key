@@ -284,7 +284,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             // Real glass where the phone supports it. The tint alone stays readable without it.
             if (Build.VERSION.SDK_INT >= 31) {
-                w.setBackgroundBlurRadius(if (prefs.mode == "floating") 0 else (24 * resources.displayMetrics.density).toInt())
+                w.setBackgroundBlurRadius(if (prefs.mode == "floating" || deck?.theme?.satin == true) 0 else (24 * resources.displayMetrics.density).toInt())
             }
             if (Build.VERSION.SDK_INT >= 29) w.isNavigationBarContrastEnforced = false
             // Android's own arrow and globe below the keys: dark on a light theme, white on a dark one.

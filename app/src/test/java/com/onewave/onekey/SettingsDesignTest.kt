@@ -18,6 +18,18 @@ class SettingsDesignTest {
         assertTrue(SettingsIndex.search("unmatchable").isEmpty())
     }
 
+    @Test fun satinFinishPreservesAccentAndLegibility() {
+        for (pair in com.onewave.onekey.keyboard.KeyboardTheme.all) for (original in listOf(pair.first, pair.second)) {
+            val satin = original.asSatin()
+            assertTrue(satin.satin)
+            assertEquals(original.accent, satin.accent)
+            assertEquals(original.fill, satin.fill)
+            assertTrue(original.name, satin.worstContrast() >= 4.5)
+            assertEquals(satin, satin.asSatin())
+        }
+        assertEquals(4, SettingsIndex.search("android integration").first().part)
+    }
+
     @Test fun emojiGridRespectsDensityAndAvailableWidth() {
         assertEquals(5, EmojiGrid.columns(240, "balanced"))
         assertEquals(8, EmojiGrid.columns(400, "balanced"))

@@ -86,6 +86,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     var preview = true
     var showTrail = true
     var swipeDelete = true
+        set(value) { if (field != value) { field = value; placeKeys() } }
     var swipeCursor = true
     var flick = false
     var stickOn = false
@@ -112,6 +113,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         private set
 
     private val density = resources.displayMetrics.density
+    private val grain by lazy { Satin() }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
@@ -171,11 +173,12 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         board.place(side, 2 * density, usable, rowHeight, gap)
         stickAt = Stick.place(board)
         if (Build.VERSION.SDK_INT >= 29) {
-            // Swiping from Delete or Shift at the edge is for the keyboard. Without this, Android
-            // reads it as Back and closes the keyboard. Android allows 200 dp on each side.
-            val top = (height - 200 * density).toInt().coerceAtLeast(0)
-            val strip = (40 * density).toInt()
-            systemGestureExclusionRects = listOf(android.graphics.Rect(0, top, strip, height), android.graphics.Rect(width - strip, top, width, height))
+            // Preserve system Back everywhere except the actual Delete key, where a deliberate
+            // swipe deletes words. No broad edge exclusions or interference with the nav gesture.
+            systemGestureExclusionRects = if (swipeDelete) board.rows.flatten()
+                .filter { it.kind == Kind.DELETE && (it.left < 32 * density || width - it.right < 32 * density) }
+                .map { android.graphics.Rect(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) }
+            else emptyList()
         }
     }
 
@@ -229,7 +232,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
             else -> true
         }
         val capsule = key.kind == Kind.ENTER || key.kind == Kind.SYMBOLS || key.kind == Kind.LETTERS
-        val radius = if (capsule) (b - t) / 2 else minOf(8.5f * density, board.keyWidth * 0.21f)
+        val radius = if (theme.satin) minOf(if (capsule || key.kind == Kind.SPACE) 12f * density else 9f * density, (b - t) * 0.28f, (r - l) * 0.26f) else if (capsule) (b - t) / 2 else minOf(8.5f * density, board.keyWidth * 0.21f)
         paint.color = when {
             pressed -> theme.pressedKey
             key.kind == Kind.ENTER -> theme.specialKey
@@ -244,7 +247,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
                 paint.color = colour
             }
             canvas.drawRoundRect(l, t, r, b, radius, radius, paint)
-            // Cached, extremely subtle satin highlight. No bitmap noise or per-key layers.
+            // Cached, restrained keycap highlight. The optional fine grain is one repeated tile.
             paint.shader = (if (pressed) depressedMaterial else material).getOrPut(t) {
                 LinearGradient(0f, t, 0f, b, if (pressed) 0x02000000 else 0x0AFFFFFF,
                     if (pressed) 0x0D000000 else 0x08000000, Shader.TileMode.CLAMP)
@@ -252,6 +255,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
             paint.color = -1
             canvas.drawRoundRect(l, t, r, b, radius, radius, paint)
             paint.shader = null
+            if (theme.satin && !pressed) grain.draw(canvas, l, t, r, b, radius)
         }
         if (key === released && !pressed) {
             val left = 1f - (SystemClock.uptimeMillis() - releasedAt) / 70f
@@ -331,25 +335,12 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         // A filled, monochrome smile, independent of the phone's emoji font or theme.
         if (key.kind == Kind.EMOJI) {
             val radius = minOf(10.8f * density, (key.right - key.left) * 0.30f, board.rowHeight * 0.27f)
-            val disk = theme.text or (0xFF shl 24)
-            val black = 0xFF101216.toInt()
-            val white = 0xFFF8F9FC.toInt()
-            paint.style = Paint.Style.FILL
-            paint.color = disk
-            canvas.drawCircle(x, y, radius, paint)
-            paint.color = if (Colours.contrast(disk, black) >= Colours.contrast(disk, white)) black else white
-            canvas.drawCircle(x - radius * 0.30f, y - radius * 0.23f, radius * 0.095f, paint)
-            canvas.drawCircle(x + radius * 0.30f, y - radius * 0.23f, radius * 0.095f, paint)
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = radius * 0.125f
-            paint.strokeCap = Paint.Cap.ROUND
-            canvas.drawArc(x - radius * 0.38f, y - radius * 0.17f, x + radius * 0.38f, y + radius * 0.43f, 23f, 134f, false, paint)
-            paint.style = Paint.Style.FILL
+            SmileGlyph.draw(canvas, paint, x, y, radius, theme.text)
             return
         }
         icon.reset()
         paint.color = label.color
-        paint.strokeWidth = 1.8f * density
+        paint.strokeWidth = minOf(1.9f * density, s * 0.19f)
         paint.strokeJoin = Paint.Join.ROUND
         paint.strokeCap = Paint.Cap.ROUND
         paint.style = Paint.Style.STROKE

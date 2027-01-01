@@ -141,6 +141,7 @@ fun SettingsActivity.HomePage() {
         Line(Icon.CLIPBOARD, "Clipboard", if (prefs.clipboard) "History on" else "History off", onClick = { part = 3; tab = 3 })
         Line(Icon.TRANSLATE, "Translate", Service.find(prefs.translateService).label, onClick = { part = 0; tab = 3 })
         Line(Icon.MIC, "Voice typing", "Works offline", onClick = { part = 2; tab = 3 })
+        Line(Icon.OPEN, "Android integration", "Selected text, sharing and Quick Settings", onClick = { part = 4; tab = 3 })
     }
     Heading("Quick controls")
     Tiles {
@@ -292,6 +293,8 @@ fun SettingsActivity.LookPage(part: Int) {
             Slide("Keyboard height", prefs.height, 80..140, "%") { set { prefs.height = it } }
             Heading("Keys")
             Toggle(Icon.NUMBERS, "Number row", "Always above the letters.", prefs.numberRow) { set { prefs.numberRow = it } }
+            Heading("Keycap finish")
+            Choice(listOf("satin" to "Satin texture", "glass" to "Glass"), prefs.keyMaterial) { set { prefs.keyMaterial = it } }
             Toggle(Icon.KEYBOARD, "Key shapes", "Show a background behind each letter.", prefs.keyBorders) { set { prefs.keyBorders = it } }
             Toggle(Icon.SYMBOL, "Symbol hints", "Touch and hold a letter to type its symbol.", prefs.holdSymbols) { set { prefs.holdSymbols = it; if (!it) prefs.flickSymbols = false } }
             Heading("Punctuation")
@@ -601,13 +604,28 @@ fun SettingsActivity.ToolsPage(part: Int) {
         Download("voice $code", name, { voices.speech(code) != null }, { voices.size(code) }, { voices.download(code, onProgress = it) }) { voices.remove(code) }
     } }
     }
+    if (part == 4) {
+        Heading("Writing studio")
+        Card {
+            Line(Icon.SPARK, "Open writing studio", "Grammar, tone, cleanup and private translation.", onClick = { startActivity(Intent(this, com.onewave.onekey.integration.WritingActivity::class.java)) })
+            Line(Icon.EDIT, "Selected-text tools", "Select text in a supported app, then choose 1-key writing tools. Editable selections can be replaced.")
+            Line(Icon.OPEN, "Android sharesheet", "Share plain text to 1-key for review and copy or share the result.")
+        }
+        Heading("Quick access")
+        Card {
+            Line(Icon.TOOLS, "Quick Settings tile", "Open the studio from the notification shade.") {
+                Action("Add", main = false) { com.onewave.onekey.integration.SystemActions.addTile(this@ToolsPage) }
+            }
+            Line(Icon.SHORTCUT, "Launcher shortcuts", "Touch and hold the 1-key icon to open Writing, Snippets or Keycap design on supported launchers.")
+        }
+    }
     if (part == 3) {
         Heading("Toolbar shortcuts")
         Choice(listOf("standard" to "Standard", "edit" to "Editing", "compact" to "Compact"), prefs.toolbar) { set { prefs.toolbar = it } }
         Text(when (prefs.toolbar) {
             "edit" -> "Undo, redo, clipboard, text editing, grammar and settings. Undo and redo depend on the app."
             "compact" -> "Clipboard, translation, voice and settings with larger tap targets."
-            else -> "Predictions and dictation above a dedicated grammar, GIF, search and writing toolbar. More tools in the menu."
+            else -> "Predictions and dictation above a dedicated grammar, GIF, search, writing and translation toolbar (on wider screens). More tools in the menu."
         }, Modifier.padding(12.dp), c(glass.hint), fontSize = 14.sp, lineHeight = 20.sp)
         Heading("Clipboard")
         Tiles {

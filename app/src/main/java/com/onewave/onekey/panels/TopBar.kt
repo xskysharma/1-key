@@ -53,17 +53,21 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     private val dualRail = toolbar == "standard"
     private val menu = ui.iconButton(Icon.TOOLS, "Tools") { actions.onToolsPanel(!open) }
     private val language = ui.iconButton(Icon.GLOBE, "Switch language", 20) { actions.onTool(Tool.LANGUAGE) }
-    private val writing = if (dualRail) ui.iconButton(Icon.MIC, "Dictation", 20, ui.theme.onFill,
+    private val writing = if (dualRail) ui.iconButton(Icon.VOICE_WAVE, "Dictation", 21, ui.theme.onFill,
         ui.glass(20, ui.theme.fill, edge = false)) { actions.onTool(Tool.VOICE) }
         else ui.iconButton(Icon.SPARK, "Writing tools", 21) { actions.onTool(Tool.WRITE) }
     /** Always available below the candidate strip in the standard layout. */
     val quickRail = LinearLayout(ui.context).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(ui.px(6), ui.px(1), ui.px(6), ui.px(3))
-        for (tool in listOf(Tool.GRAMMAR, Tool.GIF, Tool.SEARCH, Tool.WRITE)) {
-            addView(ui.iconButton(tool.icon, tool.label, 21, background = ui.glass(16, ui.theme.specialKey)) {
+        for (tool in listOf(Tool.GRAMMAR, Tool.GIF, Tool.SEARCH, Tool.WRITE, Tool.TRANSLATE)) {
+            addView(ui.iconButton(tool.icon, tool.label, 21, background = ui.glass(12, ui.theme.specialKey)) {
                 actions.onTool(tool)
             }.sized(0, MATCH, 1f, ui.px(2)))
+        }
+        addOnLayoutChangeListener { _, l, _, r, _, _, _, _, _ ->
+            val showTranslate = r - l >= ui.px(310)
+            getChildAt(childCount - 1)?.visibility = if (showTranslate) View.VISIBLE else View.GONE
         }
         visibility = if (dualRail) View.VISIBLE else View.GONE
     }
