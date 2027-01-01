@@ -30,7 +30,8 @@ class ClipboardStore(private val context: Context, private val prefs: Prefs) {
     }
 
     /** Text copied within the last minute, offered in the top bar. */
-    fun justCopied() = clips.maxByOrNull { it.time }?.takeIf { System.currentTimeMillis() - it.time < 60_000 }
+    fun justCopied() = if (!prefs.clipboard || prefs.incognito) null else
+        clips.maxByOrNull { it.time }?.takeIf { System.currentTimeMillis() - it.time in 0L until 60_000L }
 
     private fun keep() {
         if (!prefs.clipboard || prefs.incognito) return
@@ -69,10 +70,20 @@ class ClipboardStore(private val context: Context, private val prefs: Prefs) {
 
 /** Text shortcuts: type the short form and press Space. */
 class Shortcuts(private val prefs: Prefs) {
-    fun all(): Map<String, String> = runCatching {
-        val saved = JSONObject(prefs.store.getString("shortcuts", "{}") ?: "{}")
-        saved.keys().asSequence().associateWith(saved::getString).toSortedMap()
-    }.getOrDefault(emptyMap())
+    private var cachedSource: String? = null
+    private var cached: Map<String, String> = emptyMap()
+
+    fun all(): Map<String, String> {
+        val source = prefs.store.getString("shortcuts", "{}") ?: "{}"
+        if (cachedSource != source) {
+            cached = runCatching {
+                val saved = JSONObject(source)
+                saved.keys().asSequence().associateWith(saved::getString).toSortedMap()
+            }.getOrDefault(emptyMap())
+            cachedSource = source
+        }
+        return cached
+    }
 
     fun set(short: String, full: String) = save(all() + (short.lowercase().trim() to full))
     fun remove(short: String) = save(all() - short)
