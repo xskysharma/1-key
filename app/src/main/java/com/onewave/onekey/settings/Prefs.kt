@@ -70,7 +70,7 @@ class Prefs(context: Context) {
     var glideTrail by flag(true)
     var glideDelete by flag(true)
     var glideCursor by flag(true)
-    var stick by flag(false)
+    var stick by flag(true)
     var emojiSuggestions by flag(true)
     var learn by flag(true)
     var incognito by flag(false)
