@@ -75,3 +75,28 @@ pwsh tools/build-native.ps1
 ## Licence
 
 1-key is free software under the [GPL-3.0](LICENSE). It is built on the work of many others, thanked in [NOTICE.md](NOTICE.md).
+## Screenshots
+
+The screens below were captured with version 1.0.2 installed, except the update sheet, which shows the update from 1.0.2 to 1.0.3.
+
+**Keyboard**  
+<img src="docs/872_6_zr7x.jpg" width="240" alt="1-key keyboard screenshot (captured with version 1.0.2 installed)">
+
+**Keyboard**  
+<img src="docs/873_5_o4ur.jpg" width="240" alt="1-key keyboard screenshot (captured with version 1.0.2 installed)">
+
+**More tools**  
+<img src="docs/877_1_ik74.jpg" width="240" alt="1-key more tools screenshot (captured with version 1.0.2 installed)">
+
+**Translation**  
+<img src="docs/876_2_uiqd.jpg" width="240" alt="1-key translation screenshot (captured with version 1.0.2 installed)">
+
+**Settings**  
+<img src="docs/874_3_8leo.jpg" width="240" alt="1-key settings screenshot (captured with version 1.0.2 installed)">
+
+**About — version 1.0.2 installed**  
+<img src="docs/875_4_1fhy.jpg" width="240" alt="1-key About screen showing version 1.0.2 installed">
+
+**Update sheet — 1.0.2 to 1.0.3**  
+<img src="docs/880_0_yzjr.jpg" width="240" alt="1-key update sheet showing the update from version 1.0.2 to 1.0.3">
+
