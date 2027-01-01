@@ -45,9 +45,6 @@ class SettingsActivity : ComponentActivity() {
     /** Goes up when a choice changes something that is drawn elsewhere on the page. */
     var changes by mutableIntStateOf(0)
     var tab by mutableIntStateOf(0)
-    /** Set when About asks the home page to look for an update. */
-    var checkNow = false
-
     /** The section showing inside a tab. */
     var part by mutableIntStateOf(0)
 
@@ -65,7 +62,7 @@ class SettingsActivity : ComponentActivity() {
                 val style = if (theme.dark) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, clear)
                 enableEdgeToEdge(style, style)
             }
-            CompositionLocalProvider(LocalGlass provides theme, androidx.compose.material3.LocalTextStyle provides androidx.compose.ui.text.TextStyle(fontFamily = Figtree), LocalClock provides rememberClock(prefs.animations && !prefs.setUp)) { if (prefs.setUp) Screen() else Backdrop { Welcome() } }
+            CompositionLocalProvider(LocalGlass provides theme, androidx.compose.material3.LocalTextStyle provides androidx.compose.ui.text.TextStyle(fontFamily = Figtree), LocalClock provides rememberClock(prefs.animations && !prefs.setUp)) { if (prefs.setUp) { Screen(); UpdateOverlay() } else Backdrop { Welcome() } }
         }
     }
 
@@ -96,6 +93,12 @@ private fun SettingsActivity.Screen() {
     val selected = tab.coerceIn(0, TABS.lastIndex)
     val sections = SettingsIndex.parts[selected]
     val section = part.coerceIn(0, sections.lastIndex.coerceAtLeast(0))
+    val positions = rememberSaveable { IntArray(32) }
+    val pageId = selected * 6 + section
+    val pageScroll = key(pageId) { rememberScrollState(positions[pageId]) }
+    androidx.compose.runtime.DisposableEffect(pageId) {
+        onDispose { positions[pageId] = pageScroll.value }
+    }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     fun closeSearch() { searching = false; query = "" }
@@ -132,6 +135,8 @@ private fun SettingsActivity.Screen() {
                             Modifier.semantics { heading() }, color = c(glass.text), fontSize = if (compact) 22.sp else 27.sp,
                             fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
+                    if (!searching && AppUpdates.release != null && !compact)
+                        HeaderButton(Icon.DOWNLOAD, "View software update") { AppUpdates.sheet = true }
                     if (!searching) HeaderButton(Icon.SEARCH, "Search settings") { searching = true }
                 }
                 if (searching) {
@@ -157,14 +162,14 @@ private fun SettingsActivity.Screen() {
                                 Box(Modifier.clip(shape).background(c(if (on) glass.fill else glass.key))
                                     .border(1.dp, c(glass.edge).copy(alpha = 0.35f), shape)
                                     .clickable(role = Role.RadioButton) { part = n }.semantics { this.selected = on }
-                                    .heightIn(min = 44.dp).padding(horizontal = 14.dp, vertical = 10.dp), Alignment.Center) {
+                                    .heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp), Alignment.Center) {
                                     Text(label, color = c(if (on) glass.onFill else glass.text), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                 }
                             }
                         }
                     }
                     key(selected, section) {
-                        val scroll = rememberScrollState()
+                        val scroll = pageScroll
                         val scope = rememberCoroutineScope()
                         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {

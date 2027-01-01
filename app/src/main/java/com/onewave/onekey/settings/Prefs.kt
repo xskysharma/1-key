@@ -35,6 +35,7 @@ class Prefs(context: Context) {
     /** The painted background in use, or empty for the user's own photo. */
     var scene by text("")
     var keyMaterial by text("satin")
+    var oledBlack by flag(false)
     var keyBorders by flag(true)
     var animations by flag(true)
 
@@ -113,6 +114,7 @@ class Prefs(context: Context) {
 
     // Voice
     var voiceLanguage by text("")
+    var voiceVocabulary by text("")
     /** Leave out "um", "uh" and stutters. */
     var tidySpeech by flag(true)
     var automaticSpeechPunctuation by flag(true)

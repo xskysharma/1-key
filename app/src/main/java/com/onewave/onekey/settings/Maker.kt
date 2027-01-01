@@ -159,7 +159,7 @@ fun SettingsActivity.Hero() {
 /** What a new version brings, before anything is downloaded. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun UpdateSheet(release: Updater.Release, status: String, progress: Int, busy: Boolean, onLater: () -> Unit, onDownload: () -> Unit) {
+fun UpdateSheet(release: Updater.Release, status: String, progress: Int, busy: Boolean, ready: Boolean, downloading: Boolean, onLater: () -> Unit, onDownload: () -> Unit) {
     val theme = glass
     ModalBottomSheet(onLater, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Color(theme.solidBack), contentColor = c(theme.text), shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 16.dp)) {
@@ -204,12 +204,12 @@ fun UpdateSheet(release: Updater.Release, status: String, progress: Int, busy: B
                 }
             }
             if (status.isNotEmpty()) Text(status, Modifier.padding(6.dp, 8.dp, 6.dp, 0.dp), c(theme.text), fontSize = 14.sp)
-            if (busy) Box(Modifier.padding(6.dp, 10.dp, 6.dp, 0.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)).background(c(theme.specialKey))) {
+            if (downloading) Box(Modifier.padding(6.dp, 10.dp, 6.dp, 0.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)).background(c(theme.specialKey))) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(2, 100) / 100f).clip(RoundedCornerShape(50)).background(theme.rich))
             }
             Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(10.dp)) {
                 Action("Later", Modifier.weight(1f), main = false, onClick = onLater)
-                Action(if (busy) "$progress%" else "Download", Modifier.weight(1.6f), enabled = !busy, onClick = onDownload)
+                Action(when { downloading -> "Cancel $progress%"; busy -> "Checking…"; ready -> "Install"; else -> "Download" }, Modifier.weight(1.6f), enabled = !busy || downloading, onClick = onDownload)
             }
         }
     }

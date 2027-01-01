@@ -13,5 +13,6 @@ fun currentTheme(context: Context, prefs: Prefs): KeyboardTheme {
         KeyboardTheme.wallpaper(context.getColor(android.R.color.system_accent1_200), context.getColor(android.R.color.system_accent1_700), context.getColor(android.R.color.system_accent3_500), dark)
     } else if (prefs.accent == "Custom") KeyboardTheme.custom(prefs.hue, dark)
     else KeyboardTheme.find(prefs.accent, dark)
-    return if (prefs.keyMaterial == "satin") base.asSatin() else base
+    val finish = if (prefs.keyMaterial == "satin") base.asSatin() else base
+    return if (prefs.oledBlack) finish.onBlack() else finish
 }

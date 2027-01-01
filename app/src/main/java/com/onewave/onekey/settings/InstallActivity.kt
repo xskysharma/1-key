@@ -16,9 +16,10 @@ class InstallActivity : Activity() {
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION") val ask = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
-                if (state == null && ask != null) startActivity(ask)
+                if (state == null && ask != null) runCatching { startActivity(ask) }.onFailure { AppUpdates.status = "Could not open the installer. Tap Install to retry." }
             }
-            PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> Unit
+            PackageInstaller.STATUS_SUCCESS -> Unit
+            PackageInstaller.STATUS_FAILURE_ABORTED -> AppUpdates.status = "Install cancelled. Tap Install to try again."
             else -> Toast.makeText(this, "The update was not installed. Your current version still works.", Toast.LENGTH_LONG).show()
         }
         finish()

@@ -122,27 +122,32 @@ fun SettingsActivity.HomePage() {
         LiveKeyboard()
         Field(trial, "Try typing here") { trial = it }
     }
-    Heading("Appearance & layout")
+    Heading("Appearance")
     Card {
         Line(Icon.GLOBE, "Languages", prefs.languageList().joinToString { Language.find(it).name }, onClick = { part = 0; tab = 2 })
         Line(Icon.KEYBOARD, "Keys and layout", "${prefs.height}% height · " + if (prefs.numberRow) "Number row on" else "Number row off", onClick = { part = 2; tab = 1 })
         Line(Icon.THEME, "Theme", if (prefs.wallpaperColours) "Wallpaper colours" else prefs.accent, onClick = { part = 0; tab = 1 })
         Line(Icon.EMOJI, "Emoji & symbols", "Appearance, density and history", onClick = { part = 4; tab = 1 })
     }
-    Heading("Typing")
+    Heading("Typing experience")
     Card {
         Line(Icon.GRAMMAR, "Corrections and suggestions", if (prefs.autocorrect) "Auto-correction on" else "Auto-correction off", onClick = { part = 1; tab = 2 })
         Line(Icon.SHORTCUT, "Glide typing and feedback", "Gestures, vibration and sounds", onClick = { part = 2; tab = 2 })
-        Line(Icon.EDIT, "Personal dictionary", "Learning and privacy", onClick = { part = 3; tab = 2 })
+        Line(Icon.EDIT, "Keyboard position", "One hand, floating or split", onClick = { part = 3; tab = 1 })
         Line(Icon.CLIPBOARD, "Snippets & quicklinks", "Reusable text, links and replies", onClick = { part = 4; tab = 2 })
     }
-    Heading("Tools")
+    Heading("Writing and productivity")
     Card {
         Line(Icon.TOOLS, "Toolbar shortcuts", prefs.toolbar.replaceFirstChar { it.uppercase() }, onClick = { part = 3; tab = 3 })
         Line(Icon.CLIPBOARD, "Clipboard", if (prefs.clipboard) "History on" else "History off", onClick = { part = 3; tab = 3 })
         Line(Icon.TRANSLATE, "Translate", Service.find(prefs.translateService).label, onClick = { part = 0; tab = 3 })
         Line(Icon.MIC, "Voice typing", "Works offline", onClick = { part = 2; tab = 3 })
         Line(Icon.OPEN, "Android integration", "Selected text, sharing and Quick Settings", onClick = { part = 4; tab = 3 })
+    }
+    Heading("Privacy and storage")
+    Card {
+        Line(Icon.LOCK, "Personal dictionary", if (prefs.incognito) "Incognito is on" else if (prefs.learn) "Learning on this device" else "Learning off", onClick = { part = 3; tab = 2 })
+        Line(Icon.DOWNLOAD, "Offline languages", "Manage downloaded translation models", onClick = { part = 1; tab = 3 })
     }
     Heading("Quick controls")
     Tiles {
@@ -158,56 +163,10 @@ fun SettingsActivity.HomePage() {
 
 @Composable
 private fun SettingsActivity.Updates() {
-    val updater = remember { Updater(applicationContext) }
-    val scope = rememberCoroutineScope()
-    var release by remember { mutableStateOf<Updater.Release?>(null) }
-    var status by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
+    val release = AppUpdates.release
+    val status = AppUpdates.status
+    val busy = AppUpdates.busy
     var automatic by remember { mutableStateOf(prefs.updateChecks) }
-
-    var sheet by remember { mutableStateOf(false) }
-    var progress by remember { mutableStateOf(0) }
-
-    fun check(asked: Boolean) {
-        busy = true
-        if (asked) status = "Checking\u2026"
-        scope.launch {
-            val found = withContext(Dispatchers.IO) { runCatching(updater::check) }
-            busy = false
-            found.onSuccess {
-                release = it
-                status = if (it != null) "Version ${it.version} is ready." else if (asked) "You have the newest version." else ""
-                // A version put off with Later does not open by itself again.
-                if (it != null && (asked || prefs.updateLater != it.version || System.currentTimeMillis() >= prefs.updateLaterUntil)) sheet = true
-            }.onFailure { if (asked) status = if (it.message == "Not found.") "No release has been published yet." else it.message ?: "The check did not work." }
-        }
-    }
-    fun install(found: Updater.Release) {
-        if (!packageManager.canRequestPackageInstalls()) {
-            runCatching { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) }
-                .onFailure { status = "Allow 1-key to install updates in Android settings." }
-            return
-        }
-        busy = true
-        progress = 0
-        status = "Downloading…"; scope.launch {
-            val done = withContext(Dispatchers.IO) {
-                runCatching {
-                    val file = updater.fetch(found) { progress = it }
-                    updater.install(found, file, Intent(applicationContext, InstallActivity::class.java))
-                }
-            }
-            busy = false
-            status = if (done.isSuccess) "Checked and safe. Android will ask you to confirm." else done.exceptionOrNull()?.message ?: "The update did not work."
-        }
-    }
-    LaunchedEffect(Unit) {
-        val asked = checkNow
-        checkNow = false
-        if (asked || prefs.updateChecks && (prefs.updateFound.isNotEmpty() || System.currentTimeMillis() - prefs.lastUpdateCheck > 86_400_000L)) check(asked)
-    }
-    release?.let { found -> if (sheet) UpdateSheet(found, if (busy || progress > 0) status else "", progress, busy, { sheet = false; prefs.updateLater = found.version; prefs.updateLaterUntil = System.currentTimeMillis() + 86_400_000L }) { install(found) } }
-
     val deep = c(glass.deep)
     val clock = LocalClock.current
     Column(
@@ -228,7 +187,7 @@ private fun SettingsActivity.Updates() {
         if (status.isNotEmpty()) Text(status, Modifier.padding(horizontal = 18.dp, vertical = 4.dp), Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
         val found = release
         Row(Modifier.padding(12.dp, 2.dp, 12.dp, 6.dp), Arrangement.spacedBy(10.dp)) {
-            OnColour(if (found != null) "See what\u2019s new" else "Check now", Modifier.weight(1f), solid = true, enabled = !busy) { if (found != null) sheet = true else check(true) }
+            OnColour(if (found != null) "See what\u2019s new" else "Check now", Modifier.weight(1f), solid = true, enabled = !busy) { if (found != null) AppUpdates.sheet = true else AppUpdates.check(applicationContext, true) }
             OnColour(if (automatic) "Daily check on" else "Daily check off", Modifier.weight(1f), solid = false) { automatic = !automatic; prefs.updateChecks = automatic }
         }
     }
@@ -262,9 +221,9 @@ fun SettingsActivity.LookPage(part: Int) {
             Choice(listOf("satin" to "Satin", "glass" to "Glass"), prefs.keyMaterial) { set { prefs.keyMaterial = it } }
             Spacer(Modifier.height(12.dp))
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val columns = if (maxWidth >= 520.dp) 3 else 2
+                val columns = when { maxWidth >= 520.dp -> 3; maxWidth < 282.dp || resources.configuration.fontScale >= 1.6f -> 1; else -> 2 }
                 val themes = KeyboardTheme.all.map { pair ->
-                    (if (dark) pair.first else pair.second).let { if (prefs.keyMaterial == "satin") it.asSatin() else it }
+                    (if (dark) pair.first else pair.second).let { if (prefs.keyMaterial == "satin") it.asSatin() else it }.let { if (prefs.oledBlack) it.onBlack() else it }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     themes.chunked(columns).forEach { line ->
@@ -277,6 +236,7 @@ fun SettingsActivity.LookPage(part: Int) {
             }
             Spacer(Modifier.height(12.dp))
             Tiles {
+                Toggle(Icon.THEME, "OLED black", "Pure black background in dark mode. Turn off photos and scenes for a solid background.", prefs.oledBlack) { set { prefs.oledBlack = it } }
                 Toggle(Icon.THEME, "Your own colour", "Any shade, always easy to read.", prefs.accent == "Custom" && !prefs.wallpaperColours) { on -> set { prefs.accent = if (on) "Custom" else "Royal"; prefs.wallpaperColours = false } }
                 if (Build.VERSION.SDK_INT >= 31) Toggle(Icon.SPARK, "Match wallpaper", "Follows your home screen.", prefs.wallpaperColours) { set { prefs.wallpaperColours = it } }
                 if (prefs.accent == "Custom" && !prefs.wallpaperColours) Slide("Shade", prefs.hue, 0..355, "\u00B0") { set { prefs.hue = it } }
@@ -546,10 +506,11 @@ private fun SettingsActivity.ShortcutEditor(onEdit: () -> Unit) {
             if (short.isNotEmpty() && !SnippetRules.valid(short)) Text("Use letters, digits, _ or -, optionally starting with !, ; or /.", color = c(glass.hint), fontSize = 13.sp)
             else if (SnippetRules.key(short) in list && SnippetRules.key(short) != editing) Text("This trigger is already saved.", color = c(glass.hint), fontSize = 13.sp)
             Text("Expansion", color = c(glass.hint), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text("Use {{date}} for today’s date and {{time}} for local time.", color = c(glass.hint), fontSize = 13.sp)
             Field(full, "Write a reply, address, template or link") { full = it.take(SnippetRules.MAX_BODY) }
             if (full.isNotBlank()) {
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c(glass.specialKey)).padding(8.dp)) {
-                    Text("${short.ifBlank { "!trigger" }}  →  ${SnippetRules.preview(full)}", color = c(glass.text), fontSize = 13.sp)
+                    Text("${short.ifBlank { "!trigger" }}  →  ${SnippetRules.preview(SnippetRules.render(full))}", color = c(glass.text), fontSize = 13.sp)
                 }
             }
             Action(if (editing == null) "Save snippet" else "Save changes", Modifier.fillMaxWidth(), enabled = valid) {
@@ -631,6 +592,12 @@ fun SettingsActivity.ToolsPage(part: Int) {
     }
     if (part == 2) {
     val voices = remember { VoiceModels(applicationContext) }
+    var vocabulary by remember { mutableStateOf(prefs.voiceVocabulary) }
+    Tiles {
+        Line(Icon.MIC, "Personal spellings", "After dictation, replace whole phrases on this device. Separate pairs with commas. Leave blank to switch off.")
+    }
+    Field(vocabulary, "one key=1-key, sky sharma=Sky Sharma") { vocabulary = it.take(1500); prefs.voiceVocabulary = vocabulary }
+    Spacer(Modifier.height(12.dp))
     Tiles {
         Toggle(Icon.MIC, "Voice formatting", "Say new paragraph, comma, question mark or full stop in English. Pause before a command.", prefs.speechCommands) { set { prefs.speechCommands = it } }
         Toggle(Icon.MIC, "Automatic punctuation", "Adds sentence capitals and a final full stop or question mark in English.", prefs.automaticSpeechPunctuation) { set { prefs.automaticSpeechPunctuation = it } }
@@ -741,7 +708,7 @@ fun SettingsActivity.AboutPage() {
     Maker()
     Spacer(Modifier.height(12.dp))
     Card {
-        Line(Icon.DOWNLOAD, "Look for a new version", if (prefs.updateFound.isEmpty()) "You have version ${BuildConfig.VERSION_NAME}." else "Version ${prefs.updateFound} is ready.", { checkNow = true; part = 0; tab = 0 }) { Glyph(Icon.MORE, c(glass.hint)) }
+        Line(Icon.DOWNLOAD, "Look for a new version", if (prefs.updateFound.isEmpty()) "Installed version ${BuildConfig.VERSION_NAME}." else "Version ${prefs.updateFound} is ready.", { AppUpdates.check(applicationContext, true); part = 0; tab = 0 }) { Glyph(Icon.MORE, c(glass.hint)) }
         Line(Icon.SPARK, "Share 1-key", "Send the download page to a friend.", {
             startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "1-key, a free keyboard for English and Hinglish: https://github.com/xskysharma/1-key/releases/latest"), "Share 1-key"))
         }) { Glyph(Icon.MORE, c(glass.hint)) }
@@ -771,3 +738,120 @@ private val CREDITS = listOf(
     "Bergamot and Firefox Translations" to ("Private translation" to "By Mozilla and the Bergamot project, under MPL 2.0."),
     "TinyASR and Silero VAD" to ("Private voice typing" to "TinyASR by dkaraush under Apache 2.0, trained mainly on YODAS (CC BY 3.0). Silero VAD by the Silero Team under MIT."),
 )
+
+
+/** No Activity or view is held by the download. UI state is only mutated on Main. */
+internal object AppUpdates {
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate)
+    var release by mutableStateOf<Updater.Release?>(null)
+    var status by mutableStateOf("")
+    var progress by mutableIntStateOf(0)
+    var busy by mutableStateOf(false)
+    var sheet by mutableStateOf(false)
+    var downloading by mutableStateOf(false)
+    var ready by mutableStateOf<java.io.File?>(null)
+    private var stop = java.util.concurrent.atomic.AtomicBoolean()
+
+    fun check(app: android.content.Context, manual: Boolean) {
+        if (busy) { if (manual && release != null) sheet = true; return }
+        val prefs = Prefs(app)
+        val api = Updater(app)
+        if (!manual && !prefs.updateChecks) return
+        val now = System.currentTimeMillis()
+        fun offer(r: Updater.Release) {
+            if (release != r) { ready = null; progress = 0 }
+            release = r
+            status = if (ready == null) "Version " + r.version + " is available." else "Verified and ready to install."
+            sheet = manual || prefs.updateLater != r.version || now >= prefs.updateLaterUntil
+        }
+        if (!manual && (now - prefs.lastUpdateAttempt in 0L until 900_000L || now - prefs.lastUpdateCheck in 0L until 86_400_000L)) {
+            if (release == null) api.cached()?.let { offer(it) }
+            return
+        }
+        busy = true
+        status = "Checking for updates…"
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching(api::check) }
+            busy = false
+            result.onSuccess { r ->
+                if (r != null) offer(r) else {
+                    ready = null; release = null; sheet = false; progress = 0
+                    status = "You have the latest version."
+                }
+            }.onFailure {
+                if (release == null) api.cached()?.let { offer(it) }
+                if (manual && release != null) sheet = true
+                status = if (release != null) "Check failed. Showing the last known release." else "Could not check for updates. Tap Check now to retry."
+            }
+        }
+    }
+
+    fun cancel() { if (downloading) { stop.set(true); status = "Stopping download…" } }
+
+    fun runAction(app: android.content.Context, r: Updater.Release) {
+        if (busy || release != r) return
+        val api = Updater(app)
+        val file = ready
+        val token = java.util.concurrent.atomic.AtomicBoolean()
+        stop = token
+        busy = true
+        downloading = file == null
+        progress = 0
+        status = if (file == null) "Downloading…" else "Checking the APK again…"
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (file != null) {
+                        api.install(r, file, Intent(app, InstallActivity::class.java))
+                        file
+                    } else {
+                        var last = -1
+                        api.fetch(r, token::get) { percent ->
+                            if (percent != last) {
+                                last = percent
+                                scope.launch {
+                                    if (stop === token && downloading && !token.get()) {
+                                        progress = percent
+                                        if (percent == 100) status = "Verifying download…"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            downloading = false
+            busy = false
+            ready = if (token.get()) null else result.getOrNull()
+            status = when {
+                token.get() -> "Download cancelled."
+                result.isFailure -> "Could not complete the update. Tap Download to retry."
+                file == null -> "Verified. Tap Install to continue."
+                else -> "Confirm installation in Android."
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SettingsActivity.UpdateOverlay() {
+    LaunchedEffect(Unit) { AppUpdates.check(applicationContext, false) }
+    val r = AppUpdates.release ?: return
+    if (!AppUpdates.sheet) return
+    val ready = AppUpdates.ready != null
+    UpdateSheet(r, AppUpdates.status, AppUpdates.progress, AppUpdates.busy, ready, AppUpdates.downloading, {
+        AppUpdates.sheet = false
+        prefs.updateLater = r.version
+        prefs.updateLaterUntil = System.currentTimeMillis() + 86_400_000L
+    }) {
+        when {
+            AppUpdates.downloading -> AppUpdates.cancel()
+            ready && !packageManager.canRequestPackageInstalls() -> {
+                AppUpdates.status = "Allow installs in Android settings, then tap Install again."
+                runCatching { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) }
+                    .onFailure { say("Open Install unknown apps in Android settings.") }
+            }
+            else -> AppUpdates.runAction(applicationContext, r)
+        }
+    }
+}
