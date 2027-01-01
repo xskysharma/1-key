@@ -67,6 +67,14 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         set(value) { field = value; invalidate() }
     var spaceLabel = ""
         set(value) { field = value; invalidate() }
+    var useBundledFont = false
+        set(value) {
+            if (field == value) return
+            field = value
+            label.typeface = if (value) Fonts.regular(context) else android.graphics.Typeface.DEFAULT
+            metrics.clear()
+            invalidate()
+        }
     var letterScale = 1f
     var animateKeys = true
     var glideEnabled = true
@@ -82,6 +90,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     var borders = true
         set(value) { field = value; invalidate() }
     var splitOnWide = true
+        set(value) { if (field != value) { field = value; placeKeys(); invalidate() } }
     var holdDelay = 300L
     /** Height chosen by the user, where 1 is normal. */
     var scale = 1f
@@ -132,7 +141,8 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         }
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
-        pitch = KeyGrid.pitch(MeasureSpec.getSize(widthSpec).toFloat(), density, board.rows.size == 4)
+        val next = KeyGrid.pitch(MeasureSpec.getSize(widthSpec).toFloat(), density, board.rows.size == 4)
+        if (next != pitch) { pitch = next; placeKeys() }
         val height = rowHeight * board.rows.size + 6 * density
         setMeasuredDimension(MeasureSpec.getSize(widthSpec), height.toInt())
     }
@@ -158,6 +168,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     }
 
     override fun onDraw(canvas: Canvas) {
+        fontFactor = density * resources.configuration.fontScale.coerceIn(0.85f, 1.3f)
         for (row in board.rows) for (key in row) drawKey(canvas, key)
         if (stickOn) stickAt?.let { (x, y) -> drawStick(canvas, x, y) }
         if (trailSize > 0 && showTrail) {
@@ -254,12 +265,24 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         LinearGradient(0f, top, 0f, bottom, theme.edge, Colours.withAlpha(theme.edge, Colours.alpha(theme.edge) / 6), Shader.TileMode.CLAMP)
     }
 
+    private class LabelMetrics(val target: Float, val room: Float, val size: Float, val offset: Float)
+    private val metrics = HashMap<String, LabelMetrics>()
+    private var fontFactor = density
+
     private fun write(canvas: Canvas, text: String, x: Float, y: Float, sp: Float, room: Float) {
         if (text.isEmpty()) return
-        label.textSize = sp * density * resources.configuration.fontScale.coerceIn(0.85f, 1.3f)
-        val width = label.measureText(text)
-        if (width > room * 0.9f) label.textSize *= room * 0.9f / width
-        canvas.drawText(text, x, y - (label.ascent() + label.descent()) / 2, label)
+        val target = sp * fontFactor
+        var item = metrics[text]
+        if (item == null || item.target != target || item.room != room) {
+            label.textSize = target
+            val width = label.measureText(text)
+            if (width > room * 0.9f) label.textSize *= room * 0.9f / width
+            item = LabelMetrics(target, room, label.textSize, (label.ascent() + label.descent()) / 2)
+            if (metrics.size >= 384) metrics.clear()
+            metrics[text] = item
+        }
+        label.textSize = item.size
+        canvas.drawText(text, x, y - item.offset, label)
     }
 
     private fun drawIcon(canvas: Canvas, key: Key) {
@@ -333,7 +356,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
                 val previous = active
                 if (previous?.gliding == true) return true
                 removeCallbacks(stickFrame)
-        fingers.clear()
+                fingers.clear()
                 active = null
                 if (previous != null) finish(previous)
                 press(e.getPointerId(i), e.getX(i), e.getY(i))
@@ -491,11 +514,12 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         if (finger.key.kind == Kind.SPACE) {
             if (!swipeCursor) return
             val step = 9 * density
-            if (!finger.movingCursor && abs(x - finger.x) > 18 * density) {
+            if (finger.done && !finger.movingCursor) return
+            if (!finger.movingCursor && abs(x - finger.x) > 12 * density) {
                 finger.movingCursor = true
                 timer.removeCallbacksAndMessages(null)
                 finger.done = true
-                finger.cursorX = x
+                finger.cursorX = finger.x
             }
             if (finger.movingCursor) {
                 val steps = ((x - finger.cursorX) / step).toInt()

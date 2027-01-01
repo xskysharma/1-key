@@ -17,9 +17,10 @@ class Feel(context: Context, private val prefs: Prefs) {
         @Suppress("DEPRECATION")
         context.getSystemService(Vibrator::class.java)
     }
-    private val fine = Build.VERSION.SDK_INT >= 30 && vibrator.areAllPrimitivesSupported(
-        VibrationEffect.Composition.PRIMITIVE_TICK, VibrationEffect.Composition.PRIMITIVE_CLICK,
-    )
+    private val fine = Build.VERSION.SDK_INT >= 30 && runCatching {
+        vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK)
+    }.getOrDefault(false)
+    private val amplitude = vibrator.hasAmplitudeControl()
 
     // Built once for each strength. Making an effect on every key press would add delay.
     private var strength = -1
@@ -37,15 +38,21 @@ class Feel(context: Context, private val prefs: Prefs) {
     private fun effect(scale: Float, strong: Boolean): VibrationEffect? = when {
         scale <= 0f -> null
         fine && Build.VERSION.SDK_INT >= 30 -> VibrationEffect.startComposition().addPrimitive(
-            if (strong) VibrationEffect.Composition.PRIMITIVE_CLICK else VibrationEffect.Composition.PRIMITIVE_TICK,
-            scale,
+            VibrationEffect.Composition.PRIMITIVE_CLICK, scale, 0
         ).compose()
-        else -> VibrationEffect.createOneShot(if (strong) 14 else 8, (scale * 255).toInt().coerceIn(1, 255))
+        else -> VibrationEffect.createOneShot(
+            pulseDuration(scale, strong, amplitude),
+            if (amplitude) (scale * 255).toInt().coerceIn(1, 255) else VibrationEffect.DEFAULT_AMPLITUDE,
+        )
+    }
+
+    fun preview() {
+        prepare()
+        light?.let { runCatching { vibrator.vibrate(it) } }
     }
 
     fun press(kind: Kind) {
-        prepare()
-        light?.let { runCatching { vibrator.vibrate(it) } }
+        preview()
         if (prefs.sound) audio.playSoundEffect(
             when (kind) {
                 Kind.DELETE -> AudioManager.FX_KEYPRESS_DELETE
@@ -62,3 +69,8 @@ class Feel(context: Context, private val prefs: Prefs) {
         firm?.let { runCatching { vibrator.vibrate(it) } }
     }
 }
+
+
+/** Fixed-amplitude motors use duration to express the strength setting. */
+internal fun pulseDuration(scale: Float, strong: Boolean, amplitude: Boolean): Long =
+    (if (amplitude) 10L else 6L + (scale.coerceIn(0f, 1f) * 12).toLong()) + if (strong) 4L else 0L
