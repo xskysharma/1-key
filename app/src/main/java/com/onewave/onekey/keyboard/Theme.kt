@@ -95,6 +95,13 @@ data class KeyboardTheme(
             glowLeft = 0, glowRight = 0, satin = true).readable()
     }
 
+    fun onBlack(): KeyboardTheme {
+        if (!dark) return this
+        return copy(backdrop = BLACK, glowLeft = 0, glowRight = 0,
+            key = Colours.over(key, rgb(0x151519)), specialKey = Colours.over(specialKey, rgb(0x181820)),
+            edge = 0x38FFFFFF, text = WHITE).readable()
+    }
+
     /** Over a picture, smoked glass keys keep white text clear without greying the picture. */
     fun overPicture() = if (dark) copy(key = 0x57000000, specialKey = 0x80000000.toInt(), edge = 0x66FFFFFF) else this
 
@@ -180,7 +187,7 @@ data class KeyboardTheme(
             "Gold" to intArrayOf(0x292618, 0x3C3625, 0x35301E, 0xF0EBD9, 0xFFFCF4, 0xE7DDBA),
             "Lagoon" to intArrayOf(0x16272E, 0x253C44, 0x1E333C, 0xDDECF1, 0xF5FCFF, 0xC9E2EB),
             "Forest" to intArrayOf(0x1B261A, 0x2B3929, 0x243222, 0xE4EDDD, 0xFAFDF6, 0xD1E3C4),
-            "Graphite" to intArrayOf(0x15171B, 0x30343B, 0x252931, 0xE6E8EB, 0xFAFAFC, 0xD4D8DD),
+            "Graphite" to intArrayOf(0x202023, 0x09090B, 0x111114, 0xE6E8EB, 0xFAFAFC, 0xD4D8DD),
         )
 
         /** Each has a dark and a light version. The first is 1-key's own royal blue. */
