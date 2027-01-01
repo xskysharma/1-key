@@ -1,5 +1,6 @@
 package com.onewave.onekey
 
+import com.onewave.onekey.keyboard.KeyGrid
 import com.onewave.onekey.keyboard.Board
 import com.onewave.onekey.keyboard.Colours
 import com.onewave.onekey.keyboard.KeyChoice
@@ -11,6 +12,36 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KeyboardTest {
+    @Test fun fourRowReference() {
+        val pad = KeyGrid.margin(588f, 1.6f, true)
+        val step = KeyGrid.pitch(588f, 1.6f, true)
+        val b = Language.find("en").board(false)
+        b.place(pad, 0f, 588f - 2 * pad, step)
+        assertEquals(66f, step - 2 * KeyGrid.vertical(step, true), 0.1f)
+        assertEquals(50f, b.keyWidth - 2 * KeyGrid.inset(b.keyWidth), 0.6f)
+        assertEquals(32f, b.rows.first().first().centreX, 1f)
+        assertEquals(61f, b.rows[1].first().centreX, 1f)
+        assertEquals(119f, b.rows[2][1].centreX, 1f)
+    }
+
+    @Test fun portraitReference() {
+        val margin = KeyGrid.margin(576f, 1.6f)
+        val pitch = KeyGrid.pitch(576f, 1.6f)
+        val b = Language.find("en-hi").board(true)
+        b.place(margin, 0f, 576f - 2 * margin, pitch)
+        val inset = KeyGrid.inset(b.keyWidth)
+        assertEquals(48f, b.keyWidth - 2 * inset, 0.1f)
+        assertEquals(61f, pitch - 2 * KeyGrid.vertical(pitch), 0.1f)
+        assertEquals(39f, b.rows[1].first().centreX, 0.5f)
+        assertEquals(66f, b.rows[2].first().centreX, 1f)
+        assertEquals(121f, b.rows[3][1].centreX, 2f)
+        assertEquals(214f, b.rows.last()[3].right - b.rows.last()[3].left - 2 * inset, 0.5f)
+        for (row in b.rows) for (key in row) {
+            assertSame(key, b.keyAt(key.left + 0.01f, key.centreY))
+            assertSame(key, b.keyAt(key.right - 0.01f, key.centreY))
+        }
+    }
+
     /** Width in dp: cover screens, small phones, every usual setting of today's phones, passport foldables, tablets. */
     private val widths = listOf(220f, 280f, 320f, 345f, 360f, 363f, 375f, 380f, 384f, 388f, 393f, 400f, 411f, 412f, 427f, 432f, 448f, 480f, 540f, 600f, 673f, 720f, 840f, 1024f, 1280f)
 

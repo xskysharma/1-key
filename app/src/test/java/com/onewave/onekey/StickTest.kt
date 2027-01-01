@@ -69,4 +69,32 @@ class StickTest {
         }
         assertTrue(distance(120, 44f) > 4 * distance(120, 8f))
     }
+
+    @Test fun diagonalWobbleKeepsOneAxis() {
+        val stick = Stick()
+        stick.lean(12f, 10f)
+        assertEquals(1 to 0, stick.steps(0f))
+        repeat(80) {
+            stick.lean(12f, if (it % 2 == 0) 14f else 10f)
+            assertEquals(0, stick.steps(10f).second)
+        }
+        stick.lean(8f, 18f)
+        assertEquals(0 to 1, stick.steps(0f))
+        stick.lean(1f, -15f)
+        assertEquals(0 to -1, stick.steps(0f))
+    }
+
+    @Test fun returningToCentreStopsRepeatAndJitter() {
+        val stick = Stick()
+        stick.lean(-30f, 0f)
+        assertEquals(-1 to 0, stick.steps(0f))
+        repeat(100) {
+            stick.lean(if (it % 2 == 0) 4f else 6f, 0f)
+            assertEquals(0 to 0, stick.steps(16f))
+        }
+        stick.lean(9f, 0f)
+        assertEquals(1 to 0, stick.steps(0f))
+        stick.reset()
+        assertEquals(0 to 0, stick.steps(500f))
+    }
 }
