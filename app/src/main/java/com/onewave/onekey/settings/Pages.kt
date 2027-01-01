@@ -607,7 +607,7 @@ fun SettingsActivity.ToolsPage(part: Int) {
     if (part == 4) {
         Heading("Writing studio")
         Card {
-            Line(Icon.SPARK, "Open writing studio", "Grammar, tone, cleanup and private translation.", onClick = { startActivity(Intent(this, com.onewave.onekey.integration.WritingActivity::class.java)) })
+            Line(Icon.SPARK, "Open writing studio", "Grammar, tone, cleanup and private translation.", onClick = { startActivity(Intent(this@ToolsPage, com.onewave.onekey.integration.WritingActivity::class.java)) })
             Line(Icon.EDIT, "Selected-text tools", "Select text in a supported app, then choose 1-key writing tools. Editable selections can be replaced.")
             Line(Icon.OPEN, "Android sharesheet", "Share plain text to 1-key for review and copy or share the result.")
         }
