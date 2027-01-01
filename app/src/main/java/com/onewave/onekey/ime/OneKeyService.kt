@@ -103,7 +103,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     /** The last answer from the engine, used only if it is for the current word. */
     private var checkedWord = ""
     private var checkedFix: String? = null
-    private var request = 0
+    @Volatile private var request = 0
 
     /** Lets Delete undo an automatic correction: what was typed, what replaced it. */
     private var undo: Pair<String, String>? = null
@@ -342,6 +342,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             swipeDelete = prefs.glideDelete
             swipeCursor = prefs.glideCursor
             stickOn = prefs.stick
+            letterScale = prefs.letterSize / 100f
+            animateKeys = prefs.animations
             flick = prefs.flickSymbols && !password
             scale = prefs.height / 100f
             capsLock = false
@@ -430,7 +432,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             val sound = out.length == 1 && (out[0] in 'a'..'z' || out[0] == '\'' && word.isNotEmpty() || out[0] == 'ー' || out[0] == '-' && word.isNotEmpty() && language.code == "ja")
             if (sound && word.length < 60) {
                 word.append(out)
-                ic.setComposingText(sounds.display(word.toString()), 1)
+                ic.composePlain(sounds.display(word.toString()))
             } else {
                 if (word.isNotEmpty()) commitWord(correct = true)
                 ic.commitText(out, 1)
@@ -461,7 +463,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             if (joined != null) { word.setLength(0); word.append(joined) } else word.append(out)
             // Every letter keeps its tap, or none does.
             if (joined == null && out.length == 1 && view != null && !view.tapX.isNaN()) { taps += view.tapX; taps += view.tapY } else taps += Float.NaN
-            ic.setComposingText(word, 1)
+            ic.composePlain(word)
         }
         if (view?.capsLock == false) view.shifted = false
         refresh()
@@ -477,7 +479,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         if (ic.getTextAfterCursor(1, 0)?.firstOrNull()?.isWordPart() == true) { fragment = true; return }
         ic.beginBatchEdit()
         ic.deleteSurroundingText(before.length, 0)
-        ic.setComposingText(before, 1)
+        ic.composePlain(before)
         ic.endBatchEdit()
         word.append(before)
         taps += Float.NaN
@@ -564,7 +566,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             if (glided) { ic.setComposingText("", 1); ic.finishComposingText(); firstGone = ""; dropWord(); updateShift(); return }
             if (taps.size == word.length * 2) repeat(2) { taps.removeAt(taps.size - 1) } else taps += Float.NaN
             (reading?.shorter(word.toString()) ?: if (korean) Hangul.back(word.toString()) else null)?.let { word.setLength(0); word.append(it) } ?: word.setLength(word.offsetByCodePoints(word.length, -1))
-            ic.setComposingText(shown(), 1)
+            ic.composePlain(shown())
         } else if (!ic.getSelectedText(0).isNullOrEmpty()) {
             ic.commitText("", 1)
         } else {
@@ -656,7 +658,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         if (!before.isNullOrEmpty() && !before[0].isWhitespace() && before[0] !in "([{\"'") ic.commitText(" ", 1)
         val styled = found.map { if (caps && language.cased) language.upper(it) else if (shifted) language.title(it) else it }
         word.append(styled.first())
-        ic.setComposingText(word, 1)
+        ic.composePlain(word)
         glided = true
         checkedWord = word.toString()
         checkedFix = null
@@ -679,20 +681,21 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             shortcuts.expand(typed) != null -> shortcuts.expand(typed)
             !prefs.autocorrect -> null
             typed == checkedWord -> checkedFix
+            typed.length < 2 || names.any { it.equals(typed, true) } -> null
             else -> engine?.autocorrect(previousWords, language.lower(typed), taps(typed))
+                ?.takeUnless { prefs.hideOffensive && it.lowercase() in hidden }
         }?.let { if (shortcuts.expand(typed) != null) it else matchCase(typed, it) }?.takeIf { it != typed }
         val final = fix ?: typed
-        // With automatic correction off, a likely mistake is underlined instead.
-        val doubtful = fix == null && correct && !prefs.autocorrect && typed == checkedWord && checkedFix != null
-        input?.commitText(if (doubtful) underlined(typed, matchCase(typed, checkedFix.orEmpty())) else final, 1)
+        input?.commitText(final, 1)
         remember(final)
         dropWord()
         return fix?.let { typed to it }
     }
 
-    private fun underlined(typed: String, better: String) = android.text.SpannableString(typed).apply {
-        setSpan(android.text.style.SuggestionSpan(this@OneKeyService, arrayOf(better), android.text.style.SuggestionSpan.FLAG_EASY_CORRECT or android.text.style.SuggestionSpan.FLAG_MISSPELLED), 0, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-    }
+    // A styled composing buffer avoids the editor's default underline in standard Android fields.
+    // The composing region stays live for correction, undo and script conversion.
+    private fun InputConnection.composePlain(value: CharSequence) =
+        setComposingText(android.text.SpannableString(value), 1)
 
     private val check = Runnable { checkSentence() }
 
@@ -813,6 +816,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             // While somebody types fast, only the newest letters matter.
             if (ticket != request) return@execute
             val usual = current.suggest(before, language.lower(typed), touches).filterNot { hide && it.lowercase() in hidden }
+            if (ticket != request) return@execute
             val named = if (people) names.firstOrNull { it.length > typed.length && it.startsWith(typed, ignoreCase = true) } else null
             // A contact takes the last place, so the best guess stays where it was.
             val found = if (named == null || usual.any { it.equals(named, true) }) usual else usual.take(2) + named
@@ -821,7 +825,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 if (ticket != request) return@post
                 checkedWord = typed
                 checkedFix = fix
-                showWords(if (typed.isEmpty()) found else found.map { matchCase(typed, it) })
+                val display = if (typed.isEmpty()) found else found.map { matchCase(typed, it) }
+                showWords(if (typed.isNotEmpty() && display.isEmpty()) listOf(typed) else display)
             }
         }
     }
@@ -1409,7 +1414,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             val rest = typed.drop(pick.used)
             dropWord()
             word.append(rest)
-            if (rest.isNotEmpty()) ic.setComposingText(shown(), 1)
+            if (rest.isNotEmpty()) ic.composePlain(shown())
             return refresh()
         }
         ic.commitText("$chosen ", 1)

@@ -190,7 +190,7 @@ class Deck(
     fun showFaces(show: Boolean) {
         faces.visibility = if (show) View.VISIBLE else View.GONE
         if (!show) return
-        val usual = (prefs.recentEmoji.split(' ') + USUAL).filter(String::isNotEmpty).distinct().mapNotNull(store::find).take(9)
+        val usual = (prefs.recentEmoji.split(' ') + USUAL + listOf("\uD83D\uDE0E", "\uD83D\uDE01")).filter(String::isNotEmpty).distinct().mapNotNull(store::find).take(prefs.emojiCount.coerceIn(6, 10))
         if (faces.childCount == usual.size && usual.indices.all { faces.getChildAt(it).contentDescription == usual[it].text }) return
         faces.removeAllViews()
         for (e in usual) faces.addView(android.widget.ImageView(context).apply {
