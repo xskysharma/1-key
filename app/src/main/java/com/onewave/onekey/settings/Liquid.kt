@@ -119,7 +119,7 @@ fun Modifier.sinks(source: MutableInteractionSource): Modifier {
 @Composable
 fun Tiles(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Layout(content, modifier.fillMaxWidth()) { parts, limits ->
-        val gap = 12.dp.roundToPx()
+        val gap = 8.dp.roundToPx()
         val columns = (limits.maxWidth / 165.dp.roundToPx()).coerceIn(1, 4)
         val narrow = (limits.maxWidth - gap * (columns - 1)) / columns
         val rows = ArrayList<List<androidx.compose.ui.layout.Measurable>>()
@@ -167,20 +167,21 @@ private fun Switch(on: Boolean) {
 fun Toggle(icon: Icon, title: String, detail: String = "", value: Boolean, mark: String = "", onChange: (Boolean) -> Unit) {
     val source = remember { MutableInteractionSource() }
     val fill by animateColorAsState(if (value) c(glass.fill) else c(glass.specialKey), label = "tile")
-    Column(
-        Modifier.sinks(source).liquid(28, lit = if (value) c(glass.accent) else null)
-            .toggleable(value, source, null, role = Role.Switch, onValueChange = onChange).heightIn(min = 118.dp).padding(16.dp),
+    Row(
+        Modifier.layoutId("wide").fillMaxWidth().liquid(19)
+            .toggleable(value, source, null, role = Role.Switch, onValueChange = onChange)
+            .heightIn(min = 66.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(50)).background(fill), Alignment.Center) { 
-                val ink = c(if (value) glass.onFill else glass.text)
-                if (mark.isEmpty()) Glyph(icon, ink, 21) else Text(mark, color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            }
-            Spacer(Modifier.weight(1f))
-            Switch(value)
+        Box(Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).background(fill), Alignment.Center) {
+            val ink = c(if (value) glass.onFill else glass.text)
+            if (mark.isEmpty()) Glyph(icon, ink, 20) else Text(mark, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
-        Text(title, Modifier.padding(top = 12.dp), c(glass.text), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
-        if (detail.isNotEmpty()) Text(detail, Modifier.padding(top = 3.dp), c(glass.hint), fontSize = 12.sp, lineHeight = 16.sp)
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(title, color = c(glass.text), fontSize = 16.sp, fontWeight = FontWeight.Medium, lineHeight = 21.sp)
+            if (detail.isNotEmpty()) Text(detail, Modifier.padding(top = 3.dp), c(glass.hint), fontSize = 14.sp, lineHeight = 19.sp)
+        }
+        Switch(value)
     }
 }
 
@@ -213,6 +214,7 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
     val photo = remember(changes, theme) { if (prefs.photo) Photo.load(this, theme.dark) else null }
     val veil = remember(changes, theme) { photo?.let { Photo.tint(theme, it, prefs.photoDim * 255 / 100) } }
     val borders = prefs.keyBorders
+    val letterSize = (16f * prefs.letterSize / 100f).sp
     val measurer = rememberTextMeasurer(80)
     val shape = RoundedCornerShape(24.dp)
     val row = (34 * prefs.height / 100f).dp
@@ -228,29 +230,30 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
                     drawRect(Brush.radialGradient(listOf(c(theme.glowLeft), Color.Transparent), Offset.Zero, size.width * 0.8f))
                     drawRect(Brush.radialGradient(listOf(c(theme.glowRight), Color.Transparent), Offset(size.width, size.height), size.width * 0.8f))
                 }
-                val pad = 7.dp.toPx()
+                val pad = com.onewave.onekey.keyboard.KeyGrid.margin(size.width, density, board.rows.size == 4)
                 board.place(pad, 8.dp.toPx(), size.width - 2 * pad, row.toPx())
-                val gap = 2.dp.toPx()
+                val gap = com.onewave.onekey.keyboard.KeyGrid.inset(board.keyWidth)
+                val vertical = com.onewave.onekey.keyboard.KeyGrid.vertical(board.rowHeight, board.rows.size == 4)
                 val t = clock.floatValue
                 // The wave drifts from corner to corner and never quite repeats.
                 val light = Offset(size.width * (0.5f + 0.62f * sin(t * 0.7f)), size.height * (0.5f + 0.5f * cos(t * 0.53f)))
                 for (key in board.rows.flatten()) {
                     val near = exp(-hypot(key.centreX - light.x, (key.centreY - light.y) * 1.3f).let { it * it } / (size.width * size.width * 0.028f))
-                    val special = key.kind != Kind.TEXT && key.kind != Kind.SPACE
-                    val (at, room) = Offset(key.left + gap, key.top + gap) to Size(key.right - key.left - 2 * gap, key.bottom - key.top - 2 * gap)
-                    val round = CornerRadius(if (special) room.height / 2 else 8.dp.toPx())
+                    val special = key.kind != Kind.EMOJI && key.kind != Kind.SPACE && (key.kind != Kind.TEXT || key.top == board.rows.last().first().top)
+                    val (at, room) = Offset(key.left + gap, key.top + vertical) to Size(key.right - key.left - 2 * gap, key.bottom - key.top - 2 * vertical)
+                    val round = CornerRadius(if (key.kind == Kind.ENTER || key.kind == Kind.SYMBOLS) room.height / 2 else board.keyWidth * 0.17f)
                     val enter = key.kind == Kind.ENTER
-                    if (borders || special) drawRoundRect(if (enter) c(theme.fill) else if (special) c(theme.specialKey) else c(theme.key), at, room, round)
+                    if (borders || special) drawRoundRect(if (special) c(theme.specialKey) else c(theme.key), at, room, round)
                     // Text must stay clear, so the light is strongest on the rim.
                     if (!enter) drawRoundRect(c(theme.accent).copy(alpha = near * 0.2f), at, room, round)
                     drawRoundRect(c(theme.accent).copy(alpha = near * 0.9f), at, room, round, Stroke(1.2.dp.toPx()))
-                    val label = when (key.kind) { Kind.TEXT -> key.text; Kind.SYMBOLS -> "123"; Kind.SPACE -> if (room.width > 90.dp.toPx()) Language.find(prefs.language).name else ""; else -> "" }
+                    val label = when (key.kind) { Kind.TEXT -> key.text; Kind.SYMBOLS -> "?123"; else -> "" }
                     if (label.isNotEmpty()) {
-                        val text = measurer.measure(label, TextStyle(c(theme.text), if (key.kind == Kind.TEXT) 15.sp else 10.sp, fontFamily = Figtree), maxLines = 1)
+                        val text = measurer.measure(label, TextStyle(c(theme.text), if (key.kind == Kind.TEXT) letterSize else 10.sp, fontFamily = Figtree), maxLines = 1)
                         drawText(text, topLeft = Offset(key.centreX - text.size.width / 2, key.centreY - text.size.height / 2))
                     } else {
                         val icon = when (key.kind) { Kind.SHIFT -> Icon.UP; Kind.DELETE -> Icon.DELETE; Kind.EMOJI -> Icon.EMOJI; Kind.ENTER -> Icon.ENTER; else -> null }
-                        if (icon != null) glyph(icon, if (enter) c(theme.onFill) else c(theme.text), Offset(key.centreX, key.centreY), 17.dp.toPx())
+                        if (icon != null) glyph(icon, if (enter) c(theme.accent) else c(theme.text), Offset(key.centreX, key.centreY), 17.dp.toPx())
                     }
                 }
             },

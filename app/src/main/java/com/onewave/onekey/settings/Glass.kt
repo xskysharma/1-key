@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onewave.onekey.keyboard.Icon
+import kotlin.math.roundToInt
 import kotlin.math.cos
 import kotlin.math.sin
 import com.onewave.onekey.keyboard.KeyboardTheme
@@ -127,16 +128,16 @@ fun Heading(text: String) = Text(text, Modifier.padding(start = 6.dp, top = 24.d
 @Composable
 fun Line(icon: Icon?, title: String, detail: String = "", onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).heightIn(min = 60.dp).padding(horizontal = 18.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).heightIn(min = 68.dp).padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(13.dp)).background(glass.rich), Alignment.Center) { Glyph(icon, c(glass.onFill), 21) }
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).background(c(glass.accent).copy(alpha = 0.10f)), Alignment.Center) { Glyph(icon, c(glass.accent), 21) }
             Spacer(Modifier.width(14.dp))
         }
         Column(Modifier.weight(1f)) {
             Text(title, color = c(glass.text), fontSize = 16.sp, fontWeight = FontWeight.Medium)
-            if (detail.isNotEmpty()) Text(detail, Modifier.padding(top = 2.dp), c(glass.hint), fontSize = 13.sp, lineHeight = 18.sp)
+            if (detail.isNotEmpty()) Text(detail, Modifier.padding(top = 2.dp), c(glass.hint), fontSize = 14.sp, lineHeight = 19.sp)
         }
         Spacer(Modifier.width(10.dp))
         trailing()
@@ -152,7 +153,7 @@ fun Slide(title: String, value: Int, range: IntRange, unit: String, step: Int = 
             Text("$now$unit", color = c(glass.hint), fontSize = 14.sp)
         }
         Slider(
-            now.toFloat(), { now = (it / step).toInt() * step; onChange(now) }, Modifier.semantics { contentDescription = title },
+            now.toFloat(), { val next = (range.first + ((it - range.first) / step).roundToInt() * step).coerceIn(range); if (next != now) { now = next; onChange(now) } }, Modifier.semantics { contentDescription = title },
             valueRange = range.first.toFloat()..range.last.toFloat(),
             colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = c(glass.fill), activeTrackColor = c(glass.fill), inactiveTrackColor = c(glass.hint).copy(alpha = 0.35f)),
         )

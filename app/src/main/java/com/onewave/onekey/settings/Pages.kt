@@ -113,11 +113,23 @@ fun SettingsActivity.HomePage() {
     var trial by remember { mutableStateOf("") }
     Field(trial, "Try your keyboard here") { trial = it }
     Spacer(Modifier.height(12.dp))
-    Tiles {
-        Door(Icon.THEME, "Colours", if (prefs.wallpaperColours) "Matches your wallpaper" else if (prefs.accent == "Custom") "Your own shade" else prefs.accent) { part = 0; tab = 1 }
-        Door(Icon.GLOBE, "Languages", prefs.languageList().joinToString { Language.find(it).name }) { part = 0; tab = 2 }
-        Door(Icon.TRANSLATE, "Translate", Service.find(prefs.translateService).label) { part = 0; tab = 3 }
-        Door(Icon.MIC, "Voice typing", "Works without internet") { part = 2; tab = 3 }
+    Heading("Keyboard settings")
+    Card {
+        Line(Icon.GLOBE, "Languages", prefs.languageList().joinToString { Language.find(it).name }, onClick = { part = 0; tab = 2 })
+        Line(Icon.KEYBOARD, "Keys and layout", "${prefs.height}% height · " + if (prefs.numberRow) "Number row on" else "Number row off", onClick = { part = 2; tab = 1 })
+        Line(Icon.THEME, "Theme", if (prefs.wallpaperColours) "Wallpaper colours" else prefs.accent, onClick = { part = 0; tab = 1 })
+    }
+    Heading("Typing")
+    Card {
+        Line(Icon.GRAMMAR, "Corrections and suggestions", if (prefs.autocorrect) "Auto-correction on" else "Auto-correction off", onClick = { part = 1; tab = 2 })
+        Line(Icon.SHORTCUT, "Glide typing and feedback", "Gestures, vibration and sounds", onClick = { part = 2; tab = 2 })
+        Line(Icon.EDIT, "Personal dictionary", "Learning, privacy and shortcuts", onClick = { part = 3; tab = 2 })
+    }
+    Heading("Tools")
+    Card {
+        Line(Icon.CLIPBOARD, "Clipboard", if (prefs.clipboard) "History on" else "History off", onClick = { part = 3; tab = 3 })
+        Line(Icon.TRANSLATE, "Translate", Service.find(prefs.translateService).label, onClick = { part = 0; tab = 3 })
+        Line(Icon.MIC, "Voice typing", "Works offline", onClick = { part = 2; tab = 3 })
     }
     Heading("Quick controls")
     Tiles {
@@ -262,12 +274,14 @@ fun SettingsActivity.LookPage(part: Int) {
             }
         }
         2 -> Tiles {
+            Slide("Letter size", prefs.letterSize, 80..120, "%") { set { prefs.letterSize = it } }
             Slide("Keyboard height", prefs.height, 80..140, "%") { set { prefs.height = it } }
             Toggle(Icon.NUMBERS, "Number row", "Always above the letters.", prefs.numberRow) { set { prefs.numberRow = it } }
             Toggle(Icon.KEYBOARD, "Key shapes", "A glass tile behind letters.", prefs.keyBorders) { set { prefs.keyBorders = it } }
-            Toggle(Icon.SYMBOL, "Marks on letters", "Hold a letter to type its mark.", prefs.holdSymbols) { set { prefs.holdSymbols = it } }
+            Toggle(Icon.SYMBOL, "Marks on letters", "Hold a letter to type its mark.", prefs.holdSymbols) { set { prefs.holdSymbols = it; if (!it) prefs.flickSymbols = false } }
             Toggle(Icon.EMOJI, "Emoji key", "Opens emoji with one tap.", value = prefs.emojiKey) { set { prefs.emojiKey = it } }
             Toggle(Icon.EMOJI, "Emoji row", "Your usual ones, above the keys.", value = prefs.emojiRow) { set { prefs.emojiRow = it } }
+            if (prefs.emojiRow) Slide("Emoji per row", prefs.emojiCount, 6..10, "", 1) { set { prefs.emojiCount = it } }
             Toggle(Icon.EDIT, "Comma key", "Next to the space bar.", value = prefs.commaKey) { set { prefs.commaKey = it } }
             Toggle(Icon.EDIT, "Full stop key", "Next to the space bar.", value = prefs.periodKey) { set { prefs.periodKey = it } }
             Toggle(Icon.UP, "Letter pop-up", "Shows what you press.", prefs.preview) { set { prefs.preview = it } }
@@ -349,12 +363,12 @@ fun SettingsActivity.TypingPage(part: Int) {
             }
         }
         1 -> Tiles {
-            Toggle(Icon.CHECK, "Correct mistakes", "Delete undoes one. When off, mistakes are underlined.", prefs.autocorrect) { set { prefs.autocorrect = it } }
+            Toggle(Icon.CHECK, "Correct mistakes", "Press Delete to undo the last correction.", prefs.autocorrect) { set { prefs.autocorrect = it } }
             Toggle(Icon.GRAMMAR, "Grammar fixes", "Offered above the keys when you pause.", prefs.liveGrammar) { set { prefs.liveGrammar = it } }
             Toggle(Icon.SPARK, "Suggest words", "Up to three, above the keys.", value = prefs.suggestions) { set { prefs.suggestions = it } }
-            Toggle(Icon.MORE, "Guess next word", "Before you type a letter.", prefs.nextWords) { set { prefs.nextWords = it } }
+            Toggle(Icon.MORE, "Next-word suggestions", "Before you type a letter.", prefs.nextWords) { set { prefs.nextWords = it } }
             Toggle(Icon.EMOJI, "Suggest emoji", "When a word has one.", value = prefs.emojiSuggestions) { set { prefs.emojiSuggestions = it } }
-            Toggle(Icon.LOCK, "Hide rude words", "Never suggested. You can still type them.", prefs.hideOffensive) { set { prefs.hideOffensive = it } }
+            Toggle(Icon.LOCK, "Filter offensive words", "Never suggested. You can still type them.", prefs.hideOffensive) { set { prefs.hideOffensive = it } }
             Toggle(Icon.PERSON, "Contact names", "Read on this phone, never saved or sent.", prefs.contacts) { on ->
                 if (on && checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) contacts.launch(android.Manifest.permission.READ_CONTACTS) else set { prefs.contacts = on }
             }
@@ -369,11 +383,11 @@ fun SettingsActivity.TypingPage(part: Int) {
             Toggle(Icon.DELETE, "Swipe on Delete", "Removes whole words.", prefs.glideDelete) { set { prefs.glideDelete = it } }
             Toggle(Icon.EDIT, "Cursor stick", "Push the dot by G, H and B.", prefs.stick) { set { prefs.stick = it } }
             Toggle(Icon.EDIT, "Slide on Space", "Moves the cursor.", prefs.glideCursor) { set { prefs.glideCursor = it } }
-            Toggle(Icon.DOWN, "Flick for marks", "Pull a letter down quickly.", prefs.flickSymbols) { set { prefs.flickSymbols = it } }
+            Toggle(Icon.DOWN, "Flick for symbols", "Pull down on a marked key. Turning this on also shows the symbols.", prefs.flickSymbols) { set { prefs.flickSymbols = it; if (it) prefs.holdSymbols = true } }
             Toggle(Icon.SOUND, "Key sounds", "A soft click on each press.", value = prefs.sound) { set { prefs.sound = it } }
             if (prefs.sound) Slide("Volume", prefs.volume, 5..100, "%") { prefs.volume = it }
             Slide("Vibration", prefs.vibration, 0..100, "%") { prefs.vibration = it }
-            Slide("Hold a key for", prefs.holdDelay, 150..700, " ms", 10) { prefs.holdDelay = it }
+            Slide("Long-press delay", prefs.holdDelay, 150..700, " ms", 10) { prefs.holdDelay = it }
         }
         else -> {
             var sure by remember { mutableStateOf(false) }

@@ -43,10 +43,12 @@ class Prefs(context: Context) {
     var commaKey by flag(true)
     var periodKey by flag(true)
     /** Marks in the corner of the letters, typed by holding or flicking. */
-    var holdSymbols by flag(true)
+    var holdSymbols by flag(false)
     var flickSymbols by flag(false)
     /** Keyboard height in percent. */
     var height by number(100)
+    var letterSize by number(100)
+    var emojiCount by number(10)
     /** "full", "left", "right" or "floating". */
     var mode by text("full")
     var splitOnWide by flag(true)
@@ -68,7 +70,7 @@ class Prefs(context: Context) {
     var glideTrail by flag(true)
     var glideDelete by flag(true)
     var glideCursor by flag(true)
-    var stick by flag(true)
+    var stick by flag(false)
     var emojiSuggestions by flag(true)
     var learn by flag(true)
     var incognito by flag(false)
