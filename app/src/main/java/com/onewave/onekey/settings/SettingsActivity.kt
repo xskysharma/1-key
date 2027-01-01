@@ -25,6 +25,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +53,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -109,7 +111,6 @@ class SettingsActivity : ComponentActivity() {
 private val PARTS = listOf(emptyList(), listOf("Colour", "Scene", "Keys", "Place"), listOf("Languages", "Writing", "Touch", "Words"), listOf("Translate", "Offline", "Voice", "More"), emptyList())
 private val TABS = listOf(Icon.KEYBOARD to "Home", Icon.THEME to "Look", Icon.EDIT to "Typing", Icon.TOOLS to "Tools", Icon.INFO to "About")
 
-private val LINES = listOf("Your keyboard, your way", "Colours, scenes and shape", "Languages, words and touch", "Translate, voice and more", "Made with care, free for everyone")
 
 /** Cards that scroll under the title fade out instead of being cut. */
 private fun Modifier.fadeTop(scroll: androidx.compose.foundation.ScrollState) = graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent {
@@ -158,9 +159,24 @@ private fun SettingsActivity.Screen() {
                         // A swipe that starts on the title or the preview goes through the parts too.
                         val swipe = Modifier.scrollable(inside, Orientation.Horizontal, reverseDirection = LocalLayoutDirection.current == LayoutDirection.Ltr, flingBehavior = PagerDefaults.flingBehavior(inside))
                         Column(swipe.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Column(Modifier.widthIn(max = 652.dp).fillMaxWidth().padding(start = 22.dp, end = 16.dp, top = 16.dp, bottom = 14.dp)) {
-                                Text(if (shown == 0) "1-key" else TABS[shown].second, Modifier.semantics { heading() }, c(glass.text), fontSize = 34.sp, fontWeight = FontWeight.Bold)
-                                Text(LINES[shown], color = c(glass.hint), fontSize = 14.sp)
+                            val compact = LocalConfiguration.current.screenHeightDp < 500
+                            Row(
+                                Modifier.widthIn(max = 652.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = if (compact) 2.dp else 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (shown != 0) androidx.compose.material3.IconButton(onClick = { part = 0; tab = 0 }) {
+                                    Box(Modifier.semantics { contentDescription = "Back to keyboard settings" }) { Glyph(Icon.BACK, c(glass.text)) }
+                                }
+                                val title = when (shown) {
+                                    0 -> "1-key settings"
+                                    1 -> listOf("Theme", "Background", "Keys and layout", "Position")[inside.currentPage]
+                                    2 -> listOf("Languages", "Corrections and suggestions", "Glide and feedback", "Personal dictionary")[inside.currentPage]
+                                    3 -> listOf("Translation", "Offline tools", "Voice typing", "More tools")[inside.currentPage]
+                                    else -> "About 1-key"
+                                }
+                                Text(title, Modifier.weight(1f).semantics { heading() }, c(glass.text),
+                                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(16.sp, if (compact) 21.sp else 26.sp, 0.5.sp),
+                                    maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                             }
                             val wide = Modifier.widthIn(max = 652.dp).padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
                             // On a short screen the preview would leave no room for the choices.

@@ -123,7 +123,7 @@ fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> U
 }
 
 @Composable
-fun Heading(text: String) = Text(text, Modifier.padding(start = 6.dp, top = 24.dp, bottom = 12.dp), c(glass.accent), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+fun Heading(text: String) = Text(text, Modifier.layoutId("wide").padding(start = 6.dp, top = 24.dp, bottom = 12.dp), c(glass.accent), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
 
 @Composable
 fun Line(icon: Icon?, title: String, detail: String = "", onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
@@ -141,6 +141,7 @@ fun Line(icon: Icon?, title: String, detail: String = "", onClick: (() -> Unit)?
         }
         Spacer(Modifier.width(10.dp))
         trailing()
+        if (onClick != null) Glyph(Icon.RIGHT, c(glass.hint), 18)
     }
 }
 
@@ -179,7 +180,7 @@ fun Choice(options: List<Pair<String, String>>, value: String, modifier: Modifie
             val on = id == value
             val ink by animateColorAsState(c(if (on) glass.onFill else glass.text), label = "choice text")
             Box(
-                Modifier.weight(1f).height(40.dp).clip(shape).clickable(role = Role.RadioButton) { onChange(id) }.semantics { selected = on }.padding(horizontal = 7.dp),
+                Modifier.weight(1f).heightIn(min = 44.dp).clip(shape).clickable(role = Role.RadioButton) { onChange(id) }.semantics { selected = on }.padding(horizontal = 3.dp),
                 Alignment.Center,
                 // On narrow screens a long name gets a little smaller instead of touching the edge.
             ) { Text(label, color = ink, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(10.sp, 14.sp, 0.5.sp), fontWeight = FontWeight.Medium, maxLines = 1) }
@@ -245,7 +246,7 @@ fun GlassNav(tabs: List<Pair<Icon, String>>, current: Int, position: () -> Float
                     Arrangement.Center, Alignment.CenterHorizontally,
                 ) {
                     Glyph(icon, c(if (on) theme.onFill else theme.text), 23)
-                    Text(label, Modifier.padding(top = 2.dp), c(if (on) theme.onFill else theme.text), fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                    Text(label, Modifier.padding(top = 2.dp), c(if (on) theme.onFill else theme.text), autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(9.sp, 12.sp, 0.5.sp), fontWeight = FontWeight.Medium, maxLines = 1)
                 }
             }
         }

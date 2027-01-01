@@ -276,14 +276,17 @@ fun SettingsActivity.LookPage(part: Int) {
         2 -> Tiles {
             Slide("Letter size", prefs.letterSize, 80..120, "%") { set { prefs.letterSize = it } }
             Slide("Keyboard height", prefs.height, 80..140, "%") { set { prefs.height = it } }
+            Heading("Keys")
             Toggle(Icon.NUMBERS, "Number row", "Always above the letters.", prefs.numberRow) { set { prefs.numberRow = it } }
-            Toggle(Icon.KEYBOARD, "Key shapes", "A glass tile behind letters.", prefs.keyBorders) { set { prefs.keyBorders = it } }
-            Toggle(Icon.SYMBOL, "Marks on letters", "Hold a letter to type its mark.", prefs.holdSymbols) { set { prefs.holdSymbols = it; if (!it) prefs.flickSymbols = false } }
+            Toggle(Icon.KEYBOARD, "Key shapes", "Show a background behind each letter.", prefs.keyBorders) { set { prefs.keyBorders = it } }
+            Toggle(Icon.SYMBOL, "Symbol hints", "Touch and hold a letter to type its symbol.", prefs.holdSymbols) { set { prefs.holdSymbols = it; if (!it) prefs.flickSymbols = false } }
+            Heading("Emoji and punctuation")
             Toggle(Icon.EMOJI, "Emoji key", "Opens emoji with one tap.", value = prefs.emojiKey) { set { prefs.emojiKey = it } }
             Toggle(Icon.EMOJI, "Emoji row", "Your usual ones, above the keys.", value = prefs.emojiRow) { set { prefs.emojiRow = it } }
             if (prefs.emojiRow) Slide("Emoji per row", prefs.emojiCount, 6..10, "", 1) { set { prefs.emojiCount = it } }
             Toggle(Icon.EDIT, "Comma key", "Next to the space bar.", value = prefs.commaKey) { set { prefs.commaKey = it } }
             Toggle(Icon.EDIT, "Full stop key", "Next to the space bar.", value = prefs.periodKey) { set { prefs.periodKey = it } }
+            Heading("Feedback")
             Toggle(Icon.UP, "Letter pop-up", "Shows what you press.", prefs.preview) { set { prefs.preview = it } }
             Toggle(Icon.SPARK, "Smooth motion", value = prefs.animations) { set { prefs.animations = it } }
         }
@@ -365,29 +368,33 @@ fun SettingsActivity.TypingPage(part: Int) {
         1 -> Tiles {
             Toggle(Icon.CHECK, "Correct mistakes", "Press Delete to undo the last correction.", prefs.autocorrect) { set { prefs.autocorrect = it } }
             Toggle(Icon.GRAMMAR, "Grammar fixes", "Offered above the keys when you pause.", prefs.liveGrammar) { set { prefs.liveGrammar = it } }
+            Heading("Suggestions")
             Toggle(Icon.SPARK, "Suggest words", "Up to three, above the keys.", value = prefs.suggestions) { set { prefs.suggestions = it } }
-            Toggle(Icon.MORE, "Next-word suggestions", "Before you type a letter.", prefs.nextWords) { set { prefs.nextWords = it } }
+            if (prefs.suggestions) Toggle(Icon.MORE, "Next-word suggestions", "Before you type a letter.", prefs.nextWords) { set { prefs.nextWords = it } }
             Toggle(Icon.EMOJI, "Suggest emoji", "When a word has one.", value = prefs.emojiSuggestions) { set { prefs.emojiSuggestions = it } }
             Toggle(Icon.LOCK, "Filter offensive words", "Never suggested. You can still type them.", prefs.hideOffensive) { set { prefs.hideOffensive = it } }
             Toggle(Icon.PERSON, "Contact names", "Read on this phone, never saved or sent.", prefs.contacts) { on ->
                 if (on && checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) contacts.launch(android.Manifest.permission.READ_CONTACTS) else set { prefs.contacts = on }
             }
-            Toggle(Icon.UP, "Auto capitals", "For new sentences.", prefs.autocapital) { set { prefs.autocapital = it } }
-            Toggle(Icon.KEYBOARD, "Double space", "Types a full stop.", prefs.doubleSpace) { set { prefs.doubleSpace = it } }
-            Toggle(Icon.EDIT, "Auto space", "After punctuation.", prefs.autoSpace) { set { prefs.autoSpace = it } }
+            Heading("Writing shortcuts")
+            Toggle(Icon.UP, "Auto-capitalisation", "Capitalise the first word of each sentence.", prefs.autocapital) { set { prefs.autocapital = it } }
+            Toggle(Icon.KEYBOARD, "Double-space full stop", "Tap Space twice to insert a full stop and a space.", prefs.doubleSpace) { set { prefs.doubleSpace = it } }
+            Toggle(Icon.EDIT, "Auto-space after punctuation", "Add a space before the next word.", prefs.autoSpace) { set { prefs.autoSpace = it } }
             Toggle(Icon.SYMBOL, "Back to letters", "After an apostrophe.", prefs.backToLetters) { set { prefs.backToLetters = it } }
         }
         2 -> Tiles {
             Toggle(Icon.SHORTCUT, "Glide typing", "Slide from letter to letter.", prefs.glide) { set { prefs.glide = it } }
-            Toggle(Icon.SPARK, "Glide trail", "Shows your finger's path.", value = prefs.glideTrail) { set { prefs.glideTrail = it } }
+            if (prefs.glide) Toggle(Icon.SPARK, "Glide trail", "Shows your finger's path.", value = prefs.glideTrail) { set { prefs.glideTrail = it } }
             Toggle(Icon.DELETE, "Swipe on Delete", "Removes whole words.", prefs.glideDelete) { set { prefs.glideDelete = it } }
-            Toggle(Icon.EDIT, "Cursor stick", "Push the dot by G, H and B.", prefs.stick) { set { prefs.stick = it } }
+            Heading("Cursor control")
+            Toggle(Icon.EDIT, "Cursor stick", "Nudge the dot between G, H and B for one step. Push farther to move faster.", prefs.stick) { set { prefs.stick = it } }
             Toggle(Icon.EDIT, "Slide on Space", "Moves the cursor.", prefs.glideCursor) { set { prefs.glideCursor = it } }
             Toggle(Icon.DOWN, "Flick for symbols", "Pull down on a marked key. Turning this on also shows the symbols.", prefs.flickSymbols) { set { prefs.flickSymbols = it; if (it) prefs.holdSymbols = true } }
+            Heading("Key feedback")
             Toggle(Icon.SOUND, "Key sounds", "A soft click on each press.", value = prefs.sound) { set { prefs.sound = it } }
             if (prefs.sound) Slide("Volume", prefs.volume, 5..100, "%") { prefs.volume = it }
             Slide("Vibration", prefs.vibration, 0..100, "%") { prefs.vibration = it }
-            Slide("Long-press delay", prefs.holdDelay, 150..700, " ms", 10) { prefs.holdDelay = it }
+            Slide("Touch and hold duration", prefs.holdDelay, 150..700, " ms", 10) { prefs.holdDelay = it }
         }
         else -> {
             var sure by remember { mutableStateOf(false) }
