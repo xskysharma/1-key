@@ -35,7 +35,7 @@ class Deck(
     keysListener: KeyboardView.Listener, barActions: TopBar.Actions, private val onModeChanged: () -> Unit,
 ) : FrameLayout(context) {
     val ui = Ui(context, theme)
-    private val popup = PopupLayer(context).also { it.theme = theme }
+    private val popup = PopupLayer(context).also { it.theme = theme; it.motion = prefs.animations }
     val keys = KeyboardView(context, popup, keysListener).also { it.theme = theme }
     val bar = TopBar(ui, emoji, barActions, prefs.toolbar)
     private val fieldSlot = FrameLayout(context)

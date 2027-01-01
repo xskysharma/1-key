@@ -7,10 +7,10 @@ internal data class FieldMode(val type: Int, val password: Boolean, val literal:
     val numeric get() = type == InputType.TYPE_CLASS_NUMBER || type == InputType.TYPE_CLASS_PHONE || type == InputType.TYPE_CLASS_DATETIME
 
     companion object {
-        fun from(input: Int): FieldMode {
+        fun from(input: Int, hint: String = "", compatible: Boolean = false): FieldMode {
             val type = input and InputType.TYPE_MASK_CLASS
             val variation = input and InputType.TYPE_MASK_VARIATION
-            val password = when (type) {
+            val password = Sensitive.field(hint) || when (type) {
                 InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
                 InputType.TYPE_CLASS_TEXT -> when (variation) {
                     InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
@@ -24,7 +24,7 @@ internal data class FieldMode(val type: Int, val password: Boolean, val literal:
                 InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS -> true
                 else -> false
             }
-            return FieldMode(type, password, literal, literal || input and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0)
+            return FieldMode(type, password, literal, literal || !compatible && input and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0)
         }
     }
 }
@@ -36,3 +36,55 @@ internal data class PreparedCorrection(val ticket: Int, val word: String, val fi
 // Preserve acronyms, mixed-case names and long identifiers before lowercasing for lookup.
 internal fun correctionEligible(word: String): Boolean =
     word.length in 2..48 && (1 until word.length).none { word[it].isUpperCase() || word[it].isDigit() }
+
+
+internal object Sensitive {
+    private val label = Regex("""(?i)(?:\botp\b|one[ _-]?time|pass[ _-]?(?:word|code)|\bpin\b|(?:verification|login|security|auth|sms|confirmation|2fa)[ _-]?(?:code|pin)|\bcvv\b|\bcvc\b|totp|otp(?:input|code|field))""")
+    private val digits = Regex("""(?<!\p{Nd})\p{Nd}(?:[ -]?\p{Nd}){3,7}(?!\p{Nd})""")
+    fun field(hint: String) = label.containsMatchIn(hint.replace('_', ' '))
+    fun code(text: String): Boolean {
+        val trimmed = text.trim()
+        return digits.containsMatchIn(trimmed) && (field(trimmed) || Regex("""(?i)\bcode\b""").containsMatchIn(trimmed) || trimmed.all { it.isDigit() || it == ' ' || it == '-' })
+    }
+}
+
+internal object Writing {
+    private val spoken = Regex("""(?i)\b(new paragraph|new line|question mark|exclamation mark|full stop|comma)\b""")
+    private val marks = mapOf("new paragraph" to "\n\n", "new line" to "\n", "question mark" to "?",
+        "exclamation mark" to "!", "full stop" to ".", "comma" to ",")
+    fun dictation(text: String): String {
+        if (!spoken.containsMatchIn(text)) return text
+        val clean = spoken.replace(text) { marks.getValue(it.value.lowercase()) }
+        return clean.replace(Regex(""" +([,.?!\n])"""), "$1").replace(Regex("""\n +"""), "\n")
+            .replace(Regex("""([?!.])\.+"""), "$1")
+            .replace(Regex("""(^|[.!?]\s+|\n)([a-z])""")) { it.groupValues[1] + it.groupValues[2].uppercase() }
+    }
+    fun tidy(text: String) = text.lines().joinToString("\n") { line ->
+        line.trim().replace(Regex("""[ \t]+"""), " ").replace(Regex(""" +([,!?;:])"""), "$1")
+            .replace(Regex("""([,!?;:])(?=[a-zA-Z])"""), "$1 ")
+    }
+    fun shorten(text: String) = tidy(text).replace(Regex("(?i)\\bin order to\\b"), "to")
+        .replace(Regex("(?i)\\bat this point in time\\b"), "now")
+        .replace(Regex("(?i)\\bdue to the fact that\\b"), "because")
+        .replace(Regex("(?i)\\bas soon as possible\\b"), "soon")
+        .replaceFirstChar { it.uppercase() }
+}
+
+internal object ChatWords {
+    private val following = mapOf(
+        "kaise" to "ho hain hai", "kya" to "kar hua hai", "kar" to "rahe raha rahi",
+        "rahe" to "ho hain the", "raha" to "hoon hai tha", "rahi" to "hoon hai thi",
+        "aap" to "kaise kya kab", "tum" to "kya kaise kab", "main" to "bhi abhi ghar",
+        "bahut" to "accha achha badhiya", "mujhe" to "bhi nahi laga", "ghar" to "par ja aa",
+        "kal" to "milte subah ka", "ho" to "kya na tum", "milte" to "hain hai kal",
+        "kahan" to "ho hai ja", "nahi" to "hai pata hua", "theek" to "hai hoon ho",
+        "koi" to "baat nahi bhi", "baat" to "nahi kar hai", "aa" to "raha rahi gaya",
+        "pata" to "hai nahi tha", "abhi" to "tak aa nahi", "kuch" to "nahi bhi aur"
+    )
+    private val common = "accha achha abhi aap bahut bhai bilkul dhanyavaad ghar haan hai hain hoon jaana kaise kahan kar kya kyun main milte mujhe nahi phir please raha rahi rahe thik theek thoda tum yaar zaroor".split(' ')
+    fun predict(context: String, prefix: String): String? {
+        val next = following[context.substringAfterLast(' ').lowercase()]?.split(' ').orEmpty()
+        return next.firstOrNull { it.startsWith(prefix) && it != prefix }
+            ?: if (prefix.length >= 2) common.firstOrNull { it.startsWith(prefix) && it != prefix } else null
+    }
+}
