@@ -6,7 +6,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
-const MAX_LEN: usize = 24;
+pub(crate) const MAX_LEN: usize = 24;
 const NEAR: f32 = 0.55;
 const FAR: f32 = 1.0;
 const SWAP: f32 = 0.6;
@@ -18,6 +18,11 @@ const SLIP_WEIGHT: f32 = 4.0;
 const RANK_WEIGHT: f32 = 0.45;
 /// The best candidate must beat the runner-up by this much to be applied.
 const MARGIN: f32 = 0.6;
+/// Limits for [`Dict::careful`]: shortest word, rarest answer, largest slip and clearest lead.
+const CAREFUL_LEN: usize = 6;
+const CAREFUL_RANK: usize = 5000;
+const CAREFUL_COST: f32 = 0.81;
+const CAREFUL_MARGIN: f32 = 2.0;
 
 pub struct Dict {
     words: Vec<Vec<char>>,
@@ -217,6 +222,35 @@ impl Dict {
         self.known.contains_key(&word.to_lowercase())
     }
 
+    /// The place of a word in the list, where 0 is the most common.
+    pub fn rank(&self, word: &str) -> Option<usize> {
+        self.known.get(word).copied()
+    }
+
+    pub(crate) fn len(&self) -> usize {
+        self.words.len()
+    }
+
+    pub(crate) fn word(&self, rank: usize) -> &[char] {
+        &self.words[rank]
+    }
+
+    pub(crate) fn words(&self) -> &[Vec<char>] {
+        &self.words
+    }
+
+    pub(crate) fn of_length(&self, len: usize) -> &[usize] {
+        &self.by_len[len]
+    }
+
+    pub(crate) fn mask_of(&self, rank: usize) -> u64 {
+        self.masks[rank]
+    }
+
+    pub(crate) fn mask(&self, word: &[char]) -> u64 {
+        mask(word)
+    }
+
     /// Best corrections first, as (score, word). Lower scores are better.
     pub fn candidates(&self, typed: &str, count: usize) -> Vec<(f32, String)> {
         let typed: Vec<char> = typed.to_lowercase().chars().collect();
@@ -270,6 +304,24 @@ impl Dict {
             return None;
         }
         clear_winner(&self.candidates(typed, 2)).map(str::to_owned)
+    }
+
+    /// For languages that build long words from endings, where no list has every
+    /// real word. Only an obvious slip inside a long word becomes a common word.
+    pub fn careful(&self, typed: &str) -> Option<String> {
+        let letters: Vec<char> = typed.chars().collect();
+        if letters.len() < CAREFUL_LEN || self.knows(typed) {
+            return None;
+        }
+        let best = self.candidates(typed, 2);
+        let (score, word) = best.first()?;
+        let rank = self.known[word];
+        let cost = (score - (rank as f32 + 1.0).ln() * RANK_WEIGHT) / SLIP_WEIGHT;
+        let alone = best.get(1).is_none_or(|next| next.0 - score >= CAREFUL_MARGIN);
+        let right: Vec<char> = word.chars().collect();
+        // A different beginning or ending is more often another word than a slip.
+        let ends = letters[0] == right[0] && letters[letters.len() - 2..] == right[right.len() - 2..];
+        (rank < CAREFUL_RANK && cost <= CAREFUL_COST && alone && ends).then(|| word.clone())
     }
 
     /// A rare word one small slip away from a very common one is probably a

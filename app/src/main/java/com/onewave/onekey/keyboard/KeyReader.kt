@@ -42,6 +42,6 @@ class KeyReader(private val view: KeyboardView, private val press: (Key) -> Unit
     }
 
     private companion object {
-        val NAMES = mapOf("." to "Full stop", "," to "Comma", "?" to "Question mark", "!" to "Exclamation mark", "'" to "Apostrophe", "\"" to "Quotation mark", ":" to "Colon", ";" to "Semicolon", "-" to "Hyphen", "(" to "Open bracket", ")" to "Close bracket", "•" to "Bullet", "|" to "Vertical bar", "।" to "Danda")
+        val NAMES = mapOf(HALF_SPACE to "Half-space", "." to "Full stop", "," to "Comma", "?" to "Question mark", "!" to "Exclamation mark", "'" to "Apostrophe", "\"" to "Quotation mark", ":" to "Colon", ";" to "Semicolon", "-" to "Hyphen", "(" to "Open bracket", ")" to "Close bracket", "•" to "Bullet", "|" to "Vertical bar", "।" to "Danda")
     }
 }

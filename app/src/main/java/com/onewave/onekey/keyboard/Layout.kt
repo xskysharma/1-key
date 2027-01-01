@@ -18,6 +18,9 @@ class Key(
     val centreY get() = (top + bottom) / 2
 }
 
+/** Keeps two word parts close without joining their letters, as in می‌خواهم. */
+const val HALF_SPACE = "\u200c"
+
 /** Which keys the user wants to see. */
 data class KeyChoice(val emoji: Boolean = true, val comma: Boolean = true, val period: Boolean = true, val symbols: Boolean = true)
 
@@ -50,11 +53,10 @@ class Language(
     /** Does this script have capital letters? */
     val cased = latin && code !in setOf("zh", "ja") || code in CAPITALS
     /**
-     * Whether Space may change a word by itself. Korean and South Indian words join with their endings
-     * in too many ways for any list, so there a fix is only suggested. The lists counted from
-     * Wikipedia are too small for it as well.
+     * Korean and many Indian words join with their endings in too many ways for any list, and the
+     * lists counted from Wikipedia are small. There, Space only changes an obvious slip in a long word.
      */
-    val corrects = code !in setOf("ko", "ta", "te", "kn", "ml", "mr", "gu", "pa", "ne")
+    val careful = code in setOf("ko", "ta", "te", "kn", "ml", "mr", "gu", "pa", "ne")
     /** The name in English, to find a language in a script you cannot read. */
     val english: String get() = if (code == "en-hi") "Hindi in English letters" else locale.getDisplayLanguage(java.util.Locale.ENGLISH)
     /** Can it write passwords and web addresses? */
@@ -83,7 +85,9 @@ class Language(
                 letters
             }
         }
-        out += Board.bottomRow(Kind.SYMBOLS, keys, comma, stop)
+        val bottom = Board.bottomRow(Kind.SYMBOLS, keys, comma, stop)
+        // Persian joins word parts with a half-space, so it has its own key next to Space.
+        out += if (code != "fa") bottom else bottom.flatMap { if (it.kind == Kind.SPACE) listOf(it, Key(Kind.TEXT, HALF_SPACE)) else listOf(it) }
         return Board(out)
     }
 

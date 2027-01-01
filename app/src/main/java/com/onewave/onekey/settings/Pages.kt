@@ -124,7 +124,7 @@ fun SettingsActivity.HomePage() {
         fun set(change: () -> Unit) { change(); changes++ }
         Toggle(Icon.INCOGNITO, "Incognito", "Nothing is remembered.", prefs.incognito) { set { prefs.incognito = it } }
         Toggle(Icon.GRAMMAR, "Grammar fixes", "Offered when you pause.", prefs.liveGrammar) { set { prefs.liveGrammar = it } }
-        Toggle(Icon.SOUND, "Key sounds", value = prefs.sound) { set { prefs.sound = it } }
+        Toggle(Icon.SOUND, "Key sounds", "A soft click on each press.", value = prefs.sound) { set { prefs.sound = it } }
         Toggle(Icon.NUMBERS, "Number row", value = prefs.numberRow) { set { prefs.numberRow = it } }
     }
 }
@@ -266,9 +266,10 @@ fun SettingsActivity.LookPage(part: Int) {
             Toggle(Icon.NUMBERS, "Number row", "Always above the letters.", prefs.numberRow) { set { prefs.numberRow = it } }
             Toggle(Icon.KEYBOARD, "Key shapes", "A glass tile behind letters.", prefs.keyBorders) { set { prefs.keyBorders = it } }
             Toggle(Icon.SYMBOL, "Marks on letters", "Hold a letter to type its mark.", prefs.holdSymbols) { set { prefs.holdSymbols = it } }
-            Toggle(Icon.EMOJI, "Emoji key", value = prefs.emojiKey) { set { prefs.emojiKey = it } }
-            Toggle(Icon.EDIT, "Comma key", value = prefs.commaKey) { set { prefs.commaKey = it } }
-            Toggle(Icon.EDIT, "Full stop key", value = prefs.periodKey) { set { prefs.periodKey = it } }
+            Toggle(Icon.EMOJI, "Emoji key", "Opens emoji with one tap.", value = prefs.emojiKey) { set { prefs.emojiKey = it } }
+            Toggle(Icon.EMOJI, "Emoji row", "Your usual ones, above the keys.", value = prefs.emojiRow) { set { prefs.emojiRow = it } }
+            Toggle(Icon.EDIT, "Comma key", "Next to the space bar.", value = prefs.commaKey) { set { prefs.commaKey = it } }
+            Toggle(Icon.EDIT, "Full stop key", "Next to the space bar.", value = prefs.periodKey) { set { prefs.periodKey = it } }
             Toggle(Icon.UP, "Letter pop-up", "Shows what you press.", prefs.preview) { set { prefs.preview = it } }
             Toggle(Icon.SPARK, "Smooth motion", value = prefs.animations) { set { prefs.animations = it } }
         }
@@ -338,7 +339,7 @@ fun SettingsActivity.TypingPage(part: Int) {
             Spacer(Modifier.height(12.dp))
             if (shown.isEmpty()) Text("No language with that name yet.", Modifier.padding(6.dp), c(glass.hint), fontSize = 14.sp)
             Tiles {
-                for (language in shown) Toggle(Icon.GLOBE, language.name, if (language.code == "en-hi") "Both at once, no switching." else language.english.takeIf { it != language.name }.orEmpty(), language.code in chosen, mark = MARKS[language.code] ?: language.code.take(2).uppercase()) { on ->
+                for (language in shown) Toggle(Icon.GLOBE, language.name, if (language.code == "en-hi") "Both at once, no switching." else language.english.takeIf { it != language.name } ?: "On its own.", language.code in chosen, mark = MARKS[language.code] ?: language.code.take(2).uppercase()) { on ->
                     val next = if (on) chosen + language.code else chosen - language.code
                     if (next.isEmpty()) say("Keep at least one language") else set {
                         prefs.languages = next.joinToString(",")
@@ -350,9 +351,9 @@ fun SettingsActivity.TypingPage(part: Int) {
         1 -> Tiles {
             Toggle(Icon.CHECK, "Correct mistakes", "Delete undoes one. When off, mistakes are underlined.", prefs.autocorrect) { set { prefs.autocorrect = it } }
             Toggle(Icon.GRAMMAR, "Grammar fixes", "Offered above the keys when you pause.", prefs.liveGrammar) { set { prefs.liveGrammar = it } }
-            Toggle(Icon.SPARK, "Suggest words", value = prefs.suggestions) { set { prefs.suggestions = it } }
+            Toggle(Icon.SPARK, "Suggest words", "Up to three, above the keys.", value = prefs.suggestions) { set { prefs.suggestions = it } }
             Toggle(Icon.MORE, "Guess next word", "Before you type a letter.", prefs.nextWords) { set { prefs.nextWords = it } }
-            Toggle(Icon.EMOJI, "Suggest emoji", value = prefs.emojiSuggestions) { set { prefs.emojiSuggestions = it } }
+            Toggle(Icon.EMOJI, "Suggest emoji", "When a word has one.", value = prefs.emojiSuggestions) { set { prefs.emojiSuggestions = it } }
             Toggle(Icon.LOCK, "Hide rude words", "Never suggested. You can still type them.", prefs.hideOffensive) { set { prefs.hideOffensive = it } }
             Toggle(Icon.PERSON, "Contact names", "Read on this phone, never saved or sent.", prefs.contacts) { on ->
                 if (on && checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) contacts.launch(android.Manifest.permission.READ_CONTACTS) else set { prefs.contacts = on }
@@ -364,11 +365,12 @@ fun SettingsActivity.TypingPage(part: Int) {
         }
         2 -> Tiles {
             Toggle(Icon.SHORTCUT, "Glide typing", "Slide from letter to letter.", prefs.glide) { set { prefs.glide = it } }
-            Toggle(Icon.SPARK, "Glide trail", value = prefs.glideTrail) { set { prefs.glideTrail = it } }
+            Toggle(Icon.SPARK, "Glide trail", "Shows your finger's path.", value = prefs.glideTrail) { set { prefs.glideTrail = it } }
             Toggle(Icon.DELETE, "Swipe on Delete", "Removes whole words.", prefs.glideDelete) { set { prefs.glideDelete = it } }
+            Toggle(Icon.EDIT, "Cursor stick", "Push the dot by G, H and B.", prefs.stick) { set { prefs.stick = it } }
             Toggle(Icon.EDIT, "Slide on Space", "Moves the cursor.", prefs.glideCursor) { set { prefs.glideCursor = it } }
             Toggle(Icon.DOWN, "Flick for marks", "Pull a letter down quickly.", prefs.flickSymbols) { set { prefs.flickSymbols = it } }
-            Toggle(Icon.SOUND, "Key sounds", value = prefs.sound) { set { prefs.sound = it } }
+            Toggle(Icon.SOUND, "Key sounds", "A soft click on each press.", value = prefs.sound) { set { prefs.sound = it } }
             if (prefs.sound) Slide("Volume", prefs.volume, 5..100, "%") { prefs.volume = it }
             Slide("Vibration", prefs.vibration, 0..100, "%") { prefs.vibration = it }
             Slide("Hold a key for", prefs.holdDelay, 150..700, " ms", 10) { prefs.holdDelay = it }
@@ -456,7 +458,10 @@ fun SettingsActivity.ToolsPage(part: Int) {
     if (part == 3) {
         Tiles {
             Toggle(Icon.CLIPBOARD, "Keep what I copy", "Private text is never kept.", prefs.clipboard) { set { prefs.clipboard = it } }
-            if (prefs.clipboard) Choice(listOf("1" to "1 hour", "24" to "1 day", "168" to "1 week"), prefs.clipboardHours.toString()) { set { prefs.clipboardHours = it.toInt() } }
+        }
+        if (prefs.clipboard) {
+            Heading("Forget copies after")
+            Choice(listOf("1" to "1 hour", "24" to "1 day", "168" to "1 week"), prefs.clipboardHours.toString()) { set { prefs.clipboardHours = it.toInt() } }
         }
         Heading("Ask AI opens")
         Choice(listOf("duck" to "Duck.ai", "lumo" to "Lumo by Proton"), prefs.assistant) { set { prefs.assistant = it } }
@@ -538,7 +543,8 @@ fun SettingsActivity.AboutPage() {
 
 private val CREDITS = listOf(
     "Noto Emoji" to ("Emoji pictures" to "By Google, under the SIL Open Font Licence 1.1."),
-    "wordfreq and Wikipedia" to ("Word lists" to "wordfreq by Robyn Speer and contributors. Seven Indian and Nepali lists were counted from Wikipedia, by its contributors. Both under CC BY-SA 4.0, shortened and cleaned for 1-key."),
+    "wordfreq and Wikipedia" to ("Word lists" to "wordfreq by Robyn Speer and contributors. The Korean, Nepali and six Indian lists were counted from Wikipedia, by its contributors. Both under CC BY-SA 4.0, shortened and cleaned for 1-key."),
+    "Tatoeba" to ("Which words follow which" to "Counted from sentences by the contributors of tatoeba.org under CC BY 2.0."),
     "Figtree" to ("The typeface" to "By Erik Kennedy and the Figtree Project Authors, under the SIL Open Font Licence 1.1."),
     "pypinyin and UniDic" to ("Chinese and Japanese readings" to "pypinyin by mozillazg under MIT. UniDic by the UniDic Consortium, used under its BSD licence, with fugashi by Paul O\u2019Leary McCann."),
     "Unicode CLDR" to ("Emoji names" to "By Unicode, Inc., under the Unicode Licence."),

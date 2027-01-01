@@ -4,7 +4,9 @@ import android.util.Log
 import com.onewave.onekey.keyboard.KeyboardView
 import com.onewave.onekey.keyboard.Kind
 import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /**
  * Stands between the keys and everything clever. If any feature fails, the key
@@ -32,15 +34,17 @@ class SafeKeys(private val keys: KeyboardView.Listener, private val plain: Plain
     override fun onText(text: String) = guard({ plain.plainText(text) }) { keys.onText(text) }
     override fun onKey(kind: Kind) = guard({ plain.plainKey(kind) }) { keys.onKey(kind) }
     override fun onMoveCursor(steps: Int) = guard { keys.onMoveCursor(steps) }
+    override fun onStick(right: Int, down: Int) = guard { keys.onStick(right, down) }
+    override fun onStickUndo() = guard { keys.onStickUndo() }
     override fun onGlide(path: FloatArray) = guard { keys.onGlide(path) }
     override fun onHold(kind: Kind) = guard { keys.onHold(kind) }
     override fun onDeleteWord() = guard { keys.onDeleteWord() }
     override fun onPress(kind: Kind, held: Boolean) = guard { keys.onPress(kind, held) }
 }
 
-/** One background thread that survives a failed job instead of closing the app. */
-fun steadyWorker(name: String): ExecutorService = Executors.newSingleThreadExecutor { job ->
+/** One background thread that survives a failed job. Work that arrives after the keyboard has closed is dropped. */
+fun steadyWorker(name: String): ExecutorService = ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, LinkedBlockingQueue(), { job ->
     Thread(job, name).apply {
         setUncaughtExceptionHandler { _, e -> Log.e("1-key", "$name failed and carries on: ${e.javaClass.simpleName} at ${e.stackTrace.firstOrNull()}") }
     }
-}
+}, ThreadPoolExecutor.DiscardPolicy())

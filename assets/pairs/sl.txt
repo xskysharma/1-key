@@ -1,0 +1,2433 @@
+^ ali 26 ne 34 to 36 govoriš 36 govorite 36 kaj 36 jaz 39 kako 42 govorim 42 koliko 42 kje 45 zakaj 45 sem 46 kdo 46 danes 46 je 46 ona 47 on 48 ta 48 moje 49 kdaj 50 imam 50 nisem 50 živijo 50 ime 51 kdor 51 na 53 ura 53 vse 53 lahko 53 moj 53 nimam 53 zelo 53 ljubim 54 naj 54 prosim 54 glavno 55 ko 55 moja 55 če 55 bil 56 jutri 56 nikoli 56 si 56 ti 56 ni 57 nihče 57 bila 58 mi 58 mislim 58 nič 58 grem 59 nočem 59 vsi 59 živim 59 življenje 59 dober 61 hočem 61 kar 61 rad 61 vem 61 za 61 zdaj 61 želim 61 dobro 62 ena 62 imaš 62 kakšno 62 kateri 62 ljudje 62 rada 62 se 62 učim 62 vsak 62 da 64 kam 64 me 64 oprostite 64 po 64 slovenščina 64 svet 64 voda 64 včeraj 64 všeč 64 brez 66 dan 66 hudič 66 ima 66 iz 66 katera 66 med 66 nebo 66 od 66 pes 66 stranka 66 tega 66 uči 66 učimo 66 vrata 66 čas 66 človek 66 arabščina 68 beseda 68 bilo 68 hodil 68 hvala 68 jezik 68 končno 68 lačen 68 mačke 68 najdi 68 nesreča 68 otroci 68 oče 68 poglej 68 pogosto 68 potrebujem 68 prav 68 prišel 68 slovenska 68 sneg 68 srce 68 toliko 68 tudi 68 vedno 68 veter 68 vi 68 vsaka 68 vzemi 68 še 68 šla 68 živali 68 angleščina 72 banane 72 bojim 72 boš 72 država 72 eden 72 francoščina 72 imamo 72 imejte 72 imeli 72 in 72 izgubil 72 jabolko 72 japonska 72 kakšne 72 kjer 72 knjiga 72 litva 72 medvedi 72 mislil 72 moram 72 napisal 72 nasvidenje 72 naša 72 nikogar 72 njegov 72 njegova 72 oh 72 pekel 72 poišči 72 pojdi 72 pojdimo 72 pozdravljen 72 pred 72 približno 72 psi 72 res 72 samo 72 slovenija 72 slovnica 72 sonce 72 spolnost 72 svoboda 72 svojemu 72 tako 72 takoj 72 telo 72 tisti 72 trenutno 72 umetna 72 vemo 72 vojna 72 vreme 72 zemlja 72 zrak 72 zunaj 72 ščurki 72 želve 72 adijo 77 angleška 77 avstralija 77 besedilo 77 bi 77 bog 77 bolje 77 budimpešta 77 buče 77 daj 77 delam 77 deli 77 denar 77 deset 77 dobrodošel 77 dobrodošla 77 dobrodošli 77 doma 77 dunaj 77 eno 77 esperanto 77 eu 77 glava 77 gost 77 gremo 77 grozen 77 grščina 77 hiti 77 hodili 77 imate 77 italija 77 ja 77 jem 77 juha 77 kajenje 77 kakšen 77 katero 77 kava 77 klopi 77 knjige 77 krava 77 krokodili 77 kruh 77 kupil 77 lačna 77 laž 77 lepo 77 ljubezen 77 ljubljana 77 madžarščina 77 maja 77 midva 77 miza 77 moramo 77 morda 77 morje 77 motiti 77 moški 77 možgani 77 najlepša 77 narava 77 naučil 77 naučila 77 nehaj 77 new 77 niso 77 nizozemščina 77 njihova 77 ob 77 običajno 77 obstaja 77 odločil 77 oko 77 oni 77 pajki 77 pazi 77 pijem 77 piše 77 pogrešam 77 ponavljanje 77 ponoči 77 poroka 77 poročil 77 poskusimo 77 poskušam 77 povabil 77 povedal 77 poznam 77 počutil 77 pravkar 77 prepovedano 77 prevajanje 77 pri 77 prisilili 77 prišla 77 programsko 77 pusti 77 razumem 77 religija 77 resno 77 rim 77 rjavi 77 roke 77 seveda 77 skoraj 77 slišal 77 smrt 77 so 77 sova 77 sovražim 77 spet 77 sprašujem 77 srečno 77 streha 77 sveča 77 svojih 77 te 77 tista 77 tomaž 77 toplo 77 tri 77 tukaj 77 tvoj 77 tvoja 77 ubil 77 ubiti 77 upam 77 upanje 77 učenje 77 učitelj 77 veliko 77 verjamem 77 vesolje 77 veste 77 večerja 77 večina 77 vidim 77 virus 77 vlada 77 vlak 77 volka 77 vsem 77 vstopi 77 včasih 77 zaprl 77 zaradi 77 zaupaj 77 zaupajte 77 zdravo 77 združeni 77 zjutraj 77 znanje 77 znaš 77 človeška 77 šel 77 štiri 77 švica 77 že 77 želiš 77 ženska 77 žive 77 živimo 77 alge 90 alkohol 90 ankara 90 apetit 90 atene 90 avtor 90 baku 90 bali 90 bangkok 90 barva 90 bbc 90 benetke 90 beograd 90 berlin 90 bern 90 besede 90 besedišče 90 beži 90 bistvo 90 bob 90 bober 90 bodi 90 bodite 90 bogastvo 90 bogata 90 boji 90 bolan 90 boleča 90 bolgarija 90 boli 90 boljšo 90 brada 90 bratislava 90 bravo 90 brca 90 brokoli 90 bruselj 90 bukarešta 90 celo 90 celotno 90 cena 90 cenim 90 cilj 90 daleč 90 damask 90 danska 90 david 90 dekleta 90 delfini 90 deseti 90 detektiv 90 deveti 90 dež 90 deževalo 90 divji 90 dobra 90 dodaj 90 dodal 90 dogodek 90 dogovorov 90 dojenček 90 dokler 90 domačini 90 dovolj 90 drugi 90 države 90 dublin 90 dve 90 egipt 90 emily 90 en 90 erica 90 finančno 90 firence 90 fotografiral 90 francija 90 geslo 90 glasba 90 glasbeniki 90 glasneje 90 glasoval 90 gledate 90 gledaš 90 golob 90 golobi 90 gospod 90 govori 90 govoril 90 helsinki 90 hitro 90 hiša 90 hkrati 90 hodila 90 hoditi 90 hotel 90 hočeš 90 hrana 90 hura 90 ironija 90 irska 90 iskali 90 iskreno 90 islandija 90 italijanščina 90 izgubila 90 izjema 90 izjemno 90 jabolka 90 jack 90 japonščina 90 jazbec 90 jedli 90 jejte 90 jeruzalem 90 jetra 90 kabul 90 kakršna 90 kakšna 90 kalkulator 90 karl 90 katerega 90 kavo 90 ker 90 kijev 90 kino 90 kit 90 kitajščina 90 klic 90 kličem 90 kmetovanje 90 knjižnica 90 kokoši 90 kolikor 90 kolumbija 90 kot 90 kovanec 90 kralj 90 kraljica 90 kratko 90 krave 90 krepost 90 kristus 90 kubanski 90 kupili 90 kupujete 90 lep 90 lepa 90 lepota 90 lesene 90 lev 90 lizbona 90 ljubi 90 ljubimo 90 ljubite 90 ljudi 90 london 90 lucy 90 madrid 90 mama 90 manjka 90 mar 90 mariji 90 marina 90 maslo 90 matematika 90 medved 90 metulji 90 mineralno 90 minilo 90 misli 90 mislite 90 misliti 90 mleko 90 mnogi 90 moker 90 moral 90 morate 90 moskva 90 močno 90 mož 90 nahrani 90 najbolj 90 najboljša 90 najboljši 90 najemnina 90 najin 90 najpomembnejša 90 najprej 90 najstarejša 90 nameravam 90 naokoli 90 napisala 90 naprava 90 napredek 90 naprej 90 naravni 90 naredi 90 naredil 90 narobe 90 narod 90 nasplošno 90 navada 90 navodilo 90 naš 90 našel 90 nedolžen 90 nehal 90 nekaj 90 nekateri 90 nekdo 90 nekoč 90 nemogoče 90 nemščina 90 nenadoma 90 neumnost 90 neverjetno 90 nevihta 90 nikdar 90 nimamo 90 nimate 90 nimaš 90 ničesar 90 njegove 90 njeno 90 nocoj 90 nosite 90 nova 90 noč 90 nujno 90 oba 90 obdan 90 obiskat 90 obleka 90 obljubim 90 odgovoril 90 odkar 90 odpeljal 90 odpeljali 90 odpotovala 90 odpuščen 90 odrasla 90 odsotnost 90 odvedli 90 odvisno 90 ogenj 90 oklep 90 okoli 90 oranžna 90 ose 90 osebna 90 osem 90 oslo 90 ostala 90 ostalo 90 otrok 90 ovca 90 ovce 90 oči 90 očitno 90 pardon 90 pariz 90 pazite 90 pesem 90 pesnik 90 pesniku 90 pet 90 petek 90 pijete 90 pik 90 pili 90 pipo 90 pitje 90 piščanec 90 plačam 90 plačilo 90 plačujemo 90 ples 90 pod 90 podnapisi 90 poezija 90 pogledal 90 poj 90 pojma 90 pokažite 90 poklical 90 poklicala 90 pokol 90 poljske 90 poljubi 90 polži 90 pomagaj 90 pomaranče 90 ponosna 90 popotnik 90 portugalska 90 posodobil 90 postala 90 postalo 90 potem 90 potni 90 potnikom 90 povprečno 90 pozabil 90 pozdravljeni 90 pozor 90 počakati 90 pravi 90 pravo 90 pravopis 90 prašiči 90 prebral 90 predsednika 90 predvideval 90 prehitro 90 preiskava 90 premislili 90 prepričal 90 preprosto 90 preprostost 90 previdno 90 prevod 90 pridobivanje 90 prihodnosti 90 prijateljstvo 90 prijeten 90 primerjalni 90 prinesel 90 pripravljen 90 prisluhniti 90 prispeli 90 prisrčna 90 pritožila 90 prizadeti 90 prva 90 ptica 90 ptice 90 puščavnik 90 radi 90 rasizem 90 rastline 90 ravno 90 razveselilo 90 račun 90 računalnik 90 računalniki 90 rdeča 90 real 90 red 90 rekel 90 repa 90 resnično 90 revščina 90 riba 90 rozine 90 rožmarin 90 ruščina 90 samozavesten 90 samozavestna 90 sanj 90 situacija 90 sive 90 sivi 90 skeptični 90 skopje 90 skoči 90 slabo 90 sladoled 90 slava 90 slika 90 slišala 90 slišim 90 sloni 90 slovenka 90 smej 90 smo 90 sneži 90 sofija 90 solze 90 sovražnik 90 sovražniki 90 spal 90 spanec 90 spati 90 spolu 90 sprehaja 90 spremeniti 90 srečen 90 srečna 90 star 90 starejši 90 stari 90 starost 90 ste 90 stena 90 stene 90 stockholm 90 stolp 90 stopi 90 strah 90 streho 90 streljaj 90 stric 90 stroj 90 stvari 90 suhe 90 sveta 90 svetloba 90 svila 90 svoje 90 svojim 90 tajvan 90 taki 90 tam 90 teden 90 teh 90 tel 90 telefone 90 telefonski 90 temna 90 tempelj 90 tigri 90 tik 90 tiste 90 tišina 90 tla 90 tokio 90 toma 90 toplota 90 trava 90 trebuh 90 tretjina 90 tu 90 tuji 90 turčija 90 tvoje 90 ubogi 90 ugotavlja 90 ukradel 90 umazana 90 umrl 90 umrla 90 uničila 90 uničili 90 upoštevam 90 ure 90 usedla 90 uspele 90 uspeli 90 ustavi 90 utrujen 90 utrujena 90 učenci 90 užival 90 vaja 90 varšava 90 ve 90 vej 90 vendar 90 vera 90 verjemi 90 ves 90 vesel 90 veselje 90 vest 90 veverica 90 več 90 večkrat 90 večna 90 veš 90 videl 90 videli 90 visok 90 vljudno 90 vodo 90 vprašal 90 vrag 90 vredno 90 vrnil 90 vrstni 90 vrt 90 vsakega 90 vsakemu 90 vsako 90 vsepovsod 90 vstopil 90 vzemite 90 vzrok 90 zadnjih 90 zadnjo 90 zagotovo 90 zagreb 90 zaljubila 90 zame 90 zanima 90 zanimivo 90 zapri 90 zaprite 90 zato 90 začel 90 začenjam 90 zdelo 90 zdrav 90 zelena 90 zgodnja 90 zgodovina 90 zgrabi 90 zima 90 zlomil 90 zmaga 90 zmagali 90 zna 90 znak 90 znanstveniki 90 znate 90 znotraj 90 zombiji 90 zrno 90 zvezde 90 čaj 90 čakam 90 čao 90 čestitam 90 čez 90 čisto 90 človeštvo 90 čudni 90 čudno 90 šibak 90 škodilo 90 španija 90 šparta 90 šport 90 šri 90 štirideset 90 študije 90 študiral 90 žal 90 žalosten 90 žalostno 90 žejen 90 želela 90 želite 90 žene 90 ženske 90 živiš 90 živjo 90 življenjepis 90 živčna 90
+abeceda ima 12 je 30
+afriki ni 25
+afriko in 25
+aktualni družbeni 25
+alfa ne 25
+alge so 25
+ali govoriš 12 govorite 12 si 31 lahko 37 ste 37 bi 44 je 44 imate 47 ne 47 ni 47 se 47 nič 53 pa 53 po 53 prodajate 53 ti 53 veste 53 več 53 ženska 53 bo 65 bomo 65 dihati 65 gledate 65 gledaš 65 imaš 65 kava 65 kobila 65 kot 65 majhni 65 me 65 mislimo 65 naj 65 narava 65 obstaja 65 obstajajo 65 piješ 65 posledica 65 pritožbo 65 sem 65 sliši 65 so 65 sprejemate 65 vam 65 veš 65 vidiš 65 znate 65 zvečer 65 čaj 65 čebela 65 čebele 65 šah 65 še 65 želiš 65 željo 65
+alkohol ne 25
+am woman 25
+amerike in 25
+ameriške romane 25
+ampak iščem 31 je 31 pri 31 ti 31 vašega 31
+angleška abeceda 27 beseda 27
+angleški in 17 jezik 17
+angleško in 9
+angleščina je 17 najbolj 30 ni 30
+angleščino kot 25
+ankara je 25
+aparatu ni 25
+apetit je 25
+arabščina je 13 ni 31 težka 31
+ateist znak 25
+atene so 25
+avstralija je 15
+avtobus proti 25
+avtobusna postaja 25
+avtobusne postaje 25
+avtom po 25
+avtomobil na 15
+avtor te 25
+avtorja te 25
+avtorji prevajajo 25
+baku je 25
+bali je 25
+banane so 11
+bangkok je 25
+banko morate 25
+bančnega računa 25
+barva je 20 bogastva 32 ljubezni 32 miru 32 upanja 32
+barve je 16 in 29
+baterije na 25
+bbc je 25
+beckham je 25
+belega kot 25
+belo mačko 25
+benetke so 25
+beograd je 25
+bere staro 29 stavke 29 številka 29
+berem ameriške 25
+berlin je 25
+bern je 25
+besed sem 27 učijo 27
+beseda ima 30 pomeni 30 za 30 škorpijon 30
+besede moraš 25
+besedilo je 15
+besedni red 15
+besednih zvez 11
+bi se 22 lahko 24 bilo 27 bil 32 te 32 moral 35 me 41 morali 41 smel 41 smeli 41 takšno 41 dosegel 53 fant 53 ga 53 imel 53 imela 53 izboljšal 53 izbrali 53 jih 53 jo 53 le 53 ljudje 53 morala 53 mu 53 naredila 53 naše 53 nikoli 53 obstajalo 53 on 53 ostal 53 poslušal 53 posvetil 53 posvetila 53 preklicati 53 prevedel 53 preživel 53 preživela 53 pri 53 prosim 53 rad 53 služil 53 to 53 ustregel 53 šli 53 živel 53
+bil sem 18 je 29 jezus 34 moj 34 nekoč 34 abraham 47 bolan 47 celo 47 filozof 47 globok 47 grozen 47 kdo 47 martin 47 mrzel 47 najboljši 47 navdušen 47 popolnoma 47 precej 47 prekinjen 47 presenečen 47 pri 47 razlog 47 si 47 ta 47 tukaj 47 vesel 47 videl 47 zelo 47
+bila sem 23 je 26 rojena 32 zelo 32 bleda 44 dolga 44 grozna 44 jasna 44 kraljica 44 kri 44 lesena 44 mona 44 mu 44 nedelja 44 njegova 44 preveč 44 si 44 sta 44 tišina 44 ukradla 44 velika 44 ženska 44
+bile prevedene 29 sanje 29 že 29
+bili doseženi 29 zelo 29 željni 29
+bilo je 23 modro 32 treba 32 vreme 32 bolje 44 deževno 44 doma 44 drugih 44 hudo 44 izboljšano 44 jajce 44 mogoče 44 moje 44 mraz 44 na 44 precej 44 ravno 44 temno 44 težko 44 veliko 44 vroče 44 včeraj 44 zabavno 44
+biserov pred 25
+bistvo je 11 demokracije 32 vseh 32
+biti kot 27 ateist 40 kralj 40 popravljena 40 predvsem 40 prisiljen 40 različen 40 slaven 40 srečen 40 svoboden 40 tak 40 tako 40 težko 40 tiho 40 veterinar 40 večjega 40
+bitje zna 25
+blažena noč 25
+blizu je 27 roba 27
+bližnjega in 25
+bližnji šoli 25
+bližnjo restavracijo 25
+bo pomagal 28 kratko 31 jutri 37 pregnan 37 prispel 37 zdaj 37 zgodilo 37 zver 37 iz 49 izrael 49 kateri 49 kmalu 49 maturirala 49 moral 49 nehal 49 nikoli 49 njegova 49 pokončna 49 potrebno 49 prepozno 49 prišlo 49 problem 49 prvi 49 razlike 49 razširil 49 rekel 49 rodil 49 sončno 49 svoje 49 tu 49 uspelo 49 več 49 vrnil 49 vročo 49 vsak 49 vse 49 zadnjič 49 še 49 živela 49
+bob ima 25
+bober je 25
+bodi neumen 31 tiho 31 tvoje 31 vedno 31 zadovoljen 31
+bodite na 25
+bodo kmalu 30 nikoli 30 podali 30 stvari 30
+bog je 21 ti 21 ali 34 določa 34 te 34 ve 34
+boga in 25
+bogastvo ima 25
+bogata in 25
+boji povedati 27 se 27
+bojim se 11
+bojite delati 25
+bolan sem 25
+bolezen našega 27 širi 27
+boleča in 25
+bolgarija je 25
+boli glava 29 me 29 več 29
+bolj kot 22 izguba 35 prisotna 35 privlačna 35 skrbi 35 svojo 35 uporabnega 35 zdrava 35
+bolje kot 19 pozno 31 vrabec 31 zobe 31
+boljši slovar 25
+boljšo idejo 15
+bolnik izven 25
+bolnim srcem 25
+bom boljši 42 delal 42 delala 42 jutri 42 kdaj 42 ljubil 42 nazaj 42 odgovoril 42 pojedel 42 poročil 42 pozabil 42 prišel 42 prišla 42 sprejel 42 umrl 42 umrla 42 vedel 42 vprašal 42 zaposlen 42 zaposlena 42 šel 42 živ 42
+bomo šli 23 avto 36 igrali 36 jedli 36 kupili 36 morali 36 umrli 36 utrpeli 36 vedeli 36
+boste porabili 29 poročili 29 spoznali 29
+bostona do 25
+bostonu in 27 je 27
+boš navijal 25 prišel 25 imel 37 komurkoli 37 nikoli 37 poročil 37 poročila 37 prišla 37 razumel 37 še 37 živela 37
+božanski komediji 25
+brada ne 25
+branje in 25
+brat abel 16 je 29
+brati to 25
+bratislava je 25
+bratje ne 25
+brazilije je 25
+brca me 25
+brez vode 28 barve 41 besed 41 dlake 41 dvoma 41 glave 41 komentarja 41 konceptov 41 limone 41 meja 41 pomaranče 41 pomoči 41 posrednikov 41 razloga 41 sonca 41 tebe 41 užitkov 41 veliko 41 vsebine 41
+brian rock 25
+brokoli je 25
+bruselj je 25
+budimpešta je 15
+bukarešta je 25
+buče izvirajo 27 so 27
+celinah razen 25
+celo na 31 najvišja 31 preveden 31 telo 31 večkrat 31
+celotno grčijo 29 vesolje 29 človeško 29
+cena mesa 25
+cenim tvoj 25
+cesarstvo do 25
+cilj opravičuje 25
+cvet še 25
+cvetni prah 25
+da bi 20 je 20 se 23 bo 29 ne 37 me 40 si 40 so 40 ta 40 uporabite 40 ga 45 imaš 45 jo 45 lahko 45 mi 45 nisem 45 sem 45 smo 45 te 45 ti 45 ali 58 dosežejo 58 enakost 58 govoriš 58 gre 58 hočeš 58 jim 58 ljubiti 58 medvedi 58 misli 58 moja 58 narediš 58 ni 58 po 58 pojem 58 ponoči 58 pravijo 58 preproste 58 razlika 58 rojak 58 slovnica 58 spim 58 spomni 58 spremeniti 58 to 58 vsi 58 vstopite 58 še 58 številka 58
+daj mi 15
+daje veliko 25
+dal oče 17 odpoved 30 poljub 30
+dala poljub 25
+daleč od 19 je 31 nad 31 naokrog 31
+dam revnim 25
+damask je 25
+dan je 14 kaže 38 meni 38 misli 38 napiše 38 preprečevanja 38 se 38 ti 38 verjame 38 zemlje 38
+današnjem časopisu 25
+današnjim dnem 25
+danes je 9 sem 28 delamo 33 ne 33 ni 33 so 33 imam 46 niso 46 praznujemo 46 se 46 sije 46 sneži 46 vreme 46
+danska abeceda 25
+darilo nila 25
+date skodelico 25
+datum je 25
+david beckham 25
+debel in 25
+debela pol 25
+debele približno 27 prste 27
+dejansko ne 25
+dekleta so 25
+dela za 19 kulture 31 mojstra 31 napake 31
+delaj iz 16 dobro 29
+delajo napake 29 tu 29 čebele 29
+delal kot 25
+delala kot 25
+delam kot 16 na 29
+delati napak 29 pod 29 čudeže 29
+delavnica za 25
+delfini so 25
+delhi je 15
+deli in 16 zemljo 29
+delu restavracije 25
+denar ne 15
+denarja imaš 25
+denarnica je 25
+deset ljudi 17 let 30 tisoč 30
+deseti september 25
+desne roke 25
+desni roki 15
+desno roko 11
+detektiv je 25
+devet let 27 prevodov 27
+deveti in 25
+dež ima 27 trka 27
+deževalo je 27 že 27
+deževju je 25
+deževnih gozdov 25
+dežuje in 27 več 27
+dihanje na 25
+dinozavri ali 25
+diskriminacije ostajata 25
+divje živali 25
+divji prašič 25
+diši kot 25
+dni je 27 se 27
+do tega 28 vseh 28 avtobusne 41 chicaga 41 končnega 41 kosila 41 letališča 41 oceana 41 poezije 41 roka 41 sebe 41 sodišča 41 svobode 41 take 41 trideset 41 zaključka 41 zvezd 41
+dober dan 19 humor 24 vir 24 nasvet 37 prevod 37 tek 37 učenec 37 človek 37
+dobesedno ali 25
+dobil od 27 to 27
+dobila od 25
+dobra pevka 16 žena 29
+dobre priložnosti 25
+dobrega očeta 25
+dobri prijatelji 27 volkovi 27
+dobrim razlogom 15
+dobro jutro 16 je 25 igra 37 jesti 37 mesno 37 ohranja 37 razumel 37 učenje 37 živi 37
+dobrodelne namene 25
+dodaj mleka 25
+dodal sem 25
+dodati triletni 25
+dodatnega denarja 25
+dogaja tam 25
+dogodek je 25
+dogodkom ne 25
+dogovora in 25
+dogovorila sta 25
+dogovorov se 25
+dojenček mirno 25
+dokazane učinkovitosti 25
+dokler bo 30 bom 30 diham 30 je 30
+dokončni mrk 25
+dolga deset 27 in 27
+dolge lase 25
+dolgo kašlja 29 živi 29 življenje 29
+določa čas 25
+določeno mesto 25
+doma imam 27 ni 27
+domačini so 25
+domačo nalogo 11
+domneve naenkrat 25
+domovina je 15
+domu za 25
+dosegel sto 27 tri 27
+dosegla pri 25
+dosti stvari 25
+dostojanstvo in 25
+dotakne naših 25
+dovoliš govoriti 25
+dovolj denarja 27 kosti 27
+dovršen organ 25
+doživel smrtonosni 25
+doživlja na 27 resničnosti 27
+draga mati 29 moja 29 prijateljica 29
+dragega darila 25
+dragi bratranec 25
+dragocena izkušnja 25
+dragocenih besednih 25
+drevo iz 15
+drobna mravlja 25
+drobne mravlje 25
+drug jezik 15
+druga marina 29 narava 29 črka 29
+drugega jezika 27 te 27
+drugemu jamo 25
+drugi največji 15 gre 33 kraji 33 običaji 33 strani 33
+drugih dimenzijah 33 državah 33 ima 33 pa 33 ptic 33 svetovih 33 vrst 33
+drugim kakor 27 zdijo 27
+drugje na 25
+drugo otroštvo 27 smer 27
+družbeni temi 25
+družina umira 25
+družino in 15
+držal delfina 25
+držati diete 25
+držav je 25
+država postane 29 sem 29 ustvarjanju 29
+državah nekdanje 25
+države nimajo 25
+državne simbole 25
+držim se 25
+držite za 25
+dublin je 25
+duh luči 25
+duhom dogovora 25
+duhovne evolucije 25
+duhovnost je 25
+dunaj je 15
+duša je 27 pa 27
+duševni vtisi 25
+dušo in 25
+dva groba 29 otroka 29 tedna 29
+dvajset prevodov 25
+dvajsetih lahko 25
+dvakrat bere 27 na 27
+dve leti 18 abecedi 36 hčeri 36 mački 36 okni 36 plati 36 polobli 36 uri 36
+dvignil kozarec 25
+dvigniti svoje 29 svojo 29 tega 29
+dvoma je 25
+eden za 9 gre 33 naših 33
+edina sreča 25
+edini otrok 27 ruski 27
+egipt je 25
+ekipa malo 27 zmagala 27
+električnem avtomobilu 25
+električni avtomobil 25
+emily bo 25
+en cvet 32 jezik 32 korak 32 mah 32 mesec 32 sproščen 32
+ena od 22 izmed 35 je 35 minuta 35 najstarejših 35 plus 35 ura 35 vdova 35
+enaindvajset metrov 25
+enak njegovemu 25
+enake pravice 25
+enako dostojanstvo 27 količino 27
+enakost pred 25
+enega ali 32 in 32 izpada 32 prijatelja 32 samega 32 uma 32
+enej odpravi 25
+eno leto 21 besedo 34 jajce 34 kavo 34 osebo 34 poved 34 veliko 34
+enostavno prevajati 25
+erica je 25
+esperanto je 29 moram 29 se 29
+estoniji in 25
+eu ima 15
+evolucije človeštva 25
+evro šteje 25
+evropska ptica 25
+evropske unije 15
+evropski jezik 27 uniji 27
+evropsko unijo 25
+faza konflikta 25
+finančno stanje 25
+firence so 25
+fotografiral je 25
+francija je 25
+francije je 25
+francoski in 16 jezik 29
+francosko in 16 obveščevalno 29
+francoščina je 16 ni 29
+frizer vprašal 25
+ga je 16 lahko 27 govorijo 32 ne 32 poslal 32 boli 45 bom 45 dal 45 govorimo 45 nihče 45 nisem 45 pogrešamo 45 poljubil 45 tvoje 45 videl 45 vprašala 45 vzdržuje 45 zla 45 že 45
+gas strateška 25
+gazi je 25
+geslo razsvetljenja 25
+glas umetne 25
+glasba je 25
+glasbeniki so 25
+glasoval sem 25
+glasovati na 25
+glava ga 27 me 27
+glavni vzrok 25
+glavno mesto 1 republike 53
+glavo razmišlja 25
+gleda na 15
+gledam video 25
+gledate novice 15
+gledati oddaje 27 športne 27
+gledaš novice 15
+glede hrane 29 na 29 ničesar 29
+globoko luknjo 25
+golob miru 27 na 27
+golobi so 25
+gore premika 27 ta 27
+goro prestavil 25
+gospod jackson 25
+gost je 25
+govor me 25
+govori hudič 31 nebo 31 pet 31 tako 31 štirinajst 31
+govorijo istega 29 na 29 po 29
+govoril je 25
+govorim angleško 26 japonsko 32 špansko 32 angleški 37 bosansko 37 francoski 37 irsko 37 kitajsko 37 malo 37 nemško 37 rusko 37 samo 37 ukrajinsko 37 švedsko 37 arabsko 50 dansko 50 finsko 50 francosko 50 hebrejsko 50 hrvaško 50 italijansko 50 korejsko 50 madžarsko 50 makedonsko 50 nizozemsko 50 poljsko 50 portugalsko 50 sirsko 50 slovaško 50 slovensko 50 srbsko 50 turško 50 češko 50 španski 50
+govorimo samo 25
+govorite angleško 39 arabsko 39 bosansko 39 finsko 39 francosko 39 glasneje 39 grško 39 hebrejsko 39 hrvaško 39 irsko 39 italijansko 39 japonsko 39 kitajsko 39 latinsko 39 makedonsko 39 nemško 39 nizozemsko 39 norveško 39 poljsko 39 portugalsko 39 romunsko 39 rusko 39 sirsko 39 slovaško 39 slovensko 39 srbsko 39 tajsko 39 turško 39 ukrajinsko 39 češko 39 špansko 39 švedsko 39 dansko 52 korejsko 52 madžarsko 52 razločno 52
+govoriti japonsko 25
+govoriš angleško 39 arabsko 39 bosansko 39 dansko 39 finsko 39 francosko 39 grško 39 hebrejsko 39 irsko 39 italijansko 39 japonsko 39 kitajsko 39 korejsko 39 latinsko 39 madžarsko 39 makedonsko 39 nemško 39 nizozemsko 39 norveško 39 poljsko 39 portugalsko 39 romunsko 39 rusko 39 sirsko 39 slovaško 39 slovensko 39 srbsko 39 tajsko 39 turško 39 ukrajinsko 39 češko 39 špansko 39 švedsko 39 hrvaško 52 resnico 52
+gozdov se 25
+gradijo gnezda 25
+gre noter 33 od 33 pa 33 veliko 33 ven 33 za 33 človeštvo 33
+grem na 20 domov 32 od 32 peš 32 po 32
+greste na 25
+grozen dan 27 teden 27
+grozni hrup 25
+grozno vroče 25
+grške besede 25
+grščina je 15
+helsinki so 25
+himna ženskega 25
+hiti počasi 15
+hitro se 17 narašča 30 sem 30
+hiš bi 25
+hiša je 16 ob 29
+hkrati dežuje 27 vstopila 27
+hobi je 9
+hodil sem 9
+hodila sta 25
+hodili smo 27 sta 27
+hoditi počasi 25
+hoje je 25
+hotel malo 30 popraviti 30 povedati 30 sem 30
+hoče videti 14 biti 32 povzročiti 32 človeštvo 32
+hočejo mir 25
+hočem biti 35 da 35 kupiti 35 napisati 35 naučiti 35 nov 35 poklicati 35 vedeti 35 velik 35
+hočeš ločitev 29 reči 29 čaj 29
+hrana ni 25
+hrane za 25
+hudih težavah 25
+hudič se 17 je 30 tiči 30
+hudo ranjenih 25
+humor je 25
+humorja avtorja 25
+hvala za 15
+hčerko iste 25
+hči sta 25
+ideje spijo 27 za 27
+idejo imam 25
+identificiral kot 25
+igra kitaro 25
+igral čudovito 25
+igrali bolje 25
+igram na 25
+igrat košarko 25
+igrati košarko 19 kitaro 31 klavir 31 te 31
+ima rad 30 svojo 30 dve 36 modre 36 svoj 36 vedno 36 veliko 36 šestdeset 36 dolge 48 dovolj 48 kratke 48 lahko 48 ljubljana 48 meje 48 navado 48 ogromen 48 okus 48 pod 48 prav 48 prijatelje 48 punco 48 rumene 48 sedem 48 sedemnajst 48 slovenija 48 srce 48 svoje 48 takšne 48 tiste 48 to 48 zelene 48 še 48 štiri 48 že 48 ženo 48
+imajo radi 26 debele 39 dušo 39 enako 39 interese 39 namreč 39 nekaj 39 osem 39 skupne 39 skupnega 39 srečo 39 zelo 39 čute 39 štiri 39
+imam knjigo 32 tri 32 veliko 32 živali 32 belo 45 bolečine 45 boljšo 45 dosti 45 dve 45 eno 45 hčerko 45 kavo 45 ključ 45 le 45 mleko 45 nekaj 45 nič 45 pod 45 prijatelja 45 raje 45 sanje 45 srečo 45 star 45 teto 45 trinajst 45 vprašanje 45 za 45
+imamo majhno 31 papeža 31 pse 31 rešitev 31 srečo 31
+imate kaj 14 rezervacijo 32 rojstni 32 težave 32
+imaš punco 26 zdaj 26 danes 39 fanta 39 ključe 39 mojo 39 nadimek 39 ogenj 39 prav 39 rad 39 rojstni 39 veliko 39 vprašanje 39
+ime je 8 mi 8 tvojemu 38
+imejte pogum 11
+imel družino 31 rad 31 srečno 31 veliko 31 šest 31
+imela dve 30 moja 30 moža 30 zlomljen 30
+imele smisel 25
+imeli smo 12 na 30
+imena italijanskega 27 ni 27
+imenovanju svojega 25
+imenu očeta 25
+imenuje ljubezen 25
+imeti majhnega 25
+in se 32 bog 38 špansko 42 angleški 47 angleško 47 francosko 47 ima 47 imajo 47 jaz 47 jedrnato 47 jo 47 kitajsko 47 najbolj 47 nebesa 47 vsi 47 čaj 47 španski 47 besedilo 60 besedni 60 bi 60 biologijo 60 bo 60 bolgarščina 60 brez 60 celo 60 delfini 60 divje 60 dobrega 60 dogovorila 60 doživlja 60 družine 60 dva 60 eden 60 enake 60 francoski 60 ga 60 grda 60 hruške 60 interaktivni 60 izhaja 60 izstopi 60 jabolko 60 je 60 jih 60 kaj 60 kar 60 klopi 60 lepa 60 lepša 60 ljudje 60 luknjo 60 marina 60 me 60 mehike 60 mnogih 60 množijo 60 modro 60 mojo 60 močnejši 60 najstnik 60 naravo 60 naredil 60 narečja 60 nato 60 naučil 60 ne 60 nedelja 60 neuspehov 60 nikoli 60 nizozemski 60 nič 60 njuna 60 odhaja 60 ona 60 oni 60 otroke 60 pametna 60 piha 60 po 60 pojdi 60 pol 60 pravico 60 pravimo 60 predelal 60 prepoved 60 pršice 60 raj 60 razumna 60 sebe 60 sina 60 sladko 60 slavo 60 smrti 60 spoštovanjem 60 srce 60 svetega 60 svinčnik 60 svojo 60 tako 60 temno 60 ti 60 to 60 toplo 60 tremi 60 trojanci 60 tudi 60 ure 60 usta 60 varuje 60 vestjo 60 vlaknin 60 vlažno 60 vrednote 60 vse 60 za 60 zadnji 60 zapletena 60 začel 60 zdaj 60 zelen 60 zla 60 zob 60 človek 60 še 60 šest 60 škodljive 60 žena 60
+indijskem oceanu 25
+informacijah policisti 25
+intelektualne izmenjave 25
+inteligenca ima 32 lahko 32 ne 32 prevladuje 32 spreminja 32 že 32
+inteligenco je 25
+inteligentne ptice 17 živali 17
+interaktivni slovar 25
+internetna povezava 25
+interpretirati vseh 25
+ironija in 27 je 27
+irska je 25
+irski in 25
+iskali so 25
+iskreno povedano 25
+iskrenost je 15
+islandija je 25
+iste starosti 25
+istega jezika 27 stavka 27
+isti oče 27 stavek 27
+istih napak 25
+italija je 15
+italijanskega raziskovalca 25
+italijanščina ni 25
+italije je 25
+iti na 25
+iz nemčije 28 družine 31 srednje 31 amerike 37 anglije 37 francije 37 italije 37 katerega 37 madžarske 37 muhe 37 rusije 37 sveta 37 švice 37 afrike 49 drugih 49 enega 49 gozda 49 grške 49 hladilnika 49 imena 49 jezikov 49 mleka 49 mobilnega 49 reda 49 ruščine 49 slavnega 49 te 49 tebe 49 verskih 49 vsakega 49 vzhoda 49 zdravstvenega 49 zlata 49 zvezne 49
+izbira za 25
+izboljšal svoje 25
+izbrali veselja 25
+izbruh novih 25
+izdelano iz 25
+izgleda kot 27 slastno 27
+izgovori ta 25
+izguba kot 29 zavesti 29 časa 29
+izgubi svoje 27 svojega 27
+izgubil sem 14 službo 20 moj 32
+izgubila sem 25
+izhaja iz 15
+izida prve 25
+izjema potrjuje 25
+izjemno občutljiva 25
+izkoristijo trenutek 25
+izkušnjah med 25
+izmenjala telefonski 25
+izmenjave in 25
+izmislil um 25
+izpolnjevati ukaze 25
+izrael še 25
+izredno dober 25
+izstopi pri 25
+izven nevarnosti 25
+izvira iz 9
+izvirajo iz 25
+izvrstno pesem 25
+izvršuje neizogibno 25
+iščem pošto 25
+ja ali 27 glavno 27
+jabolka so 25
+jabolko je 30 na 30 ne 30 ter 30
+jack je 25
+jackson je 25
+jajce iz 27 na 27
+jamo koplje 25
+japonska je 12 zelo 30
+japonske je 25
+japonščina je 25
+jasna podobnost 25
+jaz sem 5 govorim 34 ne 34 bom 39 imam 39 ljubim 39 nisem 39 bi 52 grem 52 nimam 52 plačujem 52 rabim 52 se 52 sva 52 vem 52 verjamem 52 čistim 52 želim 52
+jazbec je 25
+je glavno 29 zelo 33 moj 35 moja 36 bil 38 bila 41 bilo 41 tvoj 43 všeč 45 lepo 46 na 46 to 46 težka 47 lepa 48 ta 50 danes 53 kot 53 za 53 zgodilo 53 življenje 53 star 55 težek 55 treba 55 zasebna 55 še 55 že 55 ena 58 ime 58 janez 58 mrtev 58 napisal 58 pet 58 povedal 58 rekla 58 tvoja 58 anglež 61 barva 61 dal 61 dobra 61 laž 61 lep 61 ljubezen 61 mrtva 61 očem 61 petek 61 pot 61 prišel 61 rekel 61 rešitev 61 samo 61 slovenščina 61 stara 61 trenutno 61 tudi 61 umrl 61 ura 61 vdova 61 vdovec 61 veliko 61 volja 61 ahmad 66 bel 66 bistvo 66 bogata 66 bolj 66 deset 66 dober 66 drevo 66 druga 66 drugi 66 dušana 66 dva 66 henrik 66 hopkins 66 imel 66 imela 66 italijan 66 ivan 66 jabolko 66 jezik 66 kralj 66 kratko 66 kriv 66 lahko 66 lačna 66 lažje 66 ludvik 66 madžarska 66 mala 66 mati 66 mike 66 modro 66 moč 66 mraz 66 najin 66 najina 66 nebo 66 nedelja 66 nekdo 66 njun 66 nov 66 novega 66 odvisnik 66 oseba 66 osem 66 ostal 66 otok 66 pesem 66 po 66 pogosto 66 poljubil 66 ponedeljek 66 popolnoma 66 postala 66 prav 66 prepovedano 66 preprosto 66 prevajalec 66 prva 66 ptica 66 ricardo 66 sally 66 saša 66 sergej 66 sivo 66 skrivnost 66 sreča 66 stranišče 66 tako 66 težko 66 tržnica 66 ubil 66 učiteljica 66 vaš 66 videl 66 vprašal 66 vprašanje 66 vse 66 wang 66 zadovoljen 66 začel 66 zgodila 66 zmanjkalo 66 človeško 66 šel 66 šla 66 šola 66 število 66 živ 66 abel 79 angleščina 79 arabec 79 arabščina 79 avtobusna 79 biti 79 blizu 79 blond 79 bolje 79 bolnik 79 božič 79 branje 79 brati 79 brian 79 budimpešta 79 celo 79 cena 79 dala 79 darilo 79 debela 79 denar 79 devet 79 do 79 dobesedno 79 dobro 79 doktor 79 dosegel 79 doživel 79 draga 79 dragocena 79 duh 79 dvaindvajset 79 dvanajst 79 dvignil 79 eden 79 edini 79 edward 79 enajst 79 evolucija 79 evropski 79 filozofija 79 francoz 79 frizer 79 gas 79 genij 79 geolog 79 geslo 79 glasba 79 glavni 79 gledati 79 globok 79 glukoza 79 goro 79 grozljivo 79 grozno 79 hotel 79 idiot 79 idol 79 igral 79 igrati 79 in 79 informacija 79 izdelano 79 izguba 79 izgubil 79 izhod 79 izmislil 79 jack 79 japonska 79 jasna 79 jasno 79 jesenski 79 jezero 79 jokal 79 judo 79 juha 79 kar 79 karen 79 karl 79 kdo 79 kijev 79 ključ 79 konec 79 kričal 79 kruta 79 kultura 79 las 79 latinščina 79 lačen 79 le 79 len 79 ljubljana 79 luis 79 lutka 79 magnet 79 manjša 79 marijina 79 medsebojno 79 mehka 79 meteor 79 minil 79 minila 79 minilo 79 mir 79 mirno 79 mislil 79 mogoče 79 mojo 79 moral 79 morda 79 morje 79 močan 79 mrzla 79 najbližja 79 najbolj 79 najlepša 79 najlepši 79 najmočnejša 79 največ 79 največje 79 največji 79 najvišja 79 napolnila 79 napovedana 79 naredil 79 naredila 79 narejen 79 narobe 79 naslednja 79 naslikal 79 natančnost 79 navdušila 79 našel 79 ne 79 nekako 79 nemogoče 79 nenadoma 79 nenavadno 79 nepogrešljiv 79 neprijetna 79 neskončno 79 nesrečna 79 neviden 79 niso 79 njegova 79 njegovemu 79 njena 79 njihov 79 noro 79 novo 79 ob 79 oblake 79 oblačno 79 obupno 79 odgovor 79 odgovoren 79 odkriti 79 odličen 79 odpovedan 79 odprl 79 odsoten 79 ogromen 79 ogromna 79 okrogel 79 okrogla 79 okusna 79 opora 79 ostalo 79 osvetljena 79 padlo 79 pariz 79 pitna 79 ples 79 pod 79 podobna 79 podzemna 79 poezija 79 pojedel 79 pokazala 79 poklical 79 pokrita 79 pokrival 79 pokvaril 79 pol 79 poleg 79 polna 79 pomembna 79 popil 79 popravil 79 porabil 79 portugalščina 79 poskusiti 79 poslušati 79 postal 79 potekel 79 potrebna 79 potrebnega 79 potreboval 79 povabil 79 povratni 79 počasi 79 počutil 79 praktično 79 pravilo 79 pravkar 79 pravzaprav 79 prazno 79 praznoval 79 precej 79 prehodni 79 prenehalo 79 prepričan 79 prerasla 79 prevajalka 79 prevajati 79 previdna 79 preživel 79 pri 79 prijazna 79 priložnost 79 primer 79 priročno 79 prizadevala 79 prišla 79 prišlo 79 prostor 79 protislovje 79 psihologinja 79 ptič 79 pustila 79 razkrila 79 razširjen 79 rdeč 79 reka 79 res 79 rim 79 rodila 79 roko 79 rožnata 79 rožni 79 rumeno 79 sali 79 sam 79 sama 79 sanjski 79 sedanjost 79 sedel 79 sedem 79 seksi 79 sestavljena 79 sin 79 siva 79 skoraj 79 slabo 79 sliko 79 slovanski 79 slovenija 79 slovenska 79 smrtno 79 sneg 79 sobota 79 sonce 79 sončno 79 sophie 79 spanec 79 spet 79 sposoben 79 spremenilo 79 sranje 79 sreda 79 srečen 79 stalo 79 starejši 79 starost 79 strašno 79 suženjstvo 79 sveta 79 svetleča 79 svetovni 79 svež 79 sveža 79 sveže 79 svoboda 79 svoje 79 svojemu 79 tekočina 79 telefon 79 televizija 79 temno 79 težak 79 tiho 79 tokio 79 toni 79 torek 79 točno 79 trajala 79 trd 79 trenutek 79 tretja 79 tri 79 trikotnik 79 tristo 79 tukaj 79 tvoje 79 tvojemu 79 ugasnil 79 ugasnila 79 ugriznil 79 umetna 79 umetnost 79 umrla 79 upanje 79 uradni 79 uspelo 79 ustavilo 79 utrujen 79 učil 79 učitelj 79 vajena 79 varšava 79 vaša 79 vedeti 79 vedno 79 veleposlaništvo 79 velik 79 velikanski 79 večno 79 vhod 79 videti 79 vijolična 79 vitamin 79 višine 79 vložil 79 vojna 79 vplival 79 vprašljiva 79 vrata 79 vredna 79 vreme 79 vroča 79 vroče 79 vsaka 79 vstal 79 včeraj 79 yan 79 zabaval 79 zagotovo 79 zaklad 79 zakonito 79 zaljubljen 79 zame 79 zamrznjeno 79 zanimanje 79 zapleten 79 zapleteno 79 zaprosil 79 zapustil 79 zastrupil 79 zate 79 začasna 79 začetek 79 zbolela 79 zbrala 79 zdaj 79 zdelo 79 zdrava 79 zdravnica 79 zdravnik 79 zelen 79 zelena 79 zeleno 79 zgodaj 79 zgodil 79 zgolj 79 zlata 79 zlato 79 zlomljeno 79 zmagal 79 zmedena 79 zmeraj 79 znana 79 zrak 79 čas 79 četrtek 79 čisto 79 članica 79 človek 79 človekova 79 človeku 79 človeštvo 79 čudovit 79 čudovito 79 čutil 79 šest 79 šibek 79 široka 79 španec 79 šri 79 številka 79 štiri 79 žal 79 železniška 79 želja 79 življenski 79
+jedli smo 27 za 27
+jedo lisice 27 tigri 27
+jedrskega orožja 25
+jejte kislo 25
+jem jabolko 27 sendvič 27
+jeruzalem je 25
+jesenski čas 25
+jesti ničesar 27 pred 27
+jetra so 15
+jezero rožnato 25
+jezeru je 25
+jezik je 14 na 32 nadomestil 32 se 32
+jezika je 15
+jeziki in 27 se 27
+jezikih na 25
+jezikov je 27 na 27
+jezikovni študij 25
+jezus kristus 25
+ji ga 19 je 19 upirati 31
+jih ne 27 bom 39 boste 39 dal 39 imam 39 je 39 kdaj 39 lahko 39 mi 39 naučil 39 piše 39 radi 39 spominjajo 39 umetna 39 želimo 39
+jim lahko 29 poveš 29 uspeha 29
+jo je 12 lahko 28 bom 40 ljubil 40 na 40 preberi 40 preživel 40 priznani 40 videl 40 vsak 40 zdaj 40
+ju je 25
+judo najboljša 25
+juha je 11
+jutri je 17 bom 20 bo 26 sem 26 deževalo 38 lepo 38 pa 38
+jé travo 25
+kabul je 25
+kaj je 13 se 26 pomeni 28 delajo 35 naj 35 si 35 bo 39 imaš 39 storiti 39 bi 44 jedo 44 lahko 44 ni 44 vse 44 za 44 bomo 57 delam 57 dodatnega 57 hočeš 57 imam 57 jesti 57 lepšega 57 manjka 57 meniš 57 mi 57 misliš 57 ne 57 pa 57 potrebuješ 57 počneš 57 reči 57 sem 57 skuhati 57 smo 57 so 57 ste 57 ta 57 takega 57 tam 57 ti 57 to 57 vam 57 vsi 57 zdaj 57 zdravega 57 zmorete 57
+kajenje je 27 prepovedano 27
+kajti postaja 25
+kako se 11 si 23 je 33 lep 33 lepo 33 ste 33 naj 38 pridem 38 ti 38 blizu 51 daleč 51 hitro 51 lahko 51 lepa 51 miljo 51 pozno 51 pripraviti 51 rastline 51 skuhati 51 vam 51 vzgojiti 51 zdrav 51 čebele 51
+kakor bratje 29 moški 29 mož 29
+kakršna mati 25
+kakšen je 12 bi 30
+kakšna glasba 29 je 29 sramota 29
+kakšne barve 16 so 29
+kakšno je 10 neumno 34 vrednost 34 vreme 34
+kalija in 25
+kalkulator na 25
+kam pelje 21 gre 33 greš 33 hoče 33 sem 33 želita 33
+kar se 19 si 22 je 25 sem 31 bi 43 delaš 43 govori 43 lahko 43 ljubim 43 najboljše 43 nam 43 ni 43 smo 43 ste 43 vidimo 43 zanemarljiva 43
+karen smith 25
+karl valentin 25
+karta kaže 25
+kasneje pa 25
+katera je 19 valuta 31 vrsta 31 žival 31
+katerega koli 17 je 30 smo 30
+katerem je 27 človek 27
+kateri dan 18 koli 24 datum 36 fant 36 jezik 36 operacijski 36 problem 36 ti 36
+katerih edina 25
+katerimi teče 25
+katero je 30 sem 30 stranko 30 valuto 30
+kava ali 27 in 27
+kave je 25
+kazahstanu in 25
+kaznovani izdajalci 25
+kaša je 25
+kaže pravilen 27 ura 27
+kdaj se 15 si 22 je 31 prideš 31 ste 31 bil 44 bila 44 dokončal 44 greste 44 greš 44 ima 44 imate 44 imaš 44 naj 44 naredili 44
+kdo je 6 ima 28 bo 33 bi 46 misliš 46 pije 46 pravi 46 sem 46 ve 46 videl 46 vlada 46
+kdor hoče 17 ne 23 reče 29 bere 41 dobro 41 dolgo 41 drugemu 41 išče 41 je 41 piše 41 poje 41 prej 41 prime 41 zna 41
+ker je 10 imajo 31
+ki ga 21 se 22 jih 23 je 27 sem 29 jo 32 imajo 35 ne 35 si 35 so 35 bere 41 bo 41 mi 41 živi 41 ima 53 me 53 mine 53 mu 53 nekaj 53 obstaja 53 piha 53 pomeni 53 povsod 53 prenašajo 53 priteče 53 vedo 53 zboli 53 še 53
+kijev je 25
+king mlajši 25
+kino je 15
+kiparji lastnih 25
+kit je 25
+kitajščina je 25
+kje je 3 imaš 47 kopljejo 47 si 47 sta 47 živi 47 živite 47 živiš 47
+kjer je 13 so 21 bi 34 sem 34
+klic bom 25
+kličem iz 25
+ključ do 25
+klopi so 16 in 29
+kmalu izboljšale 29 srečata 29 ugasnila 29
+kmetovanje ni 25
+knjig imata 30 imate 30 imaš 30 pa 30
+knjiga je 8 in 34 leži 34
+knjige ni 29 so 29 še 29
+knjigo sem 16 in 29
+knjižnica je 25
+ko se 19 je 22 rojak 31 sem 31 bi 43 boš 43 dam 43 eden 43 jim 43 pa 43 piše 43 pridem 43 smo 43 to 43 verjameš 43 vprašam 43 število 43
+kocke ledu 25
+koder sonce 16 stojimo 29
+kokosovo vodo 25
+kokoši so 25
+koli drug 17 drugega 30 jezika 30
+koliko stane 13 je 18 si 26 knjig 32 časa 32 prebivalcev 37 besed 50 denarja 50 držav 50 kaže 50 let 50 letno 50 ljudi 50 pa 50 stanejo 50 star 50 stavkov 50 tednov 50 ti 50 to 50 vas 50 zvezd 50
+kolikor hočete 29 hočeš 29 ljudi 29
+količino neskončnosti 25
+kolumbija je 25
+kolumbije je 25
+komediji kaznovani 25
+komurkoli povedal 25
+konceptov so 25
+konec tedna 17 je 30 se 30
+konflikta med 25
+konju se 25
+končal domačo 25
+končala domačo 25
+končnega spanca 25
+končno je 16 mi 29
+kopenske živali 25
+korak do 25
+kosti za 25
+kot sto 27 on 30 pomlad 36 tri 36 volk 36 branje 48 dobiček 48 drugo 48 en 48 golob 48 inteligenca 48 iz 48 jaz 48 je 48 kuhar 48 kuharica 48 kura 48 nektar 48 nikoli 48 njega 48 ogledalo 48 ona 48 pa 48 prevod 48 pri 48 redek 48 sem 48 sir 48 sneg 48 so 48 star 48 storiti 48 trinajst 48 tvoj 48 univerzalni 48 vsi 48 znanost 48 življenje 48
+kote je 25
+kovanec je 25
+kovinskih toda 25
+kozarca blizu 25
+kozarec in 25
+kraj je 25
+kraju dogodka 25
+kralj džungle 27 živi 27
+kraljica elizabeta 27 je 27
+kratke noge 25
+kratko in 12 je 30
+krava je 29 jé 29 črna 29
+krave so 25
+kreditne kartice 15
+kreditno kartico 25
+krepost ne 25
+kriminalnega dejanja 25
+kristus je 25
+krog pekla 25
+krokodili in 27 so 27
+krompirja ni 25
+kruh in 29 je 29 ni 29
+kubanski socializem 25
+kul opica 25
+kulture turške 25
+kupil je 27 sem 27
+kupili avto 27 si 27
+kupiti nov 29 sreče 29 te 29
+kupujete ali 25
+kura brez 27 zrno 27
+ladja je 27 potrebuje 27
+lahko govorite 39 noč 39 poiščeš 39 ponovite 39 prosim 39 ti 39 bilo 52 brez 52 date 52 dela 52 dodajo 52 dokaže 52 dovoliš 52 enega 52 eno 52 govorijo 52 je 52 kaj 52 le 52 leti 52 malo 52 me 52 nadaljuje 52 naredim 52 našel 52 nosiš 52 plačam 52 pogovarjala 52 poješ 52 pomagate 52 pomagaš 52 postavili 52 povem 52 poveste 52 počela 52 pri 52 pridružim 52 prineseš 52 psa 52 rešila 52 storiš 52 ta 52 te 52 telo 52 ubil 52 ubila 52 uporabim 52 uporabljate 52 ureja 52 videl 52 vidim 52 vidite 52 za 52 zadovolji 52 zapišemo 52 zaupam 52 zaščitimo 52 zmagala 52 živi 52 živim 52
+lase zaradi 25
+lastnih možganov 25
+lastnost prevoda 25
+latinskega izvora 25
+latinščina razvijala 25
+latinščino in 27 že 27
+lačen sem 13 je 31 kot 31
+lačna je 27 sem 27
+laž ima 27 je 27
+lažje od 29 prevajati 29 reči 29
+le sosed 14 bila 36 enim 36 govorice 36 izpolnjevati 36 ta 36 treh 36
+ledena kava 25
+ledu se 25
+legla miši 25
+lep dan 13 jezik 21 razgled 34 sončen 34
+lepa dežela 5 barva 41 hvala 41 mlada 41 pesem 41 za 41
+lepe ptice 25
+lepi pomladi 25
+lepo mesto 8 potuj 26 vreme 26 je 39 žensko 39
+lepota je 25
+lepša od 25
+lepšega od 25
+lesa je 25
+lesene plošče 25
+let in 31 je 31 vir 31 vse 31 še 31
+leta in 27 je 27
+letalo vzleti 25
+leteče žuželke 25
+leti živim 25
+letih je 27 tako 27
+letno stane 25
+leto luči 30 praznuje 30 stane 30 staro 30
+lev je 25
+leži na 25
+li ti 25
+limone prosim 25
+lisa in 25
+listi se 25
+listje pada 25
+litva je 29 se 29 vstopi 29
+lizbona je 25
+ljubezen je 17 mine 30 prihaja 30
+ljubeznijo do 25
+ljubečo in 25
+ljubi bolj 19 glasbo 31 svoje 31 šport 31
+ljubim svojo 19 te 19 sir 22 avstralijo 40 nekoga 40 sebe 40 skrivnosti 40 sneg 40 svoj 40 to 40
+ljubimo glasbo 25
+ljubite svoje 25
+ljubiti bližnjega 27 boga 27
+ljubljana je 15
+ljubljani sem 25
+ljubljenega otroka 25
+ljubljeni princ 25
+ljudi je 15 piše 33 si 33 veliko 33 živi 33
+ljudje so 15 se 28 cenijo 41 hočejo 41 jezni 41 malo 41 na 41 ne 41 prizadenejo 41 smo 41 velikokrat 41 verjamejo 41 zapustili 41 častijo 41
+ljudskih plesov 25
+london je 25
+los angeles 25
+lubje dreves 25
+lucy vzame 25
+luknjo za 25
+luther king 25
+luči in 25
+madrid je 15
+madžarska pevka 25
+madžarske je 25
+madžarščina je 15
+majhnega kužka 25
+majhni otroci 25
+majhno dediščino 29 hišo 29 podjetje 29
+majico za 25
+mala ptica 25
+malim ni 25
+malo slovensko 26 več 26 vode 26 angleško 38 govorim 38 manj 38 nemško 38 odgovorov 38 porazov 38 starejšo 38 časa 38
+mama je 19 doma 31 ljubi 31 naredi 31
+mami poslati 25
+manj mlad 27 nor 27
+manjka mi 25
+manjša od 25
+mano in 25
+mar ne 27 nisi 27
+mariboru živi 25
+mariji sem 25
+marijinega prijatelja 25
+marina je 15
+martin luther 25
+maslo je 25
+matematika je 25
+mati je 17 modrosti 30 študija 30
+maturirala leta 25
+mačka je 27 na 27
+mačke obožujejo 19 navadno 31 sive 31 vladajo 31
+me je 15 ne 22 boli 32 ljubiš 32 boš 37 ljubi 37 premagati 37 zanima 37 zelo 37 celo 50 do 50 glej 50 kdo 50 ni 50 po 50 pokličeš 50 poraziti 50 rad 50 rama 50 samo 50 spravlja 50 straši 50 voda 50 vodijo 50 vprašali 50 vse 50 za 50
+med poukom 22 katerimi 35 nama 35 napadom 35 ruščino 35 tema 35 vojno 35 štiri 35
+medalja ima 25
+mednarodne intelektualne 25
+mednarodno leto 25
+medsebojno povezano 25
+medved je 15
+medvedi obožujejo 19 so 19 si 31
+melodija in 25
+meni je 25
+mesa padla 25
+mesecev sem 25
+mesno juho 25
+mesta je 25
+mesto madžarske 32 brazilije 37 francije 37 grčije 37 italije 37 japonske 37 poljske 37 slovenije 37 ukrajine 37 vietnama 37 afganistana 50 anglije 50 avstrije 50 belorusije 50 bolgarije 50 cipra 50 danske 50 estonije 50 finske 50 hrvaške 50 indije 50 irske 50 islandije 50 izraela 50 kanade 50 kosova 50 latvije 50 litve 50 makedonije 50 nemčije 50 norveške 50 pakistana 50 portugalske 50 republike 50 romunije 50 rusije 50 slovaške 50 srbije 50 tajske 50 turčije 50 črne 50 španije 50 švedske 50 švice 50
+metoda še 25
+metrov visok 25
+metulji so 25
+meči biserov 27 kamenje 27
+mi je 6 lahko 30 ni 36 bo 41 hrbet 41 jo 41 pravijo 41 smo 41 bile 54 daje 54 dvigalo 54 ga 54 hoče 54 morski 54 ne 54 nimamo 54 prosim 54 ravnokar 54 roko 54 si 54 sol 54 tisoč 54 vemo 54 vse 54 zdijo 54
+midva se 27 sva 27
+milijonov besednih 25
+mimo njega 25
+mine in 25
+mineralno vodo 25
+mineralov ni 25
+minili dve 25
+minilo je 25
+minuta ima 25
+mir ne 25
+mirno spi 27 življenje 27
+miru je 12 za 30
+misli brez 27 da 27
+mislil sem 11
+mislim na 16 da 29
+misliti se 25
+miza je 25
+mizi je 16 so 29
+mlada dama 27 ženska 27
+mladi preprosto 25
+mleko je 25
+mnogi ljudje 27 pravijo 27
+mnogih drugih 25
+mnogo slonov 27 stavb 27
+mobilnega telefona 25
+modre oči 15
+modro mamo 25
+mogel zadržati 25
+mogoče graditi 34 kuhati 34 najti 34 napisati 34 ponovno 34 prevesti 34 razumeti 34 zagnati 34
+moj oče 16 hobi 27 brat 30 najboljši 33 potni 33 prijatelj 33 avto 39 mož 39 problem 39 rojstni 39 učitelj 39 dežnik 51 dragi 51 glas 51 idol 51 kozarec 51 ljubljeni 51 mucek 51 najljubši 51 namen 51 nasmeh 51 nasprotnik 51 otrok 51 paket 51 poštni 51 prednik 51 profil 51 sin 51 sosed 51 sovražnik 51 vnuk 51
+moja mama 25 prijateljica 25 sestra 28 žena 28 domovina 37 družina 37 hči 37 nova 37 punca 37 soba 37 teta 37 zasebna 37 brada 49 denarnica 49 dežela 49 država 49 ekipa 49 internetna 49 krivda 49 lastnina 49 lučka 49 mati 49 mačka 49 naloga 49 pisarna 49 profesorica 49 učiteljica 49 vnukinja 49
+moje ime 4 življenje 29 srce 34 letalo 47 ljubljene 47 orožje 47 oči 47 solze 47 vprašanje 47
+mojega življenja 20 dokumenta 32 dovoljenja 32 očeta 32 sovražnika 32
+mojem razredu 27 srcu 27
+moji sobi 27 sorodniki 27
+mojih rokah 25
+mojo skrivnost 21 besedo 34 majico 34 nalogo 34 nizko 34 pesem 34 ženo 34
+moker sem 25
+molči tudi 25
+mona lisa 25
+mora gledati 14 biti 18 reči 23 iti 36
+morajo učenci 27 vsako 27
+moral bi 29 postati 29 spremeniti 29
+morala spremeniti 25
+morali nekaj 29 prepovedati 29 ravnati 29
+moram iti 31 poklicati 31 prevesti 31 priti 31 priznati 31
+moramo iti 27 se 27
+morate prinesti 27 se 27
+moraš besedni 25
+morda boste 31 lahko 31 najboljši 31 obstaja 31 tukaj 31
+more biti 32 kupiti 32 osvoboditi 32 spati 32 spraviti 32 živeti 32
+morebitne napake 25
+morem dvigniti 20 verjeti 25 igrati 37 interpretirati 37 priti 37 si 37 ti 37 več 37 zaspati 37 živeti 37
+moreš me 12 priti 30
+morje je 15
+morju je 27 so 27
+morska ali 25
+morski polži 29 psi 29 sesalec 29
+moskva je 25
+moti moje 25
+motiti se 15
+močnejši od 25
+močnem deževju 25
+močno boli 29 dežuje 29 navdihnil 29
+moški ali 19 gleda 31 je 31 pije 31
+mož in 27 je 27
+možgane in 25
+možgani so 15
+mravlja ustvari 25
+mrtvih jezikih 25
+mrtvo mamo 25
+mrzlih zim 25
+mu je 8 mar 36 njegovo 36 povedal 36
+mucek mi 25
+muhe slona 15
+na svetu 25 dan 31 mizi 33 sprehod 35 tem 35 najnovejšo 38 mesec 41 nebu 41 poti 41 svojo 41 to 41 avtobus 46 morju 46 obe 46 spletu 46 splošno 46 zemlji 46 balkanu 59 banko 59 bled 59 cilj 59 domu 59 dopustu 59 drevesu 59 drugi 59 drugih 59 dunaju 59 dve 59 električnem 59 en 59 finsko 59 glavo 59 internet 59 juho 59 jutri 59 kraju 59 kralja 59 leto 59 luni 59 marsu 59 mojo 59 mraz 59 napakah 59 nizozemskem 59 njegovem 59 njegovo 59 obrazu 59 obzorju 59 pamet 59 plažo 59 področju 59 poletne 59 poljub 59 pomoč 59 portugalskem 59 postaji 59 površje 59 pošto 59 prihajajočih 59 prvem 59 računalniku 59 repu 59 seznamu 59 sodišče 59 sredini 59 stara 59 stolu 59 stran 59 strehi 59 svet 59 svetovnem 59 svoj 59 svojem 59 tej 59 tisoče 59 travi 59 tvoji 59 tvojo 59 vlak 59 volitvah 59 voljo 59 vprašanje 59 vrhu 59 vse 59 vseh 59 zabavo 59 zahod 59 zdravje 59 zmenek 59 številne 59 žalost 59 žensko 59
+nad celotno 32 ljubeznijo 32 njegovo 32 pogledom 32 reko 32 tem 32
+nadomestil angleščino 25
+naenkrat imele 25
+nahaja celo 25
+nahrani ptico 25
+naj živi 11 bo 26 rečem 32 se 32 bi 44 jo 44 ne 44 počaka 44 storim 44 storimo 44 svet 44 vas 44 vem 44 vsi 44
+najbližja delavnica 25
+najbolj dovršen 31 kul 31 ljubečo 31 neverjetnih 31 žalostno 31
+najboljša izbira 29 sem 29 tekma 29
+najboljše rezultate 27 za 27
+najboljši prijatelj 13 način 22 odgovor 35 sem 35 slovar 35
+najde dobro 25
+najdem veliko 25
+najdi boga 12 svojo 30
+najemnina je 25
+najin sin 16 odnos 29
+najina hči 15
+najlepša hvala 16 beseda 29
+najlepši tisti 25
+najljubši program 25
+najmanj pričakujete 25
+najmočnejša energija 25
+najnovejšo različico 9
+najpomembnejša lastnost 25
+najpomembnejši predmeti 25
+najprej delo 25
+najstarejša je 27 ženska 27
+najstarejših še 25
+najstniška hči 25
+najti nikjer 25
+največje kopenske 27 mesto 27
+največji nebotičnik 30 organ 30 otok 30 plazilci 30
+najvišja tuja 27 žival 27
+najvišji nebotičnik 25
+naklonjenost je 25
+naloga je 25
+nam je 29 naš 29 škoduje 29
+nama ni 25
+nameravam postati 25
+namreč gladko 25
+naokoli teče 25
+napadom je 25
+napakah se 25
+napaki vztrajati 25
+napako sem 25
+napisal sem 15 bach 33 na 33 petnajst 33 sto 33
+napisala sem 25
+napisati knjigo 29 nekaj 29 pismo 29
+napiše stran 25
+napiši besedi 25
+napovedana vojna 25
+naprava je 25
+napredka in 25
+napredovala niti 25
+naprej sprejet 25
+narava je 11
+naravi vsako 25
+naravna bitja 25
+naravne ali 25
+naravnega stanja 25
+naravo bolje 25
+naredi da 31 filozofa 31 pomladi 31 torto 31 človeka 31
+naredil in 33 mojo 33 nekaj 33 sem 33 to 33 velik 33 česa 33
+naredila domačo 27 dvajset 27
+naredim ničesar 25
+naredite devet 25
+narediti to 27 več 27
+narediš to 25
+narejen iz 25
+narod pravi 25
+narodi so 25
+narodov se 27 sveta 27
+nas do 30 je 30 na 30 opazuje 30
+nasilje prevladuje 25
+naslednika je 25
+naslednja postaja 25
+naslikal to 25
+nasplošno sem 25
+nasproti mene 25
+nasvet je 25
+natančno preberite 25
+nato ugasne 25
+nauči tujega 25
+naučil sem 19 nas 31 se 31 tega 31
+naučila sem 15
+naučim prevajati 25
+naučimo jezik 25
+naučiti vsega 27 živeti 27
+navada je 25
+navdušen nad 25
+navdušila vse 25
+navijal zame 15
+navodilo za 25
+nazadnje obiskal 27 srečal 27
+nazaj spat 25
+načela in 25
+načeloma ni 25
+način učenja 25
+načina obnašanja 27 za 27
+načinu dos 25
+načrtujem glasovati 25
+naš drugi 29 planet 29 uspeh 29
+naša jetra 30 luč 30 sreča 30 učiteljica 30
+naše potrebe 27 slovnične 27
+našega pohlepa 27 časa 27
+našel liso 27 sem 27
+našem spominu 27 telesu 27
+naši prijatelji 25
+naših src 27 večjih 27
+našli vodo 25
+ne govorim 22 vem 26 morem 29 bi 31 razumem 33 bo 34 bom 36 more 36 da 42 moreš 42 vrag 42 potrebujem 46 pozabi 46 skrbi 46 verjamem 46 vidim 46 bodi 51 bodo 51 bomo 51 boš 51 delaj 51 gleda 51 ljubim 51 meči 51 naredi 51 posluša 51 poznaš 51 pride 51 rečem 51 slišim 51 živi 51 bojite 64 boli 64 delam 64 deluje 64 doživlja 64 držim 64 glede 64 govori 64 govorijo 64 grem 64 izbira 64 izgleda 64 izgubi 64 išče 64 ješ 64 jokajo 64 konča 64 malo 64 mara 64 maram 64 mora 64 moti 64 napiši 64 naredim 64 načrtujem 64 odprejo 64 pade 64 pij 64 pijem 64 pojavi 64 potrebuje 64 potrebuješ 64 poznajo 64 počutim 64 prenesem 64 preseneča 64 preučujejo 64 prinese 64 pripravi 64 pustiti 64 raste 64 razloga 64 rečeš 64 reši 64 sledim 64 služi 64 smejati 64 smeš 64 spomnim 64 spomniš 64 trpi 64 uide 64 upošteva 64 uradno 64 vedo 64 verjameš 64 veš 64 vidi 64 vodi 64 vzroka 64 zagotavljam 64 zaide 64 zaprejo 64 zaupaj 64 zavedajo 64 zdijo 64 zgodi 64 znam 64 želi 64 želiš 64 živim 64
+nebesa so 15
+nebesih sliši 25
+nebo je 9 modro 33 ponoči 33
+nebotičnik na 15
+nebu je 27 spet 27
+nedelja je 25
+nedolžen sem 25
+nehaj biti 27 govoriti 27
+nehal je 27 kaditi 27
+nekaj drugega 27 zelo 27 dejal 40 dni 40 mesecev 40 minut 40 mleka 40 posnetkov 40 razkriva 40 sem 40 slovničnih 40 strani 40 težav 40 verzov 40 škornjev 40
+nekako vedel 25
+nekateri ljudje 25
+nekaterih mrtvih 25
+nekdaj zanimive 25
+nekdanje sovjetske 25
+nekdo jo 30 me 30 močno 30 rekel 30
+nekoliko prepozno 25
+nekoč kralj 27 so 27
+nemčije smo 27 sva 27
+nemščina je 25
+nemščini so 25
+nemščino in 25
+nenadoma me 27 ustavil 27
+nenavadno mesto 25
+nepogrešljiv del 25
+nepogrešljiva dela 25
+neprijetna tudi 25
+neskončnih prostorov 25
+neskončno bolj 27 globlja 27
+nesreča je 30 ne 30 nikoli 30 se 30
+nesrečen fant 25
+nesreči spremenil 25
+neumno napako 25
+neumnost je 27 pa 27
+nevarnimi elementi 25
+neverjetnih stvari 25
+nevihta je 25
+new delhi 19 yorku 19 york 31
+nežen in 25
+ni mogoče 28 težka 31 bil 37 bilo 37 za 37 moj 43 moja 43 na 43 nadležno 43 nikogar 43 prav 43 težek 43 treba 43 zoprno 43 življenja 43 bila 55 bolj 55 deževalo 55 dinozavri 55 do 55 dobro 55 država 55 ga 55 govoril 55 hladna 55 hotel 55 idealno 55 imela 55 izjema 55 izpopolnjena 55 mlada 55 mogel 55 mu 55 napredovala 55 našel 55 nevaren 55 nikoli 55 nobene 55 pametno 55 pojedel 55 pomembna 55 pomembno 55 poznal 55 pravega 55 precejšnja 55 pričakoval 55 problema 55 razloga 55 rekel 55 res 55 resnično 55 se 55 slab 55 svež 55 tako 55 tukaj 55 tvoj 55 uporaben 55 uspel 55 uspelo 55 vedno 55 več 55 vojak 55 vse 55 všeč 55 zadovoljen 55 zakonito 55 časa 55 človeška 55 čudnega 55 še 55 šla 55
+nihče ne 10 ni 25 dejansko 37 me 37 noče 37 videl 37
+nikdar ne 25
+nikjer drugje 25
+nikogar ni 19 bolj 31 ne 31 tukaj 31
+nikoli ne 9 nisem 27 ni 33 več 33 bil 45 ljubila 45 naredil 45 nikomur 45 niso 45 nosil 45 poraženi 45 sama 45 se 45 služil 45 vrnil 45
+nikomur povedal 25
+nima bančnega 30 cene 30 kreditne 30 vedno 30
+nimajo hrane 29 prijateljev 29 zob 29
+nimam časa 23 pojma 28 apetita 41 besed 41 denarja 41 ideje 41 interneta 41 kolesa 41 mačke 41 načrta 41 nič 41 nobenih 41 otrok 41 prijateljev 41 česa 41 žene 41
+nimamo papeža 25
+nimate apetita 25
+nimaš dovolj 25
+nisem bil 32 ga 32 nikoli 32 razumel 32 slišal 32 bila 45 dobro 45 identificiral 45 kmet 45 mogel 45 moje 45 nosorog 45 opazil 45 pevec 45 pevka 45 razumela 45 rekel 45 tiger 45 utrujen 45 utrujena 45 vas 45 vesel 45 vesela 45 videla 45 zdravnik 45 žejen 45
+nisi končal 32 nosil 32 odprl 32 odprla 32 prebral 32 ti 32
+niso vsi 21 bile 33 dobre 33 doživeli 33 zares 33 žuželke 33
+niste odprli 27 prebrali 27
+niti za 25
+nizko plačo 25
+nizozemščina je 15
+nič ne 8 denarja 39 duhovne 39 ni 39 se 39 vedeti 39 več 39
+ničesar drugega 25
+njega in 25
+njegov govor 30 pes 30 sin 30 sosed 30
+njegova ekipa 32 mati 32 najboljša 32 vest 32 zgodba 32 žena 32
+njegove žene 17 slike 30 ustnice 30
+njegovega očeta 25
+njegovem vrtu 25
+njegovemu prevodu 27 ugledu 27
+njegovih informacijah 25
+njegovo knjigo 29 odpovedjo 29 prihodnost 29
+njena mati 27 odločitev 27
+njeni desni 25
+njeno desno 27 stanovanje 27
+njihov odgovor 25
+njihova iskrenost 15
+njihovi smrti 25
+njim je 25
+njo še 25
+njun edini 27 oče 27
+njuna najstniška 25
+noben učenec 25
+nobene kazenske 29 ovire 29 razlike 29
+nobenega problema 25
+nobenih sester 25
+nocoj je 25
+noro lepa 25
+nos in 25
+nosil te 25
+nosite to 25
+nosiš mojo 25
+nov avto 29 dan 29 par 29
+nova frizura 20 in 32 izdaja 32 kuhinja 32 streha 32
+nove dobe 30 državne 30 stvari 30 vrste 30
+novi svet 25
+novih besed 30 stavkov 30 verzov 30 vojn 30
+novo knjigo 12 leto 33 skoraj 33 življenje 33
+noč se 27 čarovnic 27
+noče biti 30 jesti 30 priznati 30 slišati 30
+nočem biti 34 da 34 delati 34 domov 34 iti 34 kupiti 34 prevesti 34 se 34
+nočeš odgovoriti 25
+nočna mora 25
+nočne živali 27 žuželke 27
+nujno so 25
+ob enajstih 36 jezeru 36 lubje 36 obletnici 36 pogledu 36 ponedeljkih 36 reki 36 tej 36 četrti 36 živce 36
+oba živita 25
+obema rokama 25
+obiskal svojo 25
+obiskat ga 25
+običajni poti 25
+običajno grem 29 preseže 29 vse 29
+obleka naredi 25
+obletnici izida 25
+obliki šale 25
+oboje čudovito 25
+obožujejo med 20 kosti 32 miši 32 tekočo 32 živali 32
+obrazu lahko 25
+obstaja veliko 29 šest 29 življenje 29
+obstajajo dobri 25
+obstajalo tržišče 25
+obtičali lasje 25
+obupno vroče 25
+obupu dal 25
+obveščevalno službo 25
+obzorju še 25
+občutljiva je 25
+občutljivost bolj 25
+oceana in 25
+od kdaj 25 njega 25 tod 30 bostona 43 drevesa 43 koder 43 kovinskih 43 ljudi 43 mačk 43 mene 43 najbolj 43 nekdaj 43 položaja 43 sekundarnih 43 sonca 43 strahu 43 tebe 43 tega 43 tu 43 vseh 43
+oddaje bbc 27 in 27
+oddaljeno restavracijo 25
+odgovor na 25
+odgovoren za 15
+odgovoril je 27 na 27
+odkar sem 16 je 29
+odličen govorec 25
+odločil se 27 sem 27
+odnos je 25
+odpeljal ga 25
+odpeljali so 25
+odpotovala je 25
+odpravi proti 25
+odprl pismo 27 škatle 27
+odprla škatle 25
+odprli škatle 25
+odprtih vrat 15
+odpuščen si 25
+odrasla je 25
+odrezal bolje 25
+odru se 25
+odsotnost odziva 25
+odvedli so 25
+odvisno od 25
+odziva je 25
+ogenj je 25
+ogledalo življenja 25
+ogromen morski 25
+ogromna družina 25
+ohranitev templja 25
+ohranja svojo 25
+oko za 16 in 29
+okoli padca 25
+okus po 25
+okusna slovenska 25
+omako od 25
+on je 4 ni 32 bere 45 ljubi 45 me 45 ne 45 prišel 45 želi 45
+ona je 4 me 32 ni 32 dela 45 diha 45 in 45 sta 45
+oni so 12 imajo 30
+opazil skoraj 25
+opazna izjema 25
+operacijski sistem 25
+opišejo kot 25
+opravičuje sredstva 25
+opremo na 17 sem 17
+oranžna je 25
+orožje sta 25
+osa ali 25
+ose ali 29 imajo 29 načeloma 29
+osebna svoboda 25
+osem je 27 nog 27
+osemdeset let 25
+osemnajst je 25
+oslo je 25
+osnovnem vprašanju 25
+ostajata aktualni 25
+ostal dva 27 miren 27
+ostala na 27 sem 27
+ostalim ljudem 25
+ostalo hrano 29 omako 29 še 29
+ostanemo tukaj 25
+osvoboditi zamer 25
+otok na 25
+otroci obožujejo 20 danes 32 govorijo 32 ne 32 potrebujejo 32
+otrok je 19 in 31 učil 31 začne 31
+otroka ven 25
+otroke boš 25
+ovca je 25
+ovce so 25
+ozka vrata 25
+označi ustrezne 25
+očali ne 25
+oče je 15 mi 18 ima 36 naš 36 ni 36 star 36
+očem nevidno 11
+očeta ga 29 in 29 je 29
+očetu sem 16 je 29
+oči mi 25
+pa ne 23 je 28 bom 41 bomo 41 fanta 41 me 41 naj 41 neumno 41 se 41 si 41 tako 41 topel 41 tudi 41 vas 41 večnost 41 za 41
+padca rimskega 25
+pade daleč 25
+padlo na 25
+pajki niso 25
+pametna žival 25
+pametno se 25
+papirnate so 25
+par in 27 rokavic 27
+pare nog 25
+pariz je 25
+park igrat 27 igrati 27
+partnerjem in 25
+pazi se 25
+pekel in 11
+pekla je 25
+peljal psa 15
+pelje avtobus 27 ta 27
+pelješ psa 15
+pes je 10 dovoli 34 grize 34 pusti 34
+pesem za 17 znam 30 življenja 30
+peska je 25
+pesmi je 25
+pesnik gleda 25
+pet je 20 čez 20 jezikov 32 stebrov 32
+petek je 25
+petnajst tisoč 25
+pevec iz 27 molči 27
+pevka maja 15
+piha iz 25
+pij alkohola 25
+pije vodo 17 mleko 30 pivo 30
+pijem kavo 30 kokosovo 30 čaj 30 čaja 30
+pijete kavo 25
+piješ vodo 25
+pik ose 25
+pili kavo 29 mleko 29 so 29
+pin kodo 25
+pipo lahko 25
+pisanje novih 25
+pisati novo 25
+pitje kave 25
+pitna voda 25
+piše laži 29 samo 29 članek 29
+pišejo knjige 25
+pišem stavek 25
+pištola napolnjena 25
+piščanec poje 25
+plamen utripa 25
+plan za 25
+planet je 25
+planetu ni 25
+plazilci na 27 razširjeni 27
+plačal za 25
+plačilo zapade 25
+plačujem vse 25
+plačujemo visoko 25
+plaže so 25
+plenilec planeta 25
+ples je 25
+plošče so 25
+plus ena 29 osemnajst 29 pet 29
+po angleško 29 nemško 34 nizozemsko 34 plaži 34 poklicu 34 vsem 34 zajtrku 34 francosko 47 hrbtu 47 imenovanju 47 italijansko 47 jedi 47 močnem 47 nesreči 47 njegovih 47 njihovi 47 njihovih 47 običajni 47 osvajanju 47 planetu 47 rusko 47 slovensko 47 strehi 47 telefonu 47 tipkovnici 47 toliko 47 torbici 47 treningu 47 ulicah 47 večerji 47 časopis 47 špansko 47
+pod nadzorom 14 dolgimi 32 ruševinami 32 temi 32
+podajte mi 25
+podali nobene 25
+podnapisi niso 25
+podnebne spremembe 25
+podobna mami 25
+podobnost med 25
+področju mednarodne 25
+podzemna voda 25
+poezija razume 27 sama 27
+pogled moje 25
+pogledal sem 27 tole 27
+pogledali dol 25
+poglej me 30 nas 30 te 30 tole 30
+pogosto mislim 20 je 32 najboljši 32 potujem 32 voziš 32
+pogovarjala brez 25
+pogrešam michaela 27 te 27
+pogum in 25
+pogumni novi 25
+pohlepa pa 25
+poiščeš na 15
+poišči boga 16 svojo 29
+pojavila nova 25
+pojavlja nova 25
+pojavljajo različni 25
+pojdi na 27 nazaj 27
+pojdimo igrati 25
+poje metulja 25
+pojedel jabolka 25
+pojem pesem 25
+pojma nimam 25
+pokažite jim 25
+poklical jih 27 policijo 27
+poklicala te 25
+poklicati policijo 25
+pokličeš po 25
+pokonci ob 25
+pokrival sneg 25
+pokvaril računalnik 25
+pokvarjena ura 25
+pol metra 16 življenja 29
+poleg jame 27 mene 27
+poletne počitnice 25
+politiki je 27 vlada 27
+poljske je 27 vrane 27
+poljub na 16 ali 29
+poljubi me 25
+poljubil mene 16 jaz 29
+poln pomena 25
+polna luna 25
+pomagaj si 25
+pomagajte poškodovani 25
+pomagal finančno 25
+pomaranče so 25
+pomemben dan 27 organ 27
+pomembna za 27 začimba 27
+pomeni biti 24 ta 24 beseda 37 in 37 rdeča 37 sreča 37 svoboda 37 to 37 velika 37 zelena 37
+pomorska karta 25
+pomoč na 25
+pomoči ne 25
+ponavljanje je 15
+ponavljati istih 25
+ponedeljkih ne 25
+ponosna sem 25
+ponovno aktivirati 25
+ponoči je 30 so 30 temno 30 ubijajo 30
+popil svojo 25
+popoldne srebrne 25
+popolna družina 25
+popolne prevode 25
+popolnoma enak 27 utrujen 27
+popotnik skozi 25
+popraviti morebitne 25
+porabil za 25
+porabili največ 25
+porazov in 25
+porcijo riža 15
+poroka je 15
+poročil se 27 sem 27
+portugalska ni 25
+posameznik je 25
+posameznika in 25
+poskusimo nekaj 25
+poskusiti napisati 25
+poskuša rešiti 25
+poskušam narediti 29 popraviti 29 prebrati 29
+poslal svojemu 25
+poslati vabila 25
+posledica človekovega 25
+posluša svojega 25
+poslušal nekaj 25
+poslušala je 27 posnetek 27
+poslušati glas 25
+posnemanje življenja 25
+posodobil na 27 sem 27
+postaja hladno 25
+postaji točno 25
+postal predmet 27 si 27
+postala sem 27 zdravnica 27
+postalo je 25
+postane članica 25
+postati najboljši 29 učitelj 29 zdravnik 29
+postavili šotor 25
+postelji do 25
+posteljo ob 25
+posvetil to 25
+posvetila to 25
+posvečeno bodi 25
+pot na 25
+potem sem 27 zabava 27
+poti na 25
+potni list 7
+potnikom je 25
+potovanje se 25
+potrebna popravila 25
+potreboval veliko 25
+potrebovali vodo 25
+potrebuje kapitana 29 ne 29 toplo 29
+potrebujejo ljubezen 25
+potrebujem boljši 31 nikogar 31 tvoj 31 vašo 31 več 31
+potrebuješ mojega 27 žensko 27
+potrjuje pravilo 25
+pouk nikoli 25
+poukom morajo 27 ne 27
+povabil me 29 na 29 sem 29
+poved prevesti 25
+povedal mi 32 nekaj 32 prijatelj 32 sem 32 tega 32 zgodbo 32
+povedati resnico 25
+povem skrivnost 25
+povezati na 25
+povezava je 25
+poveš se 25
+povprečno človeško 25
+povratni glagol 25
+povsod spremlja 25
+povzročiti srčni 25
+pozabi svoji 25
+pozabil sem 27 trenutka 27
+pozdravljen svet 25
+poznajo niti 25
+poznal ljubezni 25
+poznam vse 15
+pozno je 27 kot 27
+počakati bomo 25
+počasi in 27 umaknil 27
+početi danes 25
+počne ali 25
+počneš na 25
+počutil praznega 29 se 29 sem 29
+počutim bolje 29 malo 29 se 29
+pošasti ne 25
+poškodovani osebi 25
+poškodovano stavbo 25
+pošlje več 9
+poštni nabiralnik 16 naslov 29
+požirek vina 25
+praktično latinskega 25
+prav imaš 19 pride 31 tako 31 tukaj 31
+prave številke 25
+pravega načina 25
+pravem času 25
+pravi genij 27 nič 27
+pravico do 25
+pravijo komunist 27 svetnik 27
+pravilen čas 25
+pravilo za 25
+pravkar sem 16 to 29
+pravo narodov 25
+pravopis je 25
+pravzaprav dogaja 29 nisem 29 sestavljena 29
+praznuje po 25
+praznujemo svetovni 25
+prašič je 25
+prašiči so 25
+preberite navodila 27 stran 27
+prebivalcev ima 27 živi 27
+prebral je 27 revije 27
+prebrala to 25
+prebrali revije 25
+prebrati vsaj 25
+precej globok 30 mirno 30 starejših 30 vroče 30
+pred zakonom 18 ali 24 in 36 svinje 36 uporabo 36 vadbo 36 vojaškim 36 zajtrkom 36
+predani prijatelj 25
+predelal isti 25
+preden se 29 si 29 so 29
+predlaga skoraj 25
+predmet študije 25
+prednik je 25
+predsednika sta 25
+predstavi prosim 25
+predstavite prosim 25
+predstavljati svojega 25
+predvideval sem 25
+predvsem morski 27 zvest 27
+prehitro greš 25
+prehodni glagol 25
+prehranjevalne navade 15
+preiskava ni 25
+prej melje 29 pride 29 sem 29
+prejšnji teden 25
+prekleto občutljiv 25
+preklicati rezervacijo 25
+prelepo žensko 25
+premislili si 25
+prenašajo cvetni 25
+prenehalo biti 25
+prenesem podgan 25
+prepir iz 15
+prepoved diskriminacije 25
+prepovedano kajenje 25
+preprečevanja samomorov 25
+prepreči izbruh 25
+prepričal sem 25
+preprosta je 15
+preproste stvari 25
+preprosto in 29 mi 29 živijo 29
+preprostost jezika 25
+prerasla svojo 25
+presenečen nad 25
+preseže ne 25
+preteklosti in 25
+prevajajo svoja 25
+prevajalec naučil 25
+prevajanje je 27 zahteva 27
+prevajati iz 27 stavke 27
+prevedel vse 25
+prevesti iz 29 te 29 tri 29
+preveč okusna 27 srečen 27
+previdna in 25
+prevod mojega 29 mora 29 ne 29
+prevoda je 25
+prevodov istega 29 se 29 te 29
+prečkati reko 25
+preživel več 25
+preživela več 25
+preživijo zimo 25
+preživljal preden 25
+pri drugih 24 demokraciji 36 dvajsetih 36 meni 36 napaki 36 sedemdesetih 36 tebi 36 teh 36 tridesetih 36 učenju 36
+približno koliko 12 pol 30
+pride dobro 30 nikoli 30 pomlad 30 sama 30
+pridem do 29 domov 29 tja 29
+prideš domov 25
+pridobivanje lesa 25
+pridruži evropski 25
+pridružil tvoji 25
+pridružila sloveniji 25
+pridružim union 25
+prihaja in 27 para 27
+prihajajočih volitvah 25
+prihodnosti ni 25
+prijatelj moški 16 tvojega 29
+prijatelja ima 25
+prijateljica živi 25
+prijateljstvo je 25
+prijazna do 25
+prijeten konec 25
+prijetno in 27 je 27
+priložnost za 25
+prime za 25
+primerjalni jezikovni 25
+prinaša nesrečo 15
+prinese pomladi 25
+prinesel sem 25
+prineseš moj 25
+prinesti svoj 25
+pripeti pas 25
+pripravi me 25
+pripravljen sem 25
+prisilili so 15
+prisluhniti je 25
+prispel točno 25
+prispeli so 25
+prisrčna hvala 15
+priteče na 25
+priti do 27 sem 27
+pritožila se 25
+privlačna in 25
+prizadenejo ljudi 25
+prizadeti ljudje 25
+prizadevala za 25
+priznani ljudje 25
+priča kriminalnega 25
+prišel sem 22 bo 35 bom 35 do 35 domov 35 je 35 nazaj 35 obiskat 35
+prišla bom 30 je 30 mlada 30 obiskat 30
+prišlo iz 25
+problem poskuša 25
+prodajate baterije 25
+profil se 25
+programa ni 25
+programsko opremo 9
+prosim ostani 30 peljal 30 pelješ 30 pogledal 30
+prost bo 11
+prostor za 25
+prostorov me 25
+proti mestu 25
+prsnega koša 25
+prva zarja 29 črka 29 ženska 29
+prve knjige 25
+prvem mestu 25
+pršice so 25
+psa na 8 sprehajal 32
+pse in 25
+psi imajo 31 in 31 kopljejo 31 obožujejo 31 sovražijo 31
+psu ime 25
+ptica iz 31 je 31 lahko 31 pevka 31 ujame 31
+ptice gradijo 29 imajo 29 in 29
+ptič pevec 25
+punčka je 25
+pusti meni 29 ostalim 29 spomin 29
+pustimo se 25
+pustite zunaj 15
+pustiti odprtih 25
+pusto divjino 25
+puščavnik je 25
+rabim vaš 25
+rad bi 11 berem 37 imam 37 marijo 37 nove 37 pozabil 37 videl 37
+rada bi 16 imam 16 igram 34 te 34
+radi gledamo 30 imamo 30 nas 30 poletje 30
+radijski sprejemnik 25
+raj sta 25
+rakete so 25
+ranjenih več 25
+rasizem je 25
+rast potrebuje 25
+raste na 25
+rastline rastejo 15
+ravnati drug 25
+ravno tisto 25
+ravnokar rekla 25
+razen antarktike 27 užitka 27
+razglasili za 25
+razlaga je 25
+razlike med 25
+različne matere 25
+različni jeziki 25
+razlog za 15
+razloga ne 25
+razmišlja da 25
+razteza na 25
+razume naravo 25
+razumel tega 29 tvojega 29 vašega 29
+razumela tvojega 25
+razumeli humorja 25
+razumem te 29 tega 29 to 29
+razumna žival 25
+razumom in 25
+razveselilo me 25
+razvijajo in 25
+razvijala drugače 25
+razvile iz 25
+razvoja človeške 25
+razširil svoje 25
+razširile megle 25
+razširjeni na 25
+računalnik zna 25
+računalniki vladajo 25
+rdeč in 25
+rdeča barva 27 je 27
+real madrid 25
+red besed 27 je 27
+reda pevcev 25
+redek zaklad 25
+regiji zahoda 25
+reka je 25
+rekel da 29 je 29 ničesar 29
+reki je 25
+rekla da 25
+reko so 25
+religija je 15
+repu in 25
+republike belgije 27 kitajske 27
+res škoda 20 naredil 32 ne 32 podobna 32 zanimivi 32
+resnici ima 31 ljubiti 31 ni 31 nikoli 31 vzame 31
+resnih težavah 15
+resnično ne 27 potrebuješ 27
+resničnosti zahvaljujoč 25
+revni nimajo 25
+revnim hrano 25
+revščina je 25
+rezervoar je 25
+reče po 6 xxx 35
+rečem ja 25
+reči tudi 17 kot 30 ljudem 30
+reši nobenega 27 pred 27
+rešiti vaše 25
+riba je 15
+ribe je 25
+rim je 15
+rimskega cesarstva 25
+rio me 25
+riž in 15
+riža prosim 25
+rjave barve 25
+rjavi medved 27 medvedi 27
+roba mize 25
+rock'n'roll skupini 25
+rodijo svobodni 25
+rodil cezar 25
+rodu se 25
+rojak prost 11
+rojena leta 15
+rojstni dan 8 list 32
+rokah držal 25
+rokama da 25
+roke gor 29 in 29 si 29
+roki drži 27 kot 27
+roko drži 25
+rozine so 25
+rožmarin je 25
+rožnato barvo 25
+rožni grm 25
+rumena je 25
+rumene pege 25
+ruski pridevnik 25
+ruskih šolah 25
+ruševinami uničenih 25
+ruščina je 25
+ruščino kot 25
+saj ima 27 je 27
+sam in 17 svoje 30 vanjo 30
+samega trenutka 25
+samim seboj 25
+samo malo 24 bog 36 en 36 ena 36 enkrat 36 govorica 36 pesem 36 pošasti 36 reklama 36 trenutek 36
+samozavesten sem 25
+samozavestna sem 25
+sanj je 25
+sanjski metulj 25
+se je 20 ne 29 to 34 lahko 39 reče 39 boš 41 bo 43 francosko 43 nemško 43 angleško 47 bom 47 dogaja 47 jih 47 mi 47 skriva 47 uporablja 47 bodo 52 boste 52 in 52 kitajsko 52 me 52 morda 52 nahaja 52 nauči 52 nikoli 52 počutim 52 tvoj 52 učim 52 učimo 52 učiti 52 vam 52 vrnem 52 včasih 52 za 52 začne 52 že 52 arabsko 65 bere 65 boji 65 dobro 65 dodati 65 dotakne 65 drugim 65 držati 65 držite 65 enej 65 govori 65 govorijo 65 greš 65 hoče 65 igra 65 imeli 65 imenuje 65 izgovori 65 ji 65 kmalu 65 končale 65 končuje 65 kuha 65 levo 65 lomijo 65 madžarsko 65 moje 65 mojega 65 mora 65 motim 65 mu 65 naglas 65 najpomembnejši 65 naučim 65 naučimo 65 naučiti 65 ni 65 nimam 65 nisem 65 novih 65 objela 65 odločite 65 odrezal 65 otrok 65 pajkov 65 po 65 pogosto 65 pogovarjam 65 pojavlja 65 ponavlja 65 pouk 65 pravi 65 pravzaprav 65 predstavi 65 predstavite 65 preživljal 65 pridruži 65 pridružil 65 pritoževati 65 razvijajo 65 razvile 65 razširile 65 rodijo 65 rodil 65 rodili 65 skoraj 65 slabo 65 slovensko 65 smrti 65 spominja 65 spominjam 65 spomni 65 spočiti 65 sprašujem 65 spremeni 65 spremeniš 65 sveti 65 svojemu 65 ta 65 tega 65 težke 65 ti 65 turško 65 uči 65 učila 65 učiš 65 vanjo 65 vaš 65 vedno 65 vendarle 65 veselim 65 višine 65 vsako 65 zapre 65 začeli 65 zdaj 65 zdel 65 zgodi 65 zgodijo 65 zla 65 zlije 65 znebila 65 človek 65 človeška 65 še 65 šel 65 šla 65 špansko 65
+sebe je 27 pomeni 27
+sebi je 25
+sedel nasproti 25
+sedem dni 27 let 27
+sedemnajst vnukov 25
+seks ali 25
+sekundarnih barv 25
+sem iz 25 se 28 zelo 38 jaz 41 jo 41 na 44 napisal 44 naredil 44 ti 44 učiteljica 44 ženska 44 američan 49 bil 49 bral 49 debel 49 detektiv 49 domov 49 hrup 49 izgubil 49 jack 49 ji 49 naredila 49 nedolžen 49 nedolžna 49 noseča 49 novo 49 programsko 49 prost 49 prosta 49 ricardo 49 slovenec 49 slovenka 49 tujec 49 uro 49 utrujen 49 učitelj 49 študent 49 študentka 49 že 49 američanka 62 bila 62 bolan 62 bolna 62 brez 62 da 62 debela 62 denarnico 62 dobil 62 dobila 62 država 62 ga 62 gospodinja 62 gregor 62 hodil 62 hrib 62 imel 62 inženir 62 jih 62 kako 62 kmet 62 knjigo 62 končal 62 končala 62 kot 62 lagal 62 lačen 62 marijinega 62 moj 62 mu 62 najboljša 62 najboljši 62 nazadnje 62 nekaj 62 ostal 62 ostale 62 pin 62 pisati 62 poklicati 62 pomagal 62 pomagala 62 posodobil 62 počel 62 pošast 62 prenehal 62 presenečen 62 pripravljen 62 pripravljena 62 prišel 62 proti 62 resnico 62 sama 62 si 62 sploh 62 spoznal 62 srečen 62 srečna 62 star 62 tako 62 te 62 to 62 tukaj 62 tvojo 62 umetna 62 utrujena 62 vam 62 ves 62 več 62 vse 62 za 62 zamudil 62 zamudila 62 zver 62 čutila 62 še 62 živel 62
+september je 25
+sestavljena iz 15
+sestra je 25
+sestre so 25
+si je 29 bil 36 zjutraj 36 že 36 bomo 41 junak 41 mi 41 moje 41 res 41 sam 41 star 41 stara 41 to 41 videl 41 bila 53 bodo 53 bogat 53 dobil 53 doma 53 ga 53 hotel 53 izmenjala 53 ju 53 le 53 ljubosumna 53 misliš 53 moj 53 navdušen 53 navdušena 53 nekaj 53 odgovoren 53 osel 53 pa 53 plačal 53 po 53 pogosto 53 pokonci 53 predstavljati 53 prepričan 53 pripeti 53 prišel 53 razlog 53 resnično 53 roke 53 se 53 skril 53 skrila 53 storil 53 tako 53 utrujen 53 vedel 53 zasluži 53 zaslužili 53 zelo 53 šel 53 šele 53 šla 53 žejen 53 želela 53 želim 53
+sije sonce 25
+silo ali 25
+sin poslal 27 se 27
+sina in 25
+sinu zapustil 25
+sistem uporabljaš 25
+situacija je 15
+sive so 25
+sivi so 25
+sivo in 25
+skeptični so 25
+skodelico kave 25
+skopje je 25
+skoraj devet 34 nobene 34 popolna 34 popolne 34 slepe 34 spreminja 34 vedno 34 vse 34
+skorajda ni 27 obvlada 27
+skozi nekaj 30 ozka 30 sebe 30 čas 30
+skrb dobrega 25
+skrbela za 15
+skrbi večnost 25
+skril denar 25
+skrila denar 25
+skrili denar 25
+skuhati dobro 27 za 27
+skupne slovanske 25
+skupnega prednika 25
+skupnosti zahteva 25
+slab voznik 25
+slabe tetovaže 25
+slabi volkovi 25
+slabo mi 25
+sladkorja in 25
+sladoled je 25
+slava ukrajini 25
+slavo do 25
+sledim svoji 25
+slepa kura 25
+slepe in 15
+slika je 25
+slike zdaj 25
+sliko vrnil 25
+slišal sem 16 tega 29
+slišala sem 25
+sliši kakšna 27 posnetek 27
+sloga ni 25
+sloni so 25
+slovanske korenine 25
+slovanski jezik 25
+slovar je 27 ni 27
+slovenija je 17 ima 30 nove 30
+slovenije je 25
+slovenka sem 25
+slovenska pevka 14 abeceda 20 jed 32
+slovenskem parlamentu 25
+slovenščina je 17 ni 17 težek 17
+slovnica je 17 ni 30 tega 30
+slovnične domneve 25
+slovničnih napak 25
+smej se 25
+smel biti 15
+smeli biti 27 izgubiti 27
+smem pridružiti 25
+smeš govoriti 25
+smo sovražniki 28 danes 41 drobne 41 jih 41 kiparji 41 med 41 najbolj 41 nekaj 41 pogledali 41 poškodovano 41 pred 41 princa 41 si 41 storili 41 tega 41 utrujeni 41 videli 41 še 41
+smrt je 27 njegovega 27
+smrti kot 27 ni 27
+smrtonosni srčni 25
+sms sporočil 15
+sneg je 10 bel 31
+so se 28 zelo 30 bili 35 ljudje 38 me 38 mi 38 nas 38 glavno 44 lepe 44 lepo 44 nočne 44 oranžne 44 plazilci 44 bila 56 bile 56 bitja 56 daleč 56 debele 56 do 56 dober 56 duševni 56 ena 56 inteligentne 56 izredno 56 ji 56 kavo 56 knjige 56 lažje 56 le 56 lesena 56 leteče 56 leto 56 na 56 najlažje 56 največje 56 največji 56 naš 56 naši 56 našli 56 nemirni 56 njegove 56 obstajali 56 obtičali 56 odprta 56 otoki 56 pili 56 plastični 56 podnebne 56 pomemben 56 potrebovali 56 prave 56 prazne 56 prostor 56 rdeče 56 rumene 56 ruščina 56 sanje 56 sebični 56 slepe 56 sodili 56 stoodstotno 56 temeljne 56 trije 56 utrujeni 56 večji 56 vse 56 vsi 56 vtisi 56 zanimive 56 zjutraj 56 zloženke 56 čebele 56 čista 56 čudovite 56 šole 56 že 56 žuželke 56
+soba ima 25
+sobi je 12 zavzame 30
+sobota in 25
+socializem ni 25
+sodili pred 25
+sodobnemu svetu 25
+sofija je 25
+soka ne 25
+solze so 25
+sonca ni 27 strdi 27
+sonce hodi 19 sije 19 upanja 31
+sončen dan 25
+sorodniki živijo 25
+sosed bo 9
+sosednji sobi 25
+sova je 15
+sovjetske zveze 25
+sovražijo mačke 25
+sovražim moj 27 teroristične 27
+sovražnik mojega 25
+sovražnika je 25
+sovražniki smo 25
+spal je 25
+spanec je 25
+spati bi 25
+spet sem 17 sije 30 študirati 30
+spijo besno 25
+sploh ne 16 jaz 29
+splošno lahko 25
+spolnost je 11
+spomin na 25
+spominja me 27 prvega 27
+spominjam zelo 25
+spomni svojega 25
+spomnim se 15
+sporočil na 15
+sporočila je 25
+sposoben delati 25
+spoštovanjem svobode 25
+spraviti od 25
+spravlja ob 25
+sprašujem se 15
+sprehaja se 25
+sprejemate kreditne 25
+sprejemnik ne 25
+spremembe naravne 25
+spremeni vse 25
+spremenil tok 25
+spremeniti svoje 16 moraš 29
+spreminja svet 25
+spreminjajo svet 25
+spremlja svojega 25
+sproščen četrtek 25
+srajce že 25
+sramoto zaradi 25
+srce bije 21 ima 33 je 33 mu 33 njegove 33 se 33
+srcu pusti 25
+sredi ruševin 25
+sredini prsnega 25
+srednje amerike 11
+sreča je 16 za 29
+srečata osebno 25
+sreče kovač 15
+srečen si 25
+srečna sem 25
+srečno novo 29 otroštvo 29 pot 29
+srčni napad 15
+sta po 28 si 28 varni 28 hkrati 40 ironija 40 kakor 40 knjiga 40 le 40 minili 40 moja 40 nepogrešljiva 40 ostala 40 rekla 40 se 40 skoraj 40
+stalo pred 25
+stane avtomobil 22 nova 27 ta 27 avto 40 bivanje 40 električni 40 kava 40 ledena 40 mačka 40 pomoč 40 prevod 40 soba 40 zamenjava 40
+stanejo jabolka 25
+stanja večnega 25
+stanje mesta 25
+stanovanje je 25
+star avto 34 je 34 kruh 34 moški 34 si 34 ta 34 toliko 34 tone 34
+stara leta 29 osemdeset 29 sem 29
+starejši ljudje 27 od 27
+starejših od 25
+stari ljudje 25
+staro grško 27 knjigo 27
+starost je 25
+starosti kot 25
+staršev in 25
+stavek bi 29 je 29 vsebuje 29
+stavka in 29 naredite 29 ni 29
+stavke prevede 25
+stavkih je 25
+stavkov iz 30 ni 30 sem 30 za 30
+stavku je 25
+ste zelo 27 američan 40 američanka 40 anglež 40 glasovali 40 gospod 40 najboljši 40 po 40 se 40 skrili 40 slovenec 40 slovenka 40 tu 40 zdaj 40 šli 40 že 40
+stebrov islama 25
+steklenici je 25
+stena je 25
+stene so 25
+stil osumljenca 25
+sto sms 17 let 30 stavkov 30
+stockholm je 25
+stolp je 15
+stoodstotno učinkovite 25
+stopi nazaj 25
+stopil je 25
+storil to 25
+storili narobe 25
+storimo zdaj 25
+storiti ob 25
+storiš danes 25
+strah me 25
+stran ali 25
+strani na 25
+stranka ima 19 je 31 ni 31 nima 31
+stranko na 27 ste 27
+strateška dobrina 25
+strašno navdušila 25
+strdi glino 25
+streha je 27 mora 27
+streho je 25
+stric mi 25
+stroj je 27 že 27
+stvar vsakega 25
+stvari kmalu 29 niso 29 se 29
+sva prijateljici 29 se 29 sovražnika 29
+svet je 12 kakor 36 manj 36 miru 36 nas 36 se 36
+sveta bo 16 noč 29
+svetega duha 25
+svetloba moti 25
+svetovnem odru 25
+svetovni dan 15
+svetovnih deževnih 25
+svetu in 31 je 31 ne 31 ni 31 ob 31
+sveča je 27 mojega 27
+sveče na 25
+svila je 25
+svoboda je 8 nima 32
+svobodni in 25
+svoj razum 22 čas 22 dolg 35 jezik 35 način 35 potni 35 um 35
+svoja besedila 25
+svoje prehranjevalne 27 sreče 27 cesarstvo 39 desne 39 lase 39 noge 39 obleke 39 prednosti 39 razumevanje 39 sovražnike 39 starše 39 stavke 39 telefone 39 žene 39
+svojega lastnika 33 naslednika 33 prvega 33 učitelja 33 veličanstva 33 vnuka 33 življenja 33
+svojem balkonu 29 podjetju 29 vsakodnevnem 29
+svojemu očetu 11 prijatelju 32 sinu 32
+svoji dieti 29 mami 29 usodi 29
+svojih izkušnjah 30 stavkih 30 stavkov 30 šolskih 30
+svojim avtom 25
+svojo družino 20 domovino 32 knjigo 32 mamo 32 mejo 32 višjo 32 desno 44 kavo 44 mati 44 mladost 44 mrtvo 44 novo 44 sestro 44 skrb 44 slavo 44 sobo 44 svobodo 44 usodo 44 zabavo 44 zavest 44 ženo 44
+ta beseda 27 knjiga 27 stavek 31 hiša 36 riba 36 avtobus 49 barva 49 bolezen 49 drobna 49 država 49 grad 49 grozni 49 kapa 49 konec 49 kraj 49 ladja 49 marina 49 metoda 49 najde 49 obleka 49 par 49 pes 49 posameznik 49 punčka 49 radijski 49 situacija 49 skrajno 49 slovar 49 slovnica 49 stvar 49 svet 49 trenutek 49 ura 49 vojna 49 zdravnik 49 zemljišča 49 zvok 49 žena 49 ženska 49
+tajvan je 25
+tak problem 25
+take točke 25
+taki jeziki 25
+tako je 28 malo 28 zelo 28 dobre 41 dolga 41 draga 41 gej 41 nesrečen 41 prekleto 41 radoveden 41 skrbela 41 težak 41 težka 41 težko 41 trdo 41 zapleteno 41
+takoj bom 29 ko 29 pridemo 29
+takšna hči 25
+takšne ljudi 25
+takšnega načina 25
+takšno hišo 15
+tam je 16 piše 29
+te bo 30 lahko 30 ne 30 bom 42 fraze 42 glave 42 gore 42 igre 42 imam 42 je 42 knjige 42 kocke 42 nazadnje 42 pesmi 42 povedi 42 preproge 42 rakete 42 srajce 42 čakam 42 želel 42 želela 42
+tebi doma 25
+teden ima 27 je 27
+tega jezika 27 vprašanja 27 imena 39 jaz 39 kar 39 krompirja 39 ljubljenega 39 moram 39 nisem 39 peka 39 programa 39 si 39 sploh 39 tudi 39
+teh letih 30 mineralov 30 neskončnih 30 stavkih 30
+tehnološkega napredka 25
+tej sobi 19 državi 31 tekmi 31 uri 31
+tekočina brez 25
+tekočo vodo 25
+telefone pustite 15
+telefonski klic 27 številki 27
+telesne energije 25
+telesom brez 25
+telo je 19 ima 31 me 31 pozdravi 31
+tem planetu 20 mestu 32 osnovnem 32 sem 32 svetu 32
+tema dvema 25
+temeljne pravice 25
+temi pogoji 25
+temna noč 27 nočna 27
+temno rjave 25
+tempelj je 25
+ter pili 25
+teroristične organizacije 25
+teta živi 25
+teto ki 25
+tetovaže in 25
+teče kot 27 reka 27
+težave razumeti 25
+težek jezik 4
+težkih časih 25
+težko je 31 obdobje 31 razumeti 31 razumljiva 31 slovnico 31
+ti je 15 si 17 bo 29 lep 35 in 47 katolik 47 lahko 47 malo 47 ne 47 ni 47 peljal 47 pelješ 47 poslati 47 povedal 47 tam 47 tisti 47 zdi 47 še 47 že 47 želim 47
+tigri so 25
+tik pred 25
+tipkovnici ne 25
+tisoč besed 20 življenj 20 let 32 stavkov 32
+tisoče trupel 25
+tista ladja 27 ura 27
+tiste plaže 27 slabe 27
+tišina je 27 teh 27
+tišini sva 25
+tja skupaj 25
+tla je 25
+to je 9 ni 28 reče 28 knjigo 33 so 33 sem 35 pesem 41 se 41 besedo 46 ne 46 storil 46 vprašanje 46 že 46 bi 59 bilo 59 diši 59 dobro 59 govoriš 59 ime 59 izgleda 59 me 59 mesto 59 mi 59 moj 59 mora 59 najmanj 59 naslikal 59 njena 59 pomeni 59 pusto 59 reko 59 sliko 59 službo 59 stane 59 storijo 59 ti 59 zastonj 59 zgodbo 59 želela 59 življenje 59
+toda kdo 27 papirnate 27
+tok zgodovine 25
+tokio je 25
+tole fotografijo 25
+toliko bolj 34 knjig 34 kot 34 ljudi 34 okusov 34 tehnološkega 34 telesne 34 vprašanj 34
+toma ne 25
+tomaž je 27 se 27
+toplo se 17 in 30 je 30
+toplota sonca 25
+torbici za 25
+torej sem 25
+točno si 17 ob 30 tam 30
+trajala dve 25
+trava je 25
+trd oreh 25
+trdo dela 25
+treba držati 32 popraviti 32 prevesti 32 spodbujati 32 tudi 32 zdaj 32
+trebuh me 25
+treh čudovitih 25
+tremi otroki 25
+treningu za 25
+trenutek resnice 25
+trenutno je 31 najvišji 31 nimam 31 pišem 31 zelo 31
+tretja črka 25
+tretjina svetovnih 25
+tri leta 18 hčere 36 otroke 36 plus 36 stavke 36 tuje 36 ure 36 zadetke 36 čudovite 36
+tridesetih letih 25
+triletni plan 25
+trinajst mačk 29 milijonov 29 prinaša 29
+tristo enaindvajset 25
+trka po 25
+trpel revščino 25
+trpi takšnega 25
+tržišče za 25
+tu ko 30 ne 30 so 30 ves 30
+tudi drugi 38 jaz 38 ne 38 poezija 38 pokvarjena 38 pot 38 prijatelj 38 senca 38 skrbela 38 slepa 38 srce 38 zame 38 škornjev 38 življenje 38
+tuja sodišča 25
+tuje jezike 25
+tujega jezika 15
+tuji jezik 16 jeziki 29
+tujih jezikov 15
+tujini sem 25
+tukaj je 21 govori 34 na 34 nikogar 34 sem 34 sodelujemo 34 tako 34
+turčija je 25
+turške kuhinje 25
+turških časopisov 25
+tvoj brat 17 pes 30 prijatelj 30 učitelj 30 avto 43 dober 43 fant 43 hobi 43 konec 43 najboljši 43 najljubši 43 nasvet 43 oče 43 oči 43 rojstni 43 sin 43 sovražnik 43
+tvoja družina 35 mama 35 najljubša 35 naklonjenost 35 naloga 35 pištola 35 pot 35 sestra 35 zvezda 35
+tvoje ime 29 pismo 29 potovanje 29
+tvojega vprašanja 16 prijatelja 29
+tvojemu psu 11
+tvoji prošnji 29 skupini 29 strani 29
+tvojo denarnico 29 juho 29 ponudbo 29
+ubil me 27 žensko 27
+ubila ga 25
+ubiti dve 25
+ubogi muc 25
+ugotavlja rezultate 25
+ugriznil fanta 25
+uide svoji 25
+ujame črva 25
+ukradel sem 25
+ukrajine je 25
+uma na 25
+umazana hiša 27 tla 27
+umetna inteligenca 6
+umetne inteligence 25
+umetniško delo 25
+umetno inteligenco 15
+umira zaradi 25
+umre zadnje 25
+umrl je 27 moj 27
+umrla je 25
+union za 25
+univerzalni jezik 25
+uničenih hiš 25
+uničila bo 25
+uničili smo 25
+upanja nikoli 25
+upanje je 27 umre 27
+uporabite svoj 11
+uporablja isto 29 telefon 29 za 29
+uporabljate dve 25
+uporabnega kot 25
+uporabo je 27 natančno 27
+upoštevam želje 25
+ura je 4 dvakrat 41 ima 41 na 41
+uradni jezik 25
+uradnih jezikov 15
+uradno priznan 25
+ure in 27 je 27
+ureja vsakdo 25
+uri kasneje 27 noči 27
+uro in 25
+usedla se 25
+uspel naučiti 25
+uspele so 25
+uspeli so 25
+uspelo do 27 prečkati 27
+ustavi se 25
+ustavilo tudi 25
+ustnice so 25
+ustregel tvoji 25
+ustrezne informacije 25
+ustvari toliko 25
+ustvarjanju jedrskega 25
+utripa in 25
+utrpeli sramoto 25
+utrujen sem 25
+utrujena sem 25
+utrujeni in 25
+učenci biti 27 morajo 27
+učenec se 27 zdaj 27
+učenja tujih 25
+učenje jezikov 20 bi 32 dokazane 32 pa 32 tujega 32
+učenju jezikov 25
+uči se 8 učitelja 32
+učijo počasi 25
+učil slovensko 27 uro 27
+učila italijanščine 25
+učim se 9 francoščino 35 jezikov 35 zelo 35
+učimo se 8 esperanto 32
+učitelj je 27 toki 27
+učiteljica govori 25
+učiti tuji 25
+učiš slovenščino 25
+užitkov skorajda 25
+užival sem 25
+vaja dela 25
+vajena vojne 25
+valentin je 25
+valuta se 25
+valuto uporabljate 25
+vam je 21 pomagati 34 pomorska 34 smem 34 veliko 34 zdi 34 ženske 34
+vanjo pade 25
+varna država 25
+varšava ja 25
+vas pomeni 21 ignorira 34 ljubezen 34 na 34 sreča 34 stane 34 videl 34
+vaš hobi 30 najboljši 30 nasvet 30 otrok 30
+vaša žena 25
+vaše podjetje 25
+vašega imena 30 komentarja 30 otroka 30 telefona 30
+vašem avtu 27 jeziku 27
+vašo pomoč 27 vstopnico 27
+vdova je 25
+vedeti zakaj 15
+vedno prav 24 bolj 42 boš 42 je 42 kralj 42 misli 42 modra 42 najde 42 najdem 42 odprta 42 pokonci 42 prepreči 42 pride 42 rečem 42 se 42 si 42 spozna 42 tako 42 vetrovno 42 videti 42 živimo 42
+velik otok 30 požirek 30 stol 30 zaklad 30
+velika napaka 15
+velikanski možgani 25
+velike razdalje 25
+velikega vreden 25
+veliko denarja 25 porcijo 30 bolj 42 bolnikov 42 daril 42 dlje 42 dragocenih 42 dreves 42 družino 42 energije 42 gozdov 42 hišo 42 knjig 42 ljudskih 42 napak 42 prometa 42 prostora 42 religij 42 veselje 42 zvezd 42 časa 42
+velikokrat opišejo 25
+vem kaj 19 pa 19 niti 31
+vendar bodi 33 brez 33 je 33 moram 33 ne 33 se 33 upamo 33
+vendarle pojavila 25
+vera gore 25
+verjemi mi 25
+verzov za 25
+ves dan 29 srce 29 svet 29
+vesel sem 25
+veselim nove 25
+veselje je 29 ji 29 mi 29
+vesolje je 9
+vest me 27 čista 27
+veste zakaj 25
+vestjo in 25
+veter piha 10 in 31
+veverica je 25
+več kot 14 kave 31 časa 31 denarja 44 deset 44 ga 44 ljubezni 44 ljudi 44 naj 44 ne 44 ni 44 peli 44 pomenov 44 sreče 44 staršev 44 tisoč 44 za 44 čakati 44
+večerja se 15
+večerji sem 25
+večina ljudi 27 turških 27
+večje inteligence 25
+večjega čudeža 25
+večji in 27 regiji 27
+večkrat sem 27 zgodilo 27
+večna tišina 25
+večnega bitja 25
+večnost po 25
+veš kaj 15
+vi ste 9
+videl sem 30 svoje 30 svojega 30 zadnje 30
+videli mnogo 27 smo 27
+videti kot 27 človeka 27
+vidi dobro 25
+vidiki mojega 25
+vidim vašo 29 vrtnico 29 vzorec 29
+vidimo ali 25
+vidite oči 25
+vidiš mojega 25
+vietnama je 25
+vir hrane 27 kalija 27
+virus je 27 mi 27
+visok sem 25
+visoko najemnino 25
+višjo moč 15
+vlada laže 17 korupcija 30 svetu 30
+vladajo sodobnemu 27 svetu 27
+vlak bo 29 in 29 je 29
+vlažno podnebje 25
+vljudno vabljeni 25
+vnukinja naredila 25
+voda je 9 ima 33 ni 33
+vode ni 25
+vodi vedno 25
+vodo iz 27 na 27
+vojaškim sodiščem 25
+vojna je 9 brez 33 človeštvu 33
+vojne sem 25
+voljo imam 25
+volk iz 25
+volka se 15
+volkovi in 25
+vplival na 25
+vprašal danes 30 me 30 njegov 30 stranko 30
+vprašala za 25
+vprašanj in 25
+vprašanje presenetilo 15
+vrag se 25
+vrane so 25
+vrata so 13 se 19
+vreden ni 25
+vredna obiska 27 tisoč 27
+vredne milijone 25
+vredno je 25
+vrednote so 25
+vreme je 11 oblačno 32 včeraj 32
+vrhu glave 25
+vrnil moj 27 sem 27
+vroč dan 25
+vročo čokolado 25
+vrst življenja 25
+vrsta bi 30 je 30 reši 30 ribe 30
+vrste sira 25
+vrsti čakati 25
+vrstni red 25
+vrt spada 25
+vsa tvoja 25
+vsaj nekaj 27 še 27
+vsak dan 18 je 23 dež 36 evro 36 jezik 36 začetek 36 čuti 36
+vsaka je 31 krava 31 medalja 31 nedelja 31 usoda 31
+vsakega stavka 16 posameznika 29
+vsakem delu 29 srcu 29 zlu 29
+vsakemu svoje 25
+vsaki večji 25
+vsakim zlom 25
+vsako leto 17 poved 30 zmago 30
+vsakodnevnem življenju 25
+vse ima 25 je 29 najboljše 29 ali 34 se 34 detajle 47 imam 47 in 47 jezike 47 kar 47 lahko 47 malenkosti 47 mačke 47 me 47 naredi 47 norost 47 pesmi 47 prav 47 ptice 47 račune 47 sem 47 strani 47 svoje 47 svojo 47 teče 47 to 47 utrudi 47 vaje 47 zlato 47 že 47
+vsebine so 25
+vsebuje napake 25
+vseh bitij 31 celinah 31 novincev 31 prevodov 31 treh 31
+vsem svetu 19 prisrčna 31 srcem 31 želim 31
+vsepovsod je 25
+vsi za 18 ljudje 29 narodi 29 bomo 42 bratje 42 delajo 42 enaki 42 gledajo 42 moji 42 razumeli 42 smo 42 srečni 42 tukaj 42 vedo 42 vi 42 že 42
+vstopil sem 25
+vstopite skozi 25
+vtisi misli 25
+vzame sliko 25
+vzemi eno 30 in 30 knjigo 30 kolikor 30
+vzemite kolikor 25
+vzleti ob 25
+vzorec naravnega 25
+vzrok smrti 27 za 27
+vztrajati pa 25
+včasih avtorji 30 pogovarja 30 se 30 zazdi 30
+včeraj je 19 sem 19 spat 19 vreme 37 zjutraj 37 šla 37
+všeč mi 17 moja 20 nogomet 20 so 26 mozart 38 wagner 38
+wolf je 15
+xxx po 25
+za vse 28 enega 32 svojo 32 vas 32 kaj 34 roke 34 to 38 vedno 38 oko 43 večerjo 43 zob 43 človeka 43 buče 56 celotno 56 delo 56 dihanje 56 dobro 56 dobrodelne 56 enako 56 francosko 56 jupitra 56 kar 56 katerega 56 katero 56 korak 56 listje 56 ločitev 56 majhno 56 mednarodno 56 meč 56 moj 56 moje 56 možgane 56 naprej 56 njenim 56 ohranitev 56 ostanek 56 ostarele 56 pisanje 56 pojesti 56 polemike 56 poper 56 popravilo 56 rakom 56 rast 56 rojstni 56 slepe 56 stavke 56 tiste 56 tisto 56 uporabo 56 vadbo 56 vašega 56 več 56 vodiča 56 vsak 56 vsakim 56 zaščito 56 zbirko 56 zgradbo 56 zimo 56 še 56 šolski 56 študij 56 žalovanje 56 živali 56 živela 56 življenja 56
+zabaval učence 25
+zadnje čase 25
+zadnji krog 25
+zadnjih nekaj 25
+zadnjo noč 25
+zadovolji naše 25
+zagotavljam jim 25
+zagotovo napisal 25
+zagreb je 25
+zahodni evropi 25
+zahteva največjo 25
+zajtrkom se 25
+zakaj je 18 ne 23 nisi 30 sem 30 si 30 imajo 35 mi 35 niste 35 se 35 so 35 točno 35 bi 47 govorimo 47 lahko 47 naj 47 ni 47 psi 47 revni 47 vprašaš 47
+zakonito za 15
+zakonom enaki 29 in 29 so 29
+zaljubila se 25
+zame kot 27 ne 27
+zamenjava baterije 25
+zamer in 25
+zamrznjeno jezero 25
+zamudil rok 25
+zamudila rok 25
+zanima me 27 če 27
+zanimanje omejeno 25
+zanimiv primer 25
+zanimiva ptica 25
+zanimive živali 15
+zanimivo je 25
+zapiši to 25
+zapri pipo 25
+zaprite vrata 25
+zaprl je 27 se 27
+zapustil brez 27 veliko 27
+zapustili afriko 25
+zaradi tega 20 kajenja 32 kemoterapije 32 vojne 32 še 32
+zares živeli 25
+zarja je 25
+zaroti molka 25
+zasebna stvar 12 zadeva 15
+zasluži več 25
+zaslužili to 25
+zaspati ali 25
+zate ljubezen 25
+zato je 30 lahko 30 ne 30 se 30
+zaupaj mi 16 se 29
+zaupajte mi 15
+zavest se 25
+zavzame veliko 25
+začel gledati 27 sem 27
+začeli širiti 25
+začetek je 27 nove 27
+začne tukaj 27 učiti 27
+zaščitimo pred 25
+zaščito mojega 25
+zbirko stavkov 25
+zboli za 25
+zbrala pogum 25
+zdaj bom 27 dogaja 40 gledam 40 lahko 40 me 40 mu 40 najti 40 naučil 40 poslušala 40 preberem 40 pridružila 40 rekli 40 se 40 uči 40 vredne 40 vsak 40
+zdel sumljiv 25
+zdelo se 15
+zdi normalno 27 smešno 27
+zdijo res 29 se 29 srečni 29
+zdrav duh 27 je 27
+zdrava navada 27 živila 27
+zdravega za 25
+zdravem telesu 25
+zdravilo je 25
+zdravnik mi 25
+zdravnika stran 25
+zdravo živilo 25
+zdravstvenega vidika 25
+združeni ljudje 27 narodi 27
+zelena barva 27 je 27
+zelene ideje 27 oči 27
+zelo lepa 22 pomemben 28 dobro 30 sem 33 inteligentne 36 elegantna 42 enostavno 42 hitro 42 mrzla 42 pomembna 42 preprosta 42 utrujena 42 velik 42 bi 54 debela 54 dobri 54 dolge 54 eleganten 54 ga 54 je 54 moti 54 močno 54 mrzel 54 mrzlih 54 mu 54 navdušen 54 navdušil 54 pomembno 54 počasna 54 predelano 54 prijeten 54 prijetno 54 rada 54 smo 54 star 54 težek 54 težko 54 uporabna 54 uporabni 54 utrujen 54 varna 54 velika 54 vroč 54 vroča 54 zanimiva 54 zanimivega 54 zanimivo 54 zapleten 54 zapletena 54 zapleteno 54 zdrava 54 zdravo 54 žalosten 54 žalostna 54
+zemlja je 16 lahko 29
+zemlji imajo 27 je 27
+zemljišča je 25
+zemljo na 25
+zgodaj zjutraj 25
+zgodba me 25
+zgodbo mi 25
+zgodi pogosto 25
+zgodijo napake 25
+zgodil leta 25
+zgodila včeraj 27 še 27
+zgodilo kaj 25
+zgodnja ptica 25
+zgodovina se 25
+zgolj gledalec 25
+zgrabi ga 25
+zgradbo stavka 25
+zima prihaja 25
+zimo pride 25
+zjutraj ali 30 pijem 30 se 30 zlata 30
+zla ustraši 25
+zlasti iz 25
+zlata vreden 25
+zlato rumena 25
+zlom vedno 25
+zlomil si 25
+zlomljen krilo 25
+zločinov hitro 25
+zloženke napisane 25
+zlu se 25
+zmaga je 25
+zmagal na 25
+zmagala na 25
+zmagali bomo 25
+zmago običajno 25
+zmanjkalo sladkorja 25
+zmeraj te 27 čisto 27
+zna povezati 30 pretvoriti 30 samo 30 veliko 30
+znak večje 25
+znam na 27 več 27
+znana evropska 25
+znanje je 27 osvobaja 27
+znanstveniki so 25
+znate igrati 27 napisati 27
+znaš angleško 25
+znebila legla 25
+znotraj se 25
+zob za 15
+zombiji prihajajo 25
+zrak je 11
+zrno najde 27 peska 27
+zunaj je 11
+zver pojedla 27 ujela 27
+zvezd je 25
+zvezda na 27 vodnica 27
+zvezde so 25
+zvezdo in 25
+zvezne države 25
+čaj ali 29 brez 29 sta 29
+čakam na 25
+čakati tri 25
+čarovnic je 25
+čas je 10 in 34 teče 34 za 34
+časa za 20 je 32 se 32 ste 32 zate 32
+časi so 25
+časopisov piše 25
+častijo izbire 25
+času si 25
+če bi 14 se 23 ga 26 ima 32 bo 44 boš 44 jo 44 lahko 44 nočeš 44 ostanemo 44 ostaneš 44 pevec 44 prideš 44 vas 44 zmoreš 44
+čebele pozimi 27 preživijo 27
+čem govorite 27 govoriš 27
+čeprav je 16 prost 29
+česa bati 27 takega 27
+četrti uri 25
+čez dvanajsto 29 sedem 29 tri 29
+češčina in 25
+čistim kopalnico 25
+čisto vse 27 zlato 27
+članek za 25
+članica evropske 15
+človek je 21 nauči 34 pije 34 se 34 vedno 34 za 34 človeku 34
+človeka nevaren 25
+človekova pravica 15
+človekovega delovanja 25
+človeku volk 15
+človeška vrsta 12 usoda 30
+človeške vrste 25
+človeško naravo 17 okostje 30 telo 30
+človeštvo je 15
+črka abecede 11
+črne gore 25
+čudeža od 25
+čudni časi 25
+čudovit otok 25
+čudovite umetnine 25
+čudovitih imen 25
+čudovito umetniško 25
+čuti in 25
+čutil praznino 25
+šahovski skupini 25
+še vedno 17 nikoli 25 eno 28 enega 34 ne 34 nekaj 34 ni 34 bolj 46 en 46 naprej 46 nisi 46 niso 46 pojavljajo 46 preden 46 slabše 46 tako 46 toliko 46 tu 46 zmeraj 46 živečih 46 živi 46
+šel sem 19 mimo 31 na 31 včeraj 31
+šest bratov 27 sinov 27
+šestdeset minut 27 sekund 27
+šibak plamen 25
+širiti po 25
+škodilo je 25
+škornjev nisem 25
+škorpijon izhaja 25
+šla sem 20 je 32 sama 32 si 32 včeraj 32
+šli tja 27 včeraj 27
+šolah je 27 življenja 27
+šole zaprte 25
+šoli je 25
+šolo peš 25
+šolski časopis 25
+šolskih dni 25
+španija se 25
+španski jezik 16 in 29
+špansko in 25
+šparta si 25
+šport je 25
+športne oddaje 25
+številka poleta 27 trinajst 27
+številne skupine 25
+število med 16 zločinov 29
+štiri in 31 komore 31 pare 31 plus 31 sestre 31
+štirideset ljudi 25
+štirinajst jezikov 25
+študij je 27 tujih 27
+študije kažejo 25
+študiral sem 25
+švedsko in 25
+švedščina in 25
+švica je 15
+švicarskega sira 25
+ščurki so 11
+žal mi 25
+žalosten sem 25
+žalostno je 27 obdobje 27
+že več 23 kdaj 32 povedal 32 avgust 45 bil 45 bliža 45 buden 45 domov 45 dosegla 45 nekoliko 45 od 45 odziv 45 pišejo 45 prebrala 45 predlaga 45 prej 45 rekel 45 skorajda 45 spi 45 tri 45 tu 45 učiš 45 vemo 45 večkrat 45 vidim 45 včeraj 45
+žejen sem 25
+želel ubiti 25
+želela bi 30 imeti 30 početi 30 ubiti 30
+železniška postaja 25
+želi postati 29 priznati 29 si 29
+želim biti 23 ti 23 en 36 je 36 meč 36 se 36 si 36 umreti 36
+želimo naučiti 25
+želita iti 25
+želite kavo 25
+želiš vedeti 17 nehati 30 ničesar 30
+želja po 25
+želje dekleta 25
+željni miru 25
+željo po 25
+želve nimajo 27 so 27
+žena je 16 še 29
+žene in 27 nimam 27
+ženo in 15
+ženska in 31 je 31 na 31 občutljivost 31 sem 31
+ženske ali 27 spreminjajo 27
+živ organizem 25
+živa bitja 25
+žival je 27 na 27
+živali so 11 je 32 na 32
+živalski vrt 25
+žive naj 27 vsi 27
+živeti brez 27 tukaj 27
+živečih družin 25
+živi kralj 28 tisoč 28 demokracija 40 dolgo 40 francija 40 indija 40 madžarska 40 mehika 40 moja 40 preprosto 40 sam 40 samo 40 slovenija 40 svoboda 40 tvoj 40 vsaj 40
+živih jezikih 25
+živim brez 31 na 31 precej 31 tukaj 31 več 31
+živimo novo 25
+živita na 25
+življenja bo 31 brez 31 in 31 se 31 trpel 31
+življenje je 8 tako 27 bolj 39 na 39 samo 39 so 39
+življenjepis je 25
+življenju ne 25
+življenski stil 25
+življensko nevarno 25
+živčna sem 25

@@ -158,11 +158,22 @@ class EmojiPanel(
     private val list = RecyclerView(ui.context)
     private val manager = GridLayoutManager(ui.context, columns)
     private var tones: View? = null
+    /** How many columns each text face takes. Every row is filled to its end. */
+    private val wide: List<Int>
 
     init {
         fill()
+        val (short, long) = FACE_LIST.partition { it.length <= 4 }
+        wide = listOf(short.size to columns / 2, long.size to columns / 4).flatMap { (size, fit) ->
+            val across = fit.coerceAtLeast(2)
+            List(size) { columns / across + if (it % across < columns % across) 1 else 0 }
+        }
         manager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-            override fun getSpanSize(position: Int) = if (rows[position] is String) columns else 1
+            override fun getSpanSize(position: Int) = when (rows[position]) {
+                is String -> columns
+                is Face -> wide[position - starts.getValue(FACES) - 1]
+                else -> 1
+            }
         }
         list.layoutManager = manager
         list.setHasFixedSize(true)
@@ -191,7 +202,9 @@ class EmojiPanel(
         addView(ui.column(
             strip.sized(MATCH, ui.px(42)),
             list.sized(MATCH, 0, 1f),
-            ui.row(ui.chip("abc", onClick = onLetters).sized(ui.px(64), ui.px(36)), View(context).sized(0, 1, 1f), delete.sized(ui.px(64), ui.px(38))),
+            ui.row(ui.chip("abc", onClick = onLetters).sized(ui.px(64), ui.px(36)), View(context).sized(0, 1, 1f),
+                ui.chip(":-)") { manager.scrollToPositionWithOffset(starts.getValue(FACES), 0); post(::mark) }.apply { contentDescription = FACES }.sized(ui.px(64), ui.px(36)),
+                View(context).sized(0, 1, 1f), delete.sized(ui.px(64), ui.px(38))),
         ).apply { setPadding(ui.px(6), ui.px(3), ui.px(6), ui.px(4)) }, MATCH, MATCH)
         mark()
     }
@@ -205,6 +218,9 @@ class EmojiPanel(
             rows.add(name)
             rows.addAll(found)
         }
+        starts[FACES] = rows.size
+        rows.add(FACES)
+        FACE_LIST.mapTo(rows, ::Face)
     }
 
     private fun mark() {
@@ -258,18 +274,27 @@ class EmojiPanel(
         private var toned = chosen
 
         override fun getItemCount() = rows.size
-        override fun getItemViewType(position: Int) = if (rows[position] is String) 0 else 1
+        override fun getItemViewType(position: Int) = when (rows[position]) { is String -> 0; is Emoji -> 1; else -> 2 }
 
         override fun onCreateViewHolder(parent: ViewGroup, type: Int) = Holder(
             if (type == 0) ui.text("", 13, ui.theme.hint, bold = true).apply {
                 setPadding(ui.px(6), ui.px(8), 0, ui.px(4))
                 layoutParams = RecyclerView.LayoutParams(MATCH, WRAP)
-            } else EmojiCell(ui).apply { layoutParams = RecyclerView.LayoutParams(MATCH, ui.px(44)) },
+            } else if (type == 1) EmojiCell(ui).apply { layoutParams = RecyclerView.LayoutParams(MATCH, ui.px(44)) }
+            else ui.oneLine(ui.text("", 15)).apply {
+                gravity = Gravity.CENTER
+                background = ui.glass(12)
+                layoutParams = RecyclerView.LayoutParams(MATCH, ui.px(40)).apply { setMargins(ui.px(2), ui.px(2), ui.px(2), ui.px(2)) }
+            },
         )
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
             when (val row = rows[position]) {
                 is String -> (holder.itemView as TextView).text = row
+                is Face -> (holder.itemView as TextView).apply {
+                    text = row.text
+                    setOnClickListener { performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); onEmoji(row.text) }
+                }
                 is Emoji -> (holder.itemView as EmojiCell).apply {
                     val shown = toned[row.text]?.let(store::find) ?: row
                     show(store.picture(shown), shown.text, row.tones.isNotEmpty())
@@ -282,7 +307,17 @@ class EmojiPanel(
         init { registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() { override fun onChanged() { toned = chosen } }) }
     }
 
+    /** A face made of ordinary characters, which every app can show. */
+    private class Face(val text: String)
+
     companion object {
+        private const val FACES = "Text faces"
+        private val FACE_LIST = listOf(
+            ":-)", ":-(", ";-)", ":-D", ":-P", ":-O", ":'(", ":-/", "<3", "^_^", "-_-", "o_O", ">_<", "T_T", "XD", ":3",
+            "(^_^)", "(^o^)", "(>_<)", "(T_T)", "(-_-)", "(o_o)", "(^_~)", "(*^_^*)", "m(_ _)m", "(._.)",
+            "\\(^o^)/", "¯\\_(ツ)_/¯", "(•‿•)", "(¬_¬)", "(ง'̀-'́)ง",
+        )
+
         fun remember(prefs: Prefs, emoji: String) {
             if (prefs.incognito) return
             val list = prefs.recentEmoji.split(' ').filter { it.isNotEmpty() && it != emoji }

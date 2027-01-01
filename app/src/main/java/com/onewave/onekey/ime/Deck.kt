@@ -39,6 +39,10 @@ class Deck(
     val keys = KeyboardView(context, popup, keysListener).also { it.theme = theme }
     val bar = TopBar(ui, emoji, barActions)
     private val fieldSlot = FrameLayout(context)
+    private val store = emoji
+    private val onFace: (String) -> Unit = barActions::onEmoji
+    /** Recent emoji above the keys, for people who switch it on. */
+    private val faces = LinearLayout(context).apply { visibility = View.GONE; setPadding(ui.px(6), ui.px(2), ui.px(6), 0) }
     private val keysRow = LinearLayout(context)
     private val panelSlot = FrameLayout(context).apply { visibility = View.GONE }
     private val card = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -62,6 +66,7 @@ class Deck(
         clipChildren = false
         card.background = GlassBackground(theme, context)
         card.addView(fieldSlot.sized(MATCH, WRAP))
+        card.addView(faces.sized(MATCH, ui.px(42)))
         card.addView(bar.sized(MATCH, ui.px(46)))
         card.addView(Body().apply {
             addView(keysRow, MATCH, WRAP)
@@ -181,6 +186,23 @@ class Deck(
         appear(keysRow)
     }
 
+    /** Fill the emoji row, or hide it where nobody wants emoji, such as in a password. */
+    fun showFaces(show: Boolean) {
+        faces.visibility = if (show) View.VISIBLE else View.GONE
+        if (!show) return
+        val usual = (prefs.recentEmoji.split(' ') + USUAL).filter(String::isNotEmpty).distinct().mapNotNull(store::find).take(9)
+        if (faces.childCount == usual.size && usual.indices.all { faces.getChildAt(it).contentDescription == usual[it].text }) return
+        faces.removeAllViews()
+        for (e in usual) faces.addView(android.widget.ImageView(context).apply {
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            setPadding(ui.px(4), ui.px(6), ui.px(4), ui.px(6))
+            background = ui.glass(12, 0, edge = false)
+            contentDescription = e.text
+            setImageDrawable(android.graphics.drawable.BitmapDrawable(resources, store.picture(e)))
+            setOnClickListener { onFace(e.text) }
+        }.sized(0, MATCH, 1f))
+    }
+
     fun showField(view: View?) {
         fieldSlot.removeAllViews()
         view?.let { fieldSlot.addView(it, MATCH, WRAP) }
@@ -200,5 +222,10 @@ class Deck(
         view.alpha = 0f
         view.translationY = 10 * ui.density
         view.animate().alpha(1f).translationY(0f).setDuration(130).start()
+    }
+
+    private companion object {
+        /** Shown until there are enough of your own. */
+        val USUAL = listOf("😂", "❤️", "👍", "🙏", "😊", "😍", "😭", "🎉", "🔥")
     }
 }

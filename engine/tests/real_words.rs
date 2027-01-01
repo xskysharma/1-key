@@ -8,7 +8,7 @@ const LATIN: &str = "qwertyuiopasdfghjklzxcvbnm";
 fn engine(lang: &str, letters: &str) -> Engine {
     let path = format!("{}/../assets/dict/{lang}.txt", env!("CARGO_MANIFEST_DIR"));
     let words = std::fs::read_to_string(&path).expect("run tools/dictionaries.py first");
-    Engine::new(&words, "", letters)
+    Engine::new(&words, "", "", letters)
 }
 
 fn qwerty() -> HashMap<char, (f32, f32)> {
@@ -47,15 +47,15 @@ fn corrects_real_english_slips() {
     let wrong: Vec<_> = cases
         .iter()
         .filter_map(|&(typed, wanted)| {
-            let top = e.suggest("", typed, 3);
+            let top = e.suggest("", typed, &[], 3);
             (!top.iter().any(|w| w == wanted)).then(|| format!("{typed} -> {top:?}, wanted {wanted}"))
         })
         .collect();
     assert!(wrong.is_empty(), "not offered:\n{}", wrong.join("\n"));
-    let applied = cases.iter().filter(|(t, w)| e.autocorrect(t).as_deref() == Some(*w)).count();
+    let applied = cases.iter().filter(|(t, w)| e.autocorrect("", t, &[]).as_deref() == Some(*w)).count();
     let harmful: Vec<_> = cases
         .iter()
-        .filter_map(|(t, w)| e.autocorrect(t).filter(|got| got != w).map(|got| format!("{t} -> {got}")))
+        .filter_map(|(t, w)| e.autocorrect("", t, &[]).filter(|got| got != w).map(|got| format!("{t} -> {got}")))
         .collect();
     println!("applied automatically: {applied}/{}; wrong: {harmful:?}", cases.len());
     assert!(harmful.is_empty(), "wrong automatic corrections: {harmful:?}");
@@ -63,7 +63,8 @@ fn corrects_real_english_slips() {
 
 #[test]
 fn glides_common_words() {
-    let (e, keys) = (engine("en", LATIN), qwerty());
+    let (mut e, keys) = (engine("en", LATIN), qwerty());
+    e.place_keys(&keys, 100.0, 150.0);
     let words = [
         "the", "and", "you", "that", "this", "with", "have", "hello", "good", "morning",
         "people", "because", "think", "keyboard", "tomorrow", "beautiful", "world", "please",
@@ -72,7 +73,7 @@ fn glides_common_words() {
     let mut first = 0;
     let mut missed = Vec::new();
     for word in words {
-        let found = e.glide(&keys, &finger(&keys, word), 100.0, 150.0);
+        let found = e.glide("", &finger(&keys, word));
         first += usize::from(found.first().is_some_and(|w| w == word));
         if !found.iter().any(|w| w == word) {
             missed.push(format!("{word} -> {found:?}"));
@@ -86,7 +87,8 @@ fn glides_common_words() {
 #[test]
 fn answers_quickly() {
     let start = Instant::now();
-    let (e, keys) = (engine("en", LATIN), qwerty());
+    let (mut e, keys) = (engine("en", LATIN), qwerty());
+    e.place_keys(&keys, 100.0, 150.0);
     println!("load: {:?}", start.elapsed());
     let path = finger(&keys, "tomorrow");
     let time = |name: &str, work: &dyn Fn()| {
@@ -102,10 +104,10 @@ fn answers_quickly() {
         runs[30]
     };
     let slowest = [
-        time("suggest one letter", &|| drop(e.suggest("", "s", 3))),
-        time("suggest mistyped", &|| drop(e.suggest("", "tomorow", 3))),
-        time("autocorrect long", &|| drop(e.autocorrect("goverment"))),
-        time("glide", &|| drop(e.glide(&keys, &path, 100.0, 150.0))),
+        time("suggest one letter", &|| drop(e.suggest("", "s", &[], 3))),
+        time("suggest mistyped", &|| drop(e.suggest("", "tomorriw", &[], 3))),
+        time("autocorrect long", &|| drop(e.autocorrect("", "govermnet", &[]))),
+        time("glide", &|| drop(e.glide("", &path))),
     ]
     .into_iter()
     .fold(0.0, f64::max);
@@ -118,9 +120,9 @@ fn answers_quickly() {
 fn unfinished_words_lead_to_the_likeliest_word() {
     let e = engine("en-hi", LATIN);
     for (typed, wanted) in [("hel", "hello"), ("morn", "morning"), ("tomo", "tomorrow"), ("than", "thanks"), ("birthd", "birthday")] {
-        let top = e.suggest("", typed, 3);
+        let top = e.suggest("", typed, &[], 3);
         assert!(top.iter().any(|w| w == wanted), "{typed} -> {top:?}");
     }
-    assert_eq!(e.suggest("", "hel", 3)[0], "hello");
-    assert_eq!(e.autocorrect("hel"), None);
+    assert_eq!(e.suggest("", "hel", &[], 3)[0], "hello");
+    assert_eq!(e.autocorrect("", "hel", &[]), None);
 }

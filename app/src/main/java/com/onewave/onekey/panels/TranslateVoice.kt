@@ -141,10 +141,9 @@ class VoicePanel(private val ui: Ui, private val onMic: () -> Unit, onDelete: ()
             val core = minOf(ui.px(34).toFloat(), height * 0.32f)
             shown += (target - shown) * 0.22f
             if (active) for (i in 3 downTo 1) {
-                paint.color = Colours.withAlpha(ui.theme.accent, 70 / i)
                 val swell = ui.px(2) + shown * ui.px(7)
                 val radius = minOf(core + shown * i * ui.px(14) + i * ui.px(5), height / 2f - swell)
-                canvas.drawPath(waves.ring(x, y, radius, swell, android.os.SystemClock.uptimeMillis() % 1_000_000 / 1000f, i), paint)
+                waves.ring(canvas, x, y, radius, swell, android.os.SystemClock.uptimeMillis() % 1_000_000 / 1000f, i, Colours.withAlpha(ui.theme.accent, 70 / i))
             }
             paint.color = if (active) ui.theme.fill else ui.theme.key
             canvas.drawCircle(x, y, core, paint)

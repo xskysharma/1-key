@@ -67,7 +67,12 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
                 button.isSelected = on
             }
         }
-    private val paste = ui.oneLine(ui.text("", 14)).apply {
+    private val paste = pill()
+    /** The useful part of what was offered, such as the number inside a message. */
+    private val part = pill()
+    private val offers = ui.row(paste.sized(WRAP, MATCH), part.sized(WRAP, MATCH).apply { (layoutParams as LayoutParams).marginStart = ui.px(6) })
+
+    private fun pill() = ui.oneLine(ui.text("", 14)).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(ui.px(14), 0, ui.px(14), 0)
         background = ui.glass(18)
@@ -124,7 +129,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         }
         middle.addView(words, MATCH, MATCH)
         middle.addView(quick, FrameLayout.LayoutParams(MATCH, ui.px(40), Gravity.CENTER))
-        middle.addView(paste, FrameLayout.LayoutParams(WRAP, ui.px(36), Gravity.CENTER))
+        middle.addView(offers, FrameLayout.LayoutParams(WRAP, ui.px(36), Gravity.CENTER))
         many.addView(choices, android.view.ViewGroup.LayoutParams(WRAP, MATCH))
         middle.addView(many, MATCH, MATCH)
         addView(middle.sized(0, MATCH, 1f))
@@ -136,7 +141,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         if (open) return
         words.visibility = View.INVISIBLE
         quick.visibility = View.INVISIBLE
-        paste.visibility = View.GONE
+        offers.visibility = View.GONE
         many.visibility = View.VISIBLE
         many.scrollTo(0, 0)
         while (choices.childCount < found.size) choices.addView(ui.oneLine(ui.text("", 19)).apply {
@@ -156,13 +161,13 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         many.visibility = View.GONE
         quick.visibility = if (show) View.VISIBLE else View.INVISIBLE
         words.visibility = if (show) View.INVISIBLE else View.VISIBLE
-        if (show) paste.visibility = View.GONE
+        if (show) offers.visibility = View.GONE
     }
 
     fun showWords(found: List<String>, emojis: List<Emoji>) {
         if (open) return
         showQuick(found.isEmpty() && emojis.isEmpty())
-        paste.visibility = View.GONE
+        offers.visibility = View.GONE
         labels.forEachIndexed { i, label ->
             label.text = found.getOrElse(i) { "" }
             label.isClickable = i < found.size
@@ -183,15 +188,27 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     /** Offer back words that were just swiped away. */
     fun showUndo(text: String, onUndo: () -> Unit) = offer(Icon.UNDO, text, "Bring back $text", onUndo)
 
-    /** Offer text copied a moment ago. */
-    fun showPaste(text: String) = text.trim().replace('\n', ' ').take(60).let { offer(Icon.PASTE, it, "Paste $it") { actions.onPaste(text) } }
+    /** Offer text copied a moment ago, and the number, link or address inside it on its own. */
+    fun showPaste(text: String) = text.trim().replace('\n', ' ').take(60).let {
+        offer(Icon.PASTE, it, "Paste $it") { actions.onPaste(text) }
+        val useful = Useful.part(text) ?: return@let
+        if (open) return@let
+        part.text = useful
+        part.contentDescription = "Paste only $useful"
+        part.setOnClickListener { actions.onPaste(useful) }
+        part.visibility = View.VISIBLE
+        paste.maxWidth = ui.px(130)
+        part.maxWidth = ui.px(170)
+    }
 
     private fun offer(icon: Icon, text: String, spoken: String, onTap: () -> Unit) {
         if (open) return
         many.visibility = View.GONE
         words.visibility = View.INVISIBLE
         quick.visibility = View.INVISIBLE
-        paste.visibility = View.VISIBLE
+        offers.visibility = View.VISIBLE
+        part.visibility = View.GONE
+        paste.maxWidth = Int.MAX_VALUE
         paste.setCompoundDrawablesWithIntrinsicBounds(IconDrawable(icon, ui.px(18), ui.theme.accent), null, null, null)
         paste.text = text
         paste.contentDescription = spoken

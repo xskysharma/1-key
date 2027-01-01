@@ -16,7 +16,7 @@ LANGUAGES = {
     "en": 60000, "hi": 40000, "es": 50000, "ar": 50000,
     "fr": 50000, "bn": 40000, "pt": 50000, "ru": 60000, "id": 40000,
     "ur": 40000, "de": 60000, "tr": 50000, "vi": 30000,
-    "it": 50000, "nl": 50000, "pl": 60000, "uk": 50000, "fa": 40000, "ta": 40000, "ko": 40000,
+    "it": 50000, "nl": 50000, "pl": 60000, "uk": 50000, "fa": 40000, "ta": 40000,
     "bg": 50000, "ca": 40000, "cs": 60000, "da": 50000, "el": 50000, "fi": 60000, "fil": 30000,
     "he": 50000, "hu": 60000, "is": 40000, "lt": 50000, "lv": 40000, "mk": 40000, "ms": 40000,
     "nb": 50000, "ro": 50000, "hr": 50000, "sr": 50000, "sk": 50000, "sl": 50000, "sv": 50000,
@@ -29,7 +29,7 @@ SERBIAN = {
     "z": "з", "i": "и", "j": "ј", "k": "к", "l": "л", "m": "м", "n": "н", "o": "о", "p": "п", "r": "р", "s": "с",
     "t": "т", "ć": "ћ", "u": "у", "f": "ф", "h": "х", "c": "ц", "č": "ч", "š": "ш",
 }
-OTHER_SCRIPTS = {"zh", "hi", "ar", "bn", "ru", "ur", "ja", "uk", "fa", "ta", "ko", "bg", "el", "he", "mk", "sr"}
+OTHER_SCRIPTS = {"zh", "hi", "ar", "bn", "ru", "ur", "ja", "uk", "fa", "ta", "bg", "el", "he", "mk", "sr"}
 
 
 def in_serbian(word: str) -> str:
@@ -99,8 +99,6 @@ def is_word(word: str, lang: str) -> bool:
     if lang in OTHER_SCRIPTS:
         if any(unicodedata.name(c, "").startswith("LATIN") for c in body):
             return False
-    if lang == "ko":
-        return all("\uac00" <= c <= "\ud7a3" for c in body)
     return not any(c in FOREIGN.get(lang, "") for c in body)
 
 

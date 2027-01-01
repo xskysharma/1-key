@@ -67,8 +67,9 @@ impl Predictor {
         Predictor { sorted, phrases, words: HashMap::new(), pairs: HashMap::new() }
     }
 
-    /// Completions of `prefix`, taking the previous word into account.
-    pub fn complete(&self, previous: &str, prefix: &str, count: usize) -> Vec<String> {
+    /// Completions of `prefix`. `likely` is the cost of a word in this sentence
+    /// by its place in the list.
+    pub fn complete(&self, previous: &str, prefix: &str, likely: impl Fn(usize) -> f32, count: usize) -> Vec<String> {
         let (previous, prefix) = (previous.to_lowercase(), prefix.to_lowercase());
         if prefix.is_empty() {
             return self.next(&previous, count);
@@ -76,15 +77,8 @@ impl Predictor {
         let context = previous.split_whitespace().last().unwrap_or("").to_owned();
         let expected = self.phrase(&previous);
         let score = |word: &str, rank: usize| -> f32 {
-            let used = self.words.get(word).copied().unwrap_or(0) as f32;
-            let paired = self
-                .pairs
-                .get(&(context.clone(), word.to_owned()))
-                .copied()
-                .unwrap_or(0) as f32;
-            let phrase = if expected.iter().any(|e| e == word) { 4.0 } else { 0.0 };
-            phrase + 1.4 * (1.0 + used).ln() + 2.5 * (1.0 + paired).ln()
-                - 0.8 * (rank as f32 + 2.0).ln()
+            let phrase = if expected.iter().any(|e| e == word) { 3.0 } else { 0.0 };
+            phrase + self.habit(&context, word) - likely(rank)
         };
         let mut hits: HashMap<&str, f32> = HashMap::new();
         let start = self.sorted.partition_point(|(w, _)| w.as_str() < prefix.as_str());
@@ -111,6 +105,26 @@ impl Predictor {
         let mut hits: Vec<(&str, f32)> = hits.into_iter().collect();
         hits.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(b.0)));
         hits.into_iter().take(count).map(|(w, _)| w.to_owned()).collect()
+    }
+
+    /// How much more often this person writes a word than others do, in nats.
+    pub fn habit(&self, context: &str, word: &str) -> f32 {
+        let used = self.words.get(word).copied().unwrap_or(0) as f32;
+        if used == 0.0 {
+            return 0.0;
+        }
+        let paired = self.pairs.get(&(context.to_owned(), word.to_owned())).copied().unwrap_or(0) as f32;
+        (0.5 * (1.0 + used).ln()).min(2.5) + (1.3 * (1.0 + paired).ln()).min(4.0)
+    }
+
+    /// How often this person has written a word.
+    pub fn habits_of(&self, word: &str) -> u32 {
+        self.words.get(word).copied().unwrap_or(0)
+    }
+
+    /// Words with a habit, so that only those need a closer look.
+    pub fn habits(&self) -> impl Iterator<Item = (&str, u32)> {
+        self.words.iter().map(|(w, &n)| (w.as_str(), n))
     }
 
     /// Whether the sentence so far makes `word` likely.
@@ -212,6 +226,8 @@ impl Predictor {
 mod predict_tests {
     use super::*;
 
+    const RANK: fn(usize) -> f32 = |i| (i as f32 + 2.7).ln();
+
     fn predictor() -> Predictor {
         Predictor::new(
             "the to and hello help held hai hain ho kaise kahan good morning".split(' '),
@@ -222,29 +238,29 @@ mod predict_tests {
     #[test]
     fn completes_by_frequency_and_context() {
         let p = predictor();
-        assert_eq!(p.complete("", "hel", 3), ["hello", "help", "held"]);
-        assert_eq!(p.complete("aap", "k", 1), ["kaise"]);
-        assert_eq!(p.complete("aap kaise", "h", 2), ["hain", "ho"]);
+        assert_eq!(p.complete("", "hel", RANK, 3), ["hello", "help", "held"]);
+        assert_eq!(p.complete("aap", "k", RANK, 1), ["kaise"]);
+        assert_eq!(p.complete("aap kaise", "h", RANK, 2), ["hain", "ho"]);
     }
 
     #[test]
     fn predicts_next_word_from_longest_phrase() {
         let p = predictor();
-        assert_eq!(p.complete("aap kaise", "", 3), ["hain", "ho"]);
-        assert_eq!(p.complete("Good", "", 2), ["morning", "night"]);
-        assert!(p.complete("", "", 3).is_empty());
+        assert_eq!(p.complete("aap kaise", "", RANK, 3), ["hain", "ho"]);
+        assert_eq!(p.complete("Good", "", RANK, 2), ["morning", "night"]);
+        assert!(p.complete("", "", RANK, 3).is_empty());
     }
 
     #[test]
     fn learns_and_forgets() {
         let mut p = predictor();
         p.learn("dear", "Priyanka");
-        assert!(p.complete("dear", "pri", 3).is_empty(), "one use is not a habit");
+        assert!(p.complete("dear", "pri", RANK, 3).is_empty(), "one use is not a habit");
         p.learn("dear", "Priyanka");
-        assert_eq!(p.complete("dear", "pri", 3), ["priyanka"]);
-        assert_eq!(p.complete("dear", "", 3), ["priyanka"]);
+        assert_eq!(p.complete("dear", "pri", RANK, 3), ["priyanka"]);
+        assert_eq!(p.complete("dear", "", RANK, 3), ["priyanka"]);
         p.forget("priyanka");
-        assert!(p.complete("dear", "", 3).is_empty());
+        assert!(p.complete("dear", "", RANK, 3).is_empty());
         assert!(p.export().is_empty());
     }
 
@@ -266,7 +282,7 @@ mod predict_tests {
         let mut q = predictor();
         q.import(&p.export());
         q.import("broken line\nx\ty\n5\tbad1\n");
-        assert_eq!(q.complete("मेरा", "", 1), ["नाम"]);
+        assert_eq!(q.complete("मेरा", "", RANK, 1), ["नाम"]);
         assert_eq!(q.export(), p.export());
     }
 

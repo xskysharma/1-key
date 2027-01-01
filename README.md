@@ -10,15 +10,18 @@
 **Typing**
 - English and Hinglish together, with no switching. Suggestions, next words and corrections that know Hindi sounds, so "bhookh" stays "bhookh".
 - [51 keyboards](#languages), from Hindi, Tamil and Korean to Greek and Icelandic, each with its own word list.
-- Glide typing, swipe on Space to move the cursor, swipe on Delete to erase words, with a button that brings them back.
+- Typing and glide typing read where your thumb landed and what the sentence says. "yoy" becomes "you", and "howare" becomes "how are".
+- A small stick between G, H and B moves the cursor. Push further to go faster. You can also swipe on Space.
+- Swipe on Delete to erase words, with a button that brings them back.
 - English grammar fixes with a reason for each one.
 
 **Tools**
 - Translation on the phone, without internet. Proton, DeepL, Google and Microsoft can be added with your own key.
 - Voice typing on the phone, without internet, that leaves out "um" and repeated words.
 - Meanings: look up a word in Cambridge, Oxford, Merriam-Webster, Collins, Longman or American Heritage, in your browser.
-- Clipboard with pins, text shortcuts, text editing keys, DuckDuckGo search, and a switch from Hinglish to Hindi script.
-- Emoji with search and skin tones.
+- Clipboard with pins. After you copy a message, the code, number or link inside it has its own button.
+- Text shortcuts, text editing keys, DuckDuckGo search, and a switch from Hinglish to Hindi script.
+- Emoji with search, skin tones and text faces, and an optional row of your usual ones above the keys.
 
 **Look**
 - Royal blue by default, with nine more themes, your own colour, wallpaper colours, painted scenes or your own photo. Text contrast is checked in every theme.
@@ -36,7 +39,7 @@ It goes online only to check for updates, to download a language you ask for, to
 | | Languages |
 | --- | --- |
 | Suggestions and automatic correction | English + Hinglish, English, Hindi, Bengali, Urdu, Arabic, Persian, Hebrew, Russian, Ukrainian, Bulgarian, Macedonian, Serbian, Greek, Spanish, French, German, Portuguese, Italian, Dutch, Catalan, Romanian, Polish, Czech, Slovak, Hungarian, Croatian, Slovenian, Lithuanian, Latvian, Swedish, Norwegian, Danish, Finnish, Icelandic, Turkish, Vietnamese (Telex), Indonesian, Malay, Filipino |
-| Suggestions only | Korean, Marathi, Nepali, Gujarati, Punjabi, Tamil, Telugu, Kannada, Malayalam |
+| Suggestions, and correction of clear slips in long words only | Korean, Marathi, Nepali, Gujarati, Punjabi, Tamil, Telugu, Kannada, Malayalam |
 | Typed by sound | Chinese (pinyin), Japanese (romaji) |
 | Private translation | 42 languages, to and from English and each other. The list with sizes is in Settings, Tools, Offline |
 | Grammar fixes | English, and the English in Hinglish |
@@ -44,6 +47,7 @@ It goes online only to check for updates, to download a language you ask for, to
 ## Good to know
 
 - Private translation needs a 64-bit ARM phone. Voice typing does not work on 32-bit phones. Everything else works on both.
+- Accuracy is measured with simulated thumbs on sentences the engine has never seen (`engine/tests/human.rs`). At a normal pace, 95 of 100 English words are right after Space, and a swipe finds the right word first 97 times in 100. Real thumbs differ.
 - Private translation uses small models. They are quick and private, but make more mistakes than the large online services.
 - Emoji you send are drawn by the app that receives them.
 - Some phones keep a strip at the screen edge for their Back gesture. Start a swipe on Delete from the middle of the key.
@@ -65,7 +69,7 @@ pwsh tools/build-native.ps1
 | `engine` | Suggestions, corrections and glide typing, in Rust |
 | `grammar` | English grammar: Harper with 1-key's own rules |
 | `translate`, `voice` | Small bridges to the translation and speech engines |
-| `assets` | Word lists, emoji and the pinned lists of downloadable models |
+| `assets` | Word lists, common word pairs, emoji and the pinned lists of downloadable models |
 | `tools` | Scripts that make the word lists and test on a phone |
 
 ## Licence

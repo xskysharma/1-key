@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -97,6 +98,7 @@ fun Backdrop(content: @Composable () -> Unit) {
     val theme = glass
     val base = Color(theme.solidBack)
     val clock = LocalClock.current
+    val waves = remember { com.onewave.onekey.keyboard.Waves() }
     Box(Modifier.fillMaxSize().background(base).drawBehind {
         val t = clock.floatValue * 0.22f
         fun light(colour: Color, x: Float, y: Float, reach: Float) = drawRect(Brush.radialGradient(listOf(colour, colour.copy(alpha = 0f)), Offset(size.width * x, size.height * y), size.maxDimension * reach))
@@ -104,16 +106,9 @@ fun Backdrop(content: @Composable () -> Unit) {
         light(c(theme.glowRight), 0.85f + 0.25f * cos(t * 0.9f), 0.9f + 0.08f * sin(t), 0.6f)
         light(c(theme.accent).copy(alpha = if (theme.dark) 0.11f else 0.09f), 0.5f + 0.45f * cos(t * 1.4f), 0.5f + 0.25f * sin(t * 0.8f), 0.34f)
         for (i in 0..2) {
-            val wave = androidx.compose.ui.graphics.Path()
             val high = size.width * (0.34f + 0.13f * i)
-            wave.moveTo(0f, 0f)
-            for (step in 0..24) {
-                val x = step / 24f
-                wave.lineTo(size.width * x, high + size.width * (0.075f * sin(x * 4.2f + t * 2f + i * 1.7f) + 0.035f * sin(x * 8.5f - t * 1.5f + i)))
-            }
-            wave.lineTo(size.width, 0f)
-            wave.close()
-            drawPath(wave, Brush.verticalGradient(listOf(Color.Transparent, c(theme.fill).copy(alpha = if (theme.dark) 0.17f else 0.1f)), 0f, high * 1.25f))
+            fun edge(x: Float) = high + size.width * (0.075f * sin(x * 4.2f + t * 2f + i * 1.7f) + 0.035f * sin(x * 8.5f - t * 1.5f + i))
+            waves.ribbon(drawContext.canvas.nativeCanvas, size.width, high * 1.25f, com.onewave.onekey.keyboard.Colours.withAlpha(theme.fill, if (theme.dark) 43 else 26), ::edge)
         }
     }) { content() }
 }
@@ -183,9 +178,10 @@ fun Choice(options: List<Pair<String, String>>, value: String, modifier: Modifie
             val on = id == value
             val ink by animateColorAsState(c(if (on) glass.onFill else glass.text), label = "choice text")
             Box(
-                Modifier.weight(1f).height(40.dp).clip(shape).clickable(role = Role.RadioButton) { onChange(id) }.semantics { selected = on },
+                Modifier.weight(1f).height(40.dp).clip(shape).clickable(role = Role.RadioButton) { onChange(id) }.semantics { selected = on }.padding(horizontal = 7.dp),
                 Alignment.Center,
-            ) { Text(label, color = ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
+                // On narrow screens a long name gets a little smaller instead of touching the edge.
+            ) { Text(label, color = ink, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(10.sp, 14.sp, 0.5.sp), fontWeight = FontWeight.Medium, maxLines = 1) }
         }
     }
 }

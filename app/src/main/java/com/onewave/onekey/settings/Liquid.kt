@@ -78,7 +78,11 @@ fun rememberClock(): FloatState {
     LaunchedEffect(Unit) {
         if (Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f) return@LaunchedEffect
         val start = withFrameNanos { it }
-        while (true) withFrameNanos { clock.floatValue = 1f + (it - start) / 1_000_000_000f }
+        // The light is slow, so 30 steps a second look the same as 120 and save battery.
+        while (true) {
+            withFrameNanos { clock.floatValue = 1f + (it - start) / 1_000_000_000f }
+            kotlinx.coroutines.delay(26)
+        }
     }
     return clock
 }

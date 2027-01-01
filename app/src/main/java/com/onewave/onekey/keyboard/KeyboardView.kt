@@ -27,6 +27,10 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         fun onText(text: String)
         fun onKey(kind: Kind)
         fun onMoveCursor(steps: Int)
+        /** The cursor stick was pushed: steps to the right and lines down. */
+        fun onStick(right: Int, down: Int)
+        /** Take back what [onStick] did since the stick was taken. */
+        fun onStickUndo()
         fun onGlide(path: FloatArray)
         /** Space or Enter was held down. */
         fun onHold(kind: Kind)
@@ -43,6 +47,9 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         var movingCursor = false
         /** A hold menu is open and follows this finger. */
         var choosing = false
+        /** It landed on the cursor stick, and may still turn out to be a tap. */
+        var onStick = false
+        var pushing = false
     }
 
     var theme = KeyboardTheme.RoyalDark
@@ -66,6 +73,8 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     var swipeDelete = true
     var swipeCursor = true
     var flick = false
+    var stickOn = false
+        set(value) { field = value; invalidate() }
     /** Languages that need accents offer them before the mark in the corner. */
     var accentsFirst = false
     var borders = true
@@ -77,16 +86,36 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         set(value) { if (field != value) { field = value; placeKeys(); requestLayout() } }
     var accents: Map<Char, String> = emptyMap()
 
+    /** Where the last letter was tapped, or NaN when it did not come from a tap. */
+    var tapX = Float.NaN
+        private set
+    var tapY = Float.NaN
+        private set
+
     private val density = resources.displayMetrics.density
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Fonts.regular(context)
     }
-    private val trail = Path()
+    /** The swipe so far, as lines from point to point. A path would leave a picture of every frame in memory. */
+    private var trail = FloatArray(256)
+    private var trailSize = 0
     private val icon = Path()
     private val fingers = HashMap<Int, Finger>()
     private val timer = Handler(Looper.getMainLooper())
+    private val stick = Stick()
+    private var stickAt: Pair<Float, Float>? = null
+    private var stickTime = 0L
+    private val stickFrame = object : Runnable {
+        override fun run() {
+            if (fingers.values.none { it.pushing }) return
+            val now = SystemClock.uptimeMillis()
+            pushStick((now - stickTime).coerceAtMost(50).toFloat())
+            stickTime = now
+            postOnAnimation(this)
+        }
+    }
 
     private val rowHeight: Float
         get() {
@@ -111,6 +140,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         // Split on unfolded phones and tablets so both thumbs can reach.
         val gap = if (splitOnWide && usable / density >= 600) usable * 0.2f else 0f
         board.place(side, 2 * density, usable, rowHeight, gap)
+        stickAt = Stick.place(board)
         if (Build.VERSION.SDK_INT >= 29) {
             // Swiping from Delete or Shift at the edge is for the keyboard. Without this, Android
             // reads it as Back and closes the keyboard. Android allows 200 dp on each side.
@@ -122,21 +152,39 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
 
     override fun onDraw(canvas: Canvas) {
         for (row in board.rows) for (key in row) drawKey(canvas, key)
-        if (!trail.isEmpty && showTrail) {
+        if (stickOn) stickAt?.let { (x, y) -> drawStick(canvas, x, y) }
+        if (trailSize > 0 && showTrail) {
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = 5 * density
             paint.strokeCap = Paint.Cap.ROUND
             paint.strokeJoin = Paint.Join.ROUND
             paint.color = theme.accent
-            canvas.drawPath(trail, paint)
+            canvas.drawLines(trail, 0, trailSize, paint)
             paint.style = Paint.Style.FILL
         }
     }
 
+    private fun drawStick(canvas: Canvas, x: Float, y: Float) {
+        val held = fingers.values.any { it.pushing }
+        val lean = kotlin.math.hypot(stick.leanX, stick.leanY).coerceAtLeast(1f)
+        val far = if (held) minOf(lean, 7f) / lean * density else 0f
+        val (cx, cy) = x + stick.leanX * far to y + stick.leanY * far
+        if (held) {
+            paint.color = Colours.withAlpha(theme.accent, 70)
+            canvas.drawCircle(x, y, 20 * density, paint)
+        }
+        paint.color = theme.solid
+        canvas.drawCircle(cx, cy, (if (held) 9.5f else 6.2f) * density, paint)
+        paint.color = theme.accent
+        canvas.drawCircle(cx, cy, (if (held) 8f else 4.8f) * density, paint)
+    }
+
     private fun drawKey(canvas: Canvas, key: Key) {
         val inset = 2.6f * density
-        val (l, t) = key.left + inset to key.top + inset * 1.3f
-        val (r, b) = key.right - inset to key.bottom - inset * 1.3f
+        // Rows need more air than columns. The gaps are only drawn: a tap in one still finds its key.
+        val rowGap = ((key.bottom - key.top) * 0.09f).coerceAtMost(5f * density)
+        val (l, t) = key.left + inset to key.top + rowGap
+        val (r, b) = key.right - inset to key.bottom - rowGap
         val pressed = fingers.values.any { it.key === key && !it.gliding && !it.done }
         val special = key.kind != Kind.TEXT && key.kind != Kind.SPACE
         val radius = if (special) (b - t) / 2 else 11 * density
@@ -162,7 +210,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
                 // Letters sit a little lower and smaller where there is a corner mark, so the two never touch.
                 val marked = key.hint.isNotEmpty()
                 val narrow = r - l < 36 * density
-                write(canvas, shown(key), if (marked && narrow) x - density else x, key.centreY + if (marked) 3 * density else 0f, if (marked && narrow) 21f else 23f, r - l)
+                write(canvas, face(key), if (marked && narrow) x - density else x, key.centreY + if (marked) 3 * density else 0f, if (marked && narrow) 21f else 23f, r - l)
                 if (key.hint.isNotEmpty()) {
                     label.color = theme.hint
                     write(canvas, key.hint, r - 6.5f * density, t + 8 * density, 10f, r - l)
@@ -267,10 +315,11 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         val finger = Finger(key, x, y)
         finger.path += x
         finger.path += y
+        stickAt?.let { (sx, sy) -> finger.onStick = stickOn && fingers.isEmpty() && key.kind == Kind.TEXT && hypot(x - sx, y - sy) <= Stick.GRIP * density }
         fingers[id] = finger
         listener.onPress(key.kind, held = false)
         timer.removeCallbacksAndMessages(null)
-        if (preview && key.kind == Kind.TEXT) popup.show(place(key), listOf(shown(key)))
+        if (preview && key.kind == Kind.TEXT) popup.show(place(key), listOf(face(key)))
         when {
             key.kind == Kind.DELETE -> {
                 // Delete acts at once and then repeats, getting faster.
@@ -285,6 +334,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
                     listener.onHold(key.kind)
                 }
             }, holdDelay + 150)
+            finger.onStick -> timer.postDelayed({ if (!finger.done && !finger.gliding && finger.onStick) grab(finger) }, holdDelay)
             key.kind == Kind.TEXT -> {
                 val choices = choices(key)
                 if (choices.isNotEmpty()) timer.postDelayed({
@@ -300,6 +350,9 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     }
 
     internal fun shown(key: Key) = if (shifted || capsLock) upper(key.text) else key.text
+
+    /** The half-space is invisible, so its key carries the Persian word for "half". */
+    private fun face(key: Key) = if (key.text == HALF_SPACE) "نیم" else shown(key)
 
     private fun choices(key: Key): List<String> {
         val extra = MARKS[key.text] ?: accents[key.text.singleOrNull()]
@@ -326,7 +379,51 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         }, if (count == 0) 380L else maxOf(28L, 75L - count * 3))
     }
 
+    /** The finger holds the stick now, so it no longer types. */
+    private fun grab(finger: Finger) {
+        finger.pushing = true
+        finger.done = true
+        timer.removeCallbacksAndMessages(null)
+        popup.hide()
+        stick.reset()
+        stickTime = SystemClock.uptimeMillis()
+        listener.onPress(finger.key.kind, held = true)
+        listener.onStick(0, 0)
+        removeCallbacks(stickFrame)
+        postOnAnimation(stickFrame)
+        invalidate()
+    }
+
+    private fun pushStick(passed: Float) {
+        val (right, down) = stick.steps(passed)
+        if (right != 0 || down != 0) listener.onStick(right, down)
+    }
+
     private fun move(finger: Finger, x: Float, y: Float) {
+        if (finger.onStick) {
+            val (dx, dy) = (x - finger.x) / density to (y - finger.y) / density
+            finger.path += x
+            finger.path += y
+            when (stick.decide(dx, dy, SystemClock.uptimeMillis() - finger.since)) {
+                Stick.Touch.STICK -> if (!finger.pushing) grab(finger)
+                Stick.Touch.GLIDE -> if (glideEnabled) {
+                    // It was a word after all, so take back the one step that was made.
+                    if (finger.pushing) listener.onStickUndo()
+                    finger.pushing = false
+                    finger.onStick = false
+                    finger.done = false
+                    stick.reset()
+                } else if (!finger.pushing) grab(finger)
+                Stick.Touch.UNDECIDED -> Unit
+            }
+            if (finger.pushing) {
+                stick.lean(dx, dy)
+                // The first step does not wait for the next frame.
+                pushStick(0f)
+                invalidate()
+            }
+            if (finger.onStick) return
+        }
         if (finger.choosing) {
             // Follow only once the finger really moves, so a still hold keeps the first choice.
             if (abs(x - finger.x) > 8 * density) popup.select(x + offset().first)
@@ -370,20 +467,25 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         finger.path += y
         if (!finger.gliding) {
             val letter = finger.key.text.singleOrNull()?.isWordPart() == true
-            val far = hypot(x - finger.x, y - finger.y) > board.keyWidth * 0.9f
+            val far = hypot(x - finger.x, y - finger.y) > board.keyWidth * 0.8f
             if (glideEnabled && letter && far && fingers.size == 1 && board.keyAt(x, y) !== finger.key) {
                 finger.gliding = true
                 popup.hide()
                 timer.removeCallbacksAndMessages(null)
-                trail.reset()
-                trail.moveTo(finger.path[0], finger.path[1])
-                for (p in 2 until finger.path.size step 2) trail.lineTo(finger.path[p], finger.path[p + 1])
+                trailSize = 0
+                for (p in 2 until finger.path.size step 2) trailTo(finger.path, p)
                 invalidate()
             }
         } else {
-            trail.lineTo(x, y)
+            trailTo(finger.path, finger.path.size - 2)
             invalidate()
         }
+    }
+
+    /** Adds the line that ends at [p] to the trail. */
+    private fun trailTo(path: List<Float>, p: Int) {
+        if (trailSize + 4 > trail.size) trail = trail.copyOf(trail.size * 2)
+        for (i in -2..1) trail[trailSize++] = path[p + i]
     }
 
     /** A short, quick pull straight down. */
@@ -394,6 +496,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
 
     private fun finish(finger: Finger) {
         timer.removeCallbacksAndMessages(null)
+        if (finger.pushing) { finger.pushing = false; finger.onStick = false; stick.reset(); invalidate(); return }
         val picked = if (finger.choosing && !finger.done) popup.choice() else null
         popup.hide()
         if (finger.choosing) {
@@ -403,24 +506,31 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         }
         if (flick && !finger.done && finger.key.hint.isNotEmpty() && flicked(finger)) {
             finger.done = true
-            trail.reset()
+            trailSize = 0
             listener.onText(finger.key.hint)
             return
         }
         if (finger.gliding) {
-            trail.reset()
+            trailSize = 0
             listener.onGlide(finger.path.toFloatArray())
         } else if (!finger.done) {
             finger.done = true
-            if (finger.key.kind == Kind.TEXT) listener.onText(finger.key.text) else listener.onKey(finger.key.kind)
+            if (finger.key.kind == Kind.TEXT) {
+                tapX = finger.x
+                tapY = finger.y
+                listener.onText(finger.key.text)
+                tapX = Float.NaN
+                tapY = Float.NaN
+            } else listener.onKey(finger.key.kind)
         }
     }
 
     private fun cancelFingers() {
         timer.removeCallbacksAndMessages(null)
         fingers.clear()
+        stick.reset()
         popup.hide()
-        trail.reset()
+        trailSize = 0
         invalidate()
     }
 

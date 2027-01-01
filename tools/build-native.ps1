@@ -1,8 +1,10 @@
 # Build all four Rust libraries for Android and place them in the app.
-# Usage: pwsh tools/build-native.ps1 [-Sdk FOLDER] [-Only engine,grammar,translate,voice] [-Jobs N]
-param([string]$Sdk = $env:ANDROID_HOME, [string[]]$Only = @('engine', 'grammar', 'translate', 'voice'), [int]$Jobs = 4)
+# Translation makes very long paths. On Windows, pass a short folder for them, such as -Work C:\b.
+# Usage: pwsh tools/build-native.ps1 [-Sdk FOLDER] [-Only engine,grammar,translate,voice] [-Jobs N] [-Work FOLDER]
+param([string]$Sdk = $env:ANDROID_HOME, [string[]]$Only = @('engine', 'grammar', 'translate', 'voice'), [int]$Jobs = 4, [string]$Work)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
+if (-not $Work) { $Work = "$root/build/rust" }
 $ndk = "$Sdk/ndk/30.0.16248370"
 if (-not (Test-Path $ndk)) { throw "NDK 30.0.16248370 was not found in $Sdk. Set ANDROID_HOME or pass -Sdk." }
 $bin = (Get-ChildItem "$ndk/toolchains/llvm/prebuilt/*/bin" -Directory | Select-Object -First 1).FullName
@@ -24,6 +26,10 @@ foreach ($v in $abis.Values) {
 $env:ANDROID_NDK_ROOT = $ndk
 $env:CARGO_NDK_PLATFORM = '26'
 $env:CMAKE_GENERATOR = 'Ninja'
+# Translation is built with the CMake and Ninja that come with the Android SDK.
+$make = Get-ChildItem "$Sdk/cmake/*/bin" -Directory -ErrorAction Ignore | Select-Object -Last 1
+if ($make) { $env:PATH = $make.FullName + [IO.Path]::PathSeparator + $env:PATH }
+if ('translate' -in ($Only -split ',') -and -not (Get-Command cmake -ErrorAction Ignore)) { throw 'CMake was not found. Install it with the SDK Manager.' }
 $env:CMAKE_POLICY_VERSION_MINIMUM = '3.5'
 $env:CMAKE_BUILD_PARALLEL_LEVEL = $Jobs
 
@@ -40,14 +46,14 @@ foreach ($crate in $Only -split ',') {
         $builtins = (Get-ChildItem "$ndk/toolchains/llvm/prebuilt/*/lib/clang/*/lib/linux/libclang_rt.builtins-aarch64-android.a" | Select-Object -First 1).FullName.Replace('\', '/')
         $env:RUSTFLAGS += " -C link-arg=$builtins"
     }
-    $build = 'build', '--release', '--lib', '--locked', '--jobs', $Jobs, '--manifest-path', "$root/$crate/Cargo.toml", '--target-dir', "$root/build/rust/$crate"
+    $build = 'build', '--release', '--lib', '--locked', '--jobs', $Jobs, '--manifest-path', "$root/$crate/Cargo.toml", '--target-dir', "$Work/$($crate[0])"
     foreach ($abi in $where[$crate]) { $build += '--target', $abis[$abi][0] }
     cargo @build
     if ($LASTEXITCODE -ne 0) { throw "$crate did not build." }
     $name = if ($crate -eq 'engine') { 'libonekey.so' } else { "libonekey_$crate.so" }
     foreach ($abi in $where[$crate]) {
         $folder = New-Item -ItemType Directory -Force "$root/app/src/main/jniLibs/$abi"
-        Copy-Item "$root/build/rust/$crate/$($abis[$abi][0])/release/$name" $folder -Force
+        Copy-Item "$Work/$($crate[0])/$($abis[$abi][0])/release/$name" $folder -Force
         if ($crate -eq 'translate') { Copy-Item (Get-ChildItem "$ndk/toolchains/llvm/prebuilt/*/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so").FullName $folder -Force }
         "$crate $abi"
     }

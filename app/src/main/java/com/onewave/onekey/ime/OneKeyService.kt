@@ -109,6 +109,14 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     private var undo: Pair<String, String>? = null
 
     private var password = false
+    /** Where each letter of [word] was tapped, as x and y. It holds a NaN when that is not known. */
+    private val taps = ArrayList<Float>()
+    /** [word] came from a glide. */
+    private var glided = false
+    /** [word] sits inside a longer word, so it cannot be judged alone. */
+    private var fragment = false
+    /** The user took back a correction of this word, so it stays as it is. */
+    private var keptWord = ""
     /** No suggestions, no correction and no learning. */
     private var private = false
     /** Words from here are never remembered. */
@@ -123,7 +131,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         running = this
         openStores()
         val first = language
-        worker.execute { loadEngine(first); runCatching { emoji.load() } }
+        worker.execute { loadEngine(first); runCatching { emoji.load() }; main.post { showFaces() } }
     }
 
     /** True while the phone waits for its first unlock after a restart. */
@@ -201,13 +209,17 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         val shared = if (language.code == "en-hi") readAsset("phrases/en.txt") + "\n" else ""
         val phrases = shared + readAsset("phrases/${language.code}.txt")
         val fresh = TypingEngine(
-            words, phrases, language.letters,
+            words, phrases,
+            pairs = (if (language.code == "en-hi") readAsset("pairs/en.txt") + "\n" else "") + readAsset("pairs/${language.code}.txt"),
+            letters = language.letters,
             // Hindi has many spellings in English letters. None of them should be "corrected".
             korean = language.code == "ko",
+            careful = language.careful,
             sounds = if (language.code == "en-hi") readAsset("dict/roman-hi.txt").lineSequence().joinToString("\n") { it.substringBefore('\t') } else "",
         )
         learned(language).takeIf(File::exists)?.let { fresh.restoreLearning(it.readText()) }
         engine.also { engine = fresh }?.close()
+        placed = null
     }
 
     private fun readAsset(name: String): String =
@@ -284,6 +296,11 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         try { begin(info) } catch (e: Exception) { runCatching(::recover) }
     }
 
+    private var facesWanted = false
+
+    /** The list of emoji loads in the background, so this runs again when it is ready. */
+    private fun showFaces() { deck?.showFaces(prefs.emojiRow && facesWanted) }
+
     private fun begin(info: EditorInfo) {
         leaveLockedMode()
         if (look() != builtLook) {
@@ -305,6 +322,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         private = password || type != InputType.TYPE_CLASS_TEXT || variation in NO_WORDS ||
             info.inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0
         literal = password || type != InputType.TYPE_CLASS_TEXT || variation in NO_WORDS
+        facesWanted = !password && type == InputType.TYPE_CLASS_TEXT
+        showFaces()
         dropWord()
         undo = null
         previousWords = if (private) "" else readPreviousWords()
@@ -322,6 +341,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             showTrail = prefs.glideTrail
             swipeDelete = prefs.glideDelete
             swipeCursor = prefs.glideCursor
+            stickOn = prefs.stick
             flick = prefs.flickSymbols && !password
             scale = prefs.height / 100f
             capsLock = false
@@ -382,11 +402,14 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     override fun onDestroy() {
         running = null
         clipboard.stop()
+        // If the keyboard is still open, Android closes it here, which saves what was learned.
+        // The workers must be running for that, so they stop afterwards.
+        super.onDestroy()
+        main.removeCallbacksAndMessages(null)
         worker.execute { engine?.close(); engine = null }
         worker.shutdown()
         helper.shutdown()
         downloads.shutdownNow()
-        super.onDestroy()
     }
 
     // Typing ----------------------------------------------------------------
@@ -416,6 +439,11 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             return refresh()
         }
         lastSpace = 0
+        if (partOfWord && !private) {
+            // A tap after a glided word starts the next word, unless it is an apostrophe.
+            if (glided && word.isNotEmpty() && out != "'") { commitWord(correct = false); ic.commitText(" ", 1); if (view != null && !view.capsLock) view.shifted = false }
+            else if (word.isEmpty()) resumeWord(ic)
+        }
         if (spaceNext && !private && out[0].isWordPart()) ic.commitText(" ", 1)
         spaceNext = prefs.autoSpace && !private && out in SPACE_AFTER && ic.getTextBeforeCursor(1, 0)?.lastOrNull()?.isWordPart() == true
         if (private || !partOfWord) {
@@ -431,10 +459,29 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 else -> null
             }
             if (joined != null) { word.setLength(0); word.append(joined) } else word.append(out)
+            // Every letter keeps its tap, or none does.
+            if (joined == null && out.length == 1 && view != null && !view.tapX.isNaN()) { taps += view.tapX; taps += view.tapY } else taps += Float.NaN
             ic.setComposingText(word, 1)
         }
         if (view?.capsLock == false) view.shifted = false
         refresh()
+    }
+
+    /**
+     * Typing right behind a word carries that word on. Otherwise its new ending would count as a
+     * word of its own, and be corrected as one.
+     */
+    private fun resumeWord(ic: InputConnection) {
+        val before = ic.getTextBeforeCursor(32, 0)?.toString().orEmpty().takeLastWhile { it.isWordPart() || it == '\'' }.trimStart('\'')
+        if (before.isEmpty() || before.length > 24) return
+        if (ic.getTextAfterCursor(1, 0)?.firstOrNull()?.isWordPart() == true) { fragment = true; return }
+        ic.beginBatchEdit()
+        ic.deleteSurroundingText(before.length, 0)
+        ic.setComposingText(before, 1)
+        ic.endBatchEdit()
+        word.append(before)
+        taps += Float.NaN
+        previousWords = readPreviousWords().split(' ').filter(String::isNotEmpty).dropLast(1).joinToString(" ")
     }
 
     override fun onKey(kind: Kind) {
@@ -505,6 +552,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 ic.deleteSurroundingText(replaced.length, 0)
                 ic.commitText(typed, 1)
                 ic.endBatchEdit()
+                keptWord = typed
                 return
             }
         }
@@ -512,6 +560,9 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             if (!private) firstGone = word.takeLast(1).toString()
             val korean = language.code == "ko"
             if (korean) firstGone = ""
+            // One press takes back a glided word, because it came in one go.
+            if (glided) { ic.setComposingText("", 1); ic.finishComposingText(); firstGone = ""; dropWord(); updateShift(); return }
+            if (taps.size == word.length * 2) repeat(2) { taps.removeAt(taps.size - 1) } else taps += Float.NaN
             (reading?.shorter(word.toString()) ?: if (korean) Hangul.back(word.toString()) else null)?.let { word.setLength(0); word.append(it) } ?: word.setLength(word.offsetByCodePoints(word.length, -1))
             ic.setComposingText(shown(), 1)
         } else if (!ic.getSelectedText(0).isNullOrEmpty()) {
@@ -527,26 +578,76 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     override fun onMoveCursor(steps: Int) {
         if (word.isNotEmpty()) commitWord(correct = false)
         inner?.let { it.moveCursor(steps); return }
-        val key = if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
-        repeat(kotlin.math.abs(steps).coerceAtMost(12)) { sendDownUpKeyEvents(key) }
+        walk(if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT, kotlin.math.abs(steps))
+    }
+
+    private var stickRight = 0
+    private var stickDown = 0
+
+    override fun onStick(right: Int, down: Int) {
+        if (right == 0 && down == 0) { stickRight = 0; stickDown = 0; return }
+        if (word.isNotEmpty()) commitWord(correct = false)
+        inner?.let { if (right != 0) { it.moveCursor(right); stickRight += right }; return }
+        if (right != 0) stickRight += walk(if (right < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT, kotlin.math.abs(right)) * right.coerceIn(-1, 1)
+        if (down != 0) stickDown += walk(if (down < 0) KeyEvent.KEYCODE_DPAD_UP else KeyEvent.KEYCODE_DPAD_DOWN, kotlin.math.abs(down)) * down.coerceIn(-1, 1)
+    }
+
+    override fun onStickUndo() {
+        val (right, down) = stickRight to stickDown
+        onStick(0, 0)
+        if (right != 0 || down != 0) onStick(-right, -down)
+    }
+
+    /**
+     * Arrow keys at the very start or end of a text would jump to another field, so they stop there.
+     * Returns how many steps were made.
+     */
+    private fun walk(key: Int, steps: Int): Int {
+        val ic = currentInputConnection ?: return 0
+        val back = key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_UP
+        repeat(steps.coerceAtMost(12)) { made ->
+            val rest = if (back) ic.getTextBeforeCursor(1, 0) else ic.getTextAfterCursor(1, 0)
+            if (rest != null && rest.isEmpty()) return made
+            sendDownUpKeyEvents(key)
+        }
+        return steps.coerceAtMost(12)
     }
 
     override fun onGlide(path: FloatArray) {
         val view = keys ?: return
         val current = engine ?: return
-        // In Hindi and Bengali each key stands for two letters, and a glide can mean either.
-        val letters = view.board.rows.flatten().filter { it.kind == Kind.TEXT && it.text.length == 1 && it.text[0].isWordPart() }
-            .flatMap { key -> listOfNotNull(key to key.text, (key to language.upper(key.text)).takeIf { !language.cased && it.second != key.text && it.second.length == 1 }) }
-        val names = letters.joinToString("") { it.second }
-        val centres = FloatArray(letters.size * 2) { i -> letters[i / 2].first.let { if (i % 2 == 0) it.centreX else it.centreY } }
-        val (width, height) = view.board.keyWidth to view.board.rowHeight
+        placeKeys(view)
+        // The word that is still open is settled by this glide, so it comes before it.
+        val before = "$previousWords $word".trim()
         val (shifted, caps) = view.shifted to view.capsLock
         val ticket = ++request
         worker.execute {
-            val found = current.glide(names, centres, path, width, height)
+            val found = current.glide(before, path)
             main.post { if (ticket == request && found.isNotEmpty()) insertGlide(found, shifted, caps) }
         }
     }
+
+    /** The board the engine knows, so that it is only told about changes. */
+    @Volatile private var placed: List<Any>? = null
+
+    private fun placeKeys(view: KeyboardView) {
+        val current = engine ?: return
+        val board = view.board
+        val first = board.rows.first().first()
+        val now = listOf(board, board.keyWidth, board.rowHeight, first.left, first.top, view.width)
+        if (now == placed) return
+        // In Hindi and Bengali each key stands for two letters, and a tap or glide can mean either.
+        val letters = board.rows.flatten().filter { it.kind == Kind.TEXT && it.text.length == 1 && it.text[0].isWordPart() }
+            .flatMap { key -> listOfNotNull(key to key.text, (key to language.upper(key.text)).takeIf { !language.cased && it.second != key.text && it.second.length == 1 }) }
+        if (letters.size < 10) return
+        placed = now
+        val names = letters.joinToString("") { it.second }
+        val centres = FloatArray(letters.size * 2) { i -> letters[i / 2].first.let { if (i % 2 == 0) it.centreX else it.centreY } }
+        val (width, height) = board.keyWidth to board.rowHeight
+        worker.execute { current.placeKeys(names, centres, width, height) }
+    }
+
+    private fun taps(typed: String) = if (taps.size == typed.length * 2 && taps.none(Float::isNaN)) taps.toFloatArray() else FloatArray(0)
 
     private fun insertGlide(found: List<String>, shifted: Boolean, caps: Boolean) {
         val ic = input ?: return
@@ -556,6 +657,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         val styled = found.map { if (caps && language.cased) language.upper(it) else if (shifted) language.title(it) else it }
         word.append(styled.first())
         ic.setComposingText(word, 1)
+        glided = true
         checkedWord = word.toString()
         checkedFix = null
         if (!caps) keys?.shifted = false
@@ -572,13 +674,12 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             return null
         }
         val fix = when {
-            !correct -> null
+            !correct || fragment || glided || typed == keptWord -> null
             typed == "i" && language.code.startsWith("en") -> "I"
             shortcuts.expand(typed) != null -> shortcuts.expand(typed)
             !prefs.autocorrect -> null
             typed == checkedWord -> checkedFix
-            !language.corrects -> null
-            else -> engine?.autocorrect(language.lower(typed))
+            else -> engine?.autocorrect(previousWords, language.lower(typed), taps(typed))
         }?.let { if (shortcuts.expand(typed) != null) it else matchCase(typed, it) }?.takeIf { it != typed }
         val final = fix ?: typed
         // With automatic correction off, a likely mistake is underlined instead.
@@ -660,6 +761,9 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         word.setLength(0)
         checkedWord = ""
         checkedFix = null
+        taps.clear()
+        glided = false
+        fragment = false
         request++
     }
 
@@ -701,14 +805,18 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         if (private || current == null || !prefs.suggestions) return showWords(emptyList())
         val (typed, before) = word.toString() to previousWords
         if (typed.isEmpty() && !prefs.nextWords) return showWords(emptyList())
+        keys?.let(::placeKeys)
+        val touches = taps(typed)
+        val whole = !fragment && !glided && typed != keptWord
         val (hide, people) = prefs.hideOffensive to (prefs.contacts && typed.length > 1)
-        val correcting = language.corrects
         worker.execute {
-            val usual = current.suggest(before, language.lower(typed)).filterNot { hide && it.lowercase() in hidden }
+            // While somebody types fast, only the newest letters matter.
+            if (ticket != request) return@execute
+            val usual = current.suggest(before, language.lower(typed), touches).filterNot { hide && it.lowercase() in hidden }
             val named = if (people) names.firstOrNull { it.length > typed.length && it.startsWith(typed, ignoreCase = true) } else null
             // A contact takes the last place, so the best guess stays where it was.
             val found = if (named == null || usual.any { it.equals(named, true) }) usual else usual.take(2) + named
-            val fix = if (typed.length > 1 && correcting && names.none { it.equals(typed, true) }) current.autocorrect(language.lower(typed))?.takeUnless { hide && it.lowercase() in hidden } else null
+            val fix = if (whole && typed.length > 1 && names.none { it.equals(typed, true) }) current.autocorrect(before, language.lower(typed), touches)?.takeUnless { hide && it.lowercase() in hidden } else null
             main.post {
                 if (ticket != request) return@post
                 checkedWord = typed
@@ -815,7 +923,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         // Typing "pizza" and tapping its emoji keeps the word and adds the emoji.
         if (word.isNotEmpty()) { commitWord(correct = false); input?.commitText(" ", 1) }
         input?.commitText(emoji, 1)
-        EmojiPanel.remember(prefs, emoji)
+        // Text faces come this way too, and have no place among the recent emoji.
+        if (this.emoji.find(emoji) != null) EmojiPanel.remember(prefs, emoji)
         refresh()
     }
 

@@ -15,8 +15,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Two digits for each part: 1.0.0 is 10000 and 1.2.3 is 10203. It must grow with every release.
-        versionCode = 10000
-        versionName = "1.0.0"
+        versionCode = 10001
+        versionName = "1.0.1"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
@@ -38,6 +38,8 @@ android {
     }
     // Read emoji pictures in place, so they must stay uncompressed.
     androidResources { noCompress += "bin" }
+    // Packed libraries make the download far smaller. Android unpacks only the ones a phone needs.
+    packaging { jniLibs { useLegacyPackaging = true } }
     buildFeatures { compose = true; buildConfig = true }
 }
 

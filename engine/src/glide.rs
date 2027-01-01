@@ -6,7 +6,6 @@ use std::collections::HashMap;
 const SAMPLES: usize = 40;
 /// Start and end keys may be missed by this many key widths.
 const END_REACH: f32 = 1.35;
-const RANK_WEIGHT: f32 = 0.035;
 
 pub type Point = (f32, f32);
 
@@ -46,10 +45,47 @@ fn resample(path: &[Point]) -> Option<([Point; SAMPLES], f32)> {
     Some((out, length))
 }
 
+/// Weights found by swiping thousands of sentences the way fingers do. See tests/human.rs.
+const SHAPE: f32 = 21.6;
+const ENDS: f32 = 2.55;
+const PASSES: f32 = 1.8;
+const STRETCH: f32 = 0.68;
+const DRIFT: f32 = 0.048;
+
 pub struct Glide {
     words: Vec<(String, Vec<char>)>,
     /// Word positions grouped by first and last key.
     ends: HashMap<(char, char), Vec<usize>>,
+}
+
+/// The keys a word passes, or None if one of its letters has no key.
+pub fn keys_of(word: impl Iterator<Item = char>, key_of: impl Fn(char) -> Option<char>) -> Option<Vec<char>> {
+    let mut keys = word.filter(|c| c.is_alphabetic()).map(key_of).collect::<Option<Vec<char>>>()?;
+    keys.dedup();
+    (keys.len() > 1).then_some(keys)
+}
+
+/// Round the corners of a word's path a little, as a moving finger does.
+fn round(path: &[Point; SAMPLES], wide: usize) -> [Point; SAMPLES] {
+    std::array::from_fn(|i| {
+        let w = wide.min(i).min(SAMPLES - 1 - i);
+        let n = (2 * w + 1) as f32;
+        path[i - w..=i + w].iter().fold((0.0, 0.0), |s, p| (s.0 + p.0 / n, s.1 + p.1 / n))
+    })
+}
+
+/// How well the finger passed each key in turn, as squared distances.
+fn passes(trace: &[Point; SAMPLES], route: &[Point]) -> f32 {
+    let mut best = [0.0f32; SAMPLES];
+    for (k, &key) in route.iter().enumerate() {
+        let mut so_far = f32::INFINITY;
+        for i in 0..SAMPLES {
+            so_far = so_far.min(if k == 0 { if i == 0 { 0.0 } else { f32::INFINITY } } else { best[i] });
+            let gap = (trace[i].0 - key.0).powi(2) + (trace[i].1 - key.1).powi(2);
+            best[i] = so_far + gap;
+        }
+    }
+    best[SAMPLES - 1]
 }
 
 impl Glide {
@@ -61,29 +97,27 @@ impl Glide {
     ) -> Self {
         let mut glide = Glide { words: Vec::new(), ends: HashMap::new() };
         for word in words {
-            let letters = word.chars().filter(|c| c.is_alphabetic());
-            let Some(mut keys) = letters.map(&key_of).collect::<Option<Vec<char>>>() else {
-                continue;
-            };
-            keys.dedup();
-            if keys.len() < 2 {
-                continue;
+            let keys = keys_of(word.chars(), &key_of).unwrap_or_default();
+            if let (Some(&first), Some(&last)) = (keys.first(), keys.last()) {
+                glide.ends.entry((first, last)).or_default().push(glide.words.len());
             }
-            let ends = (keys[0], keys[keys.len() - 1]);
-            glide.ends.entry(ends).or_default().push(glide.words.len());
             glide.words.push((word.to_owned(), keys));
         }
         glide
     }
 
     /// Best matches first. `key_width` and `row_height` are in the same units
-    /// as the key centres and the finger's path.
+    /// as the key centres and the finger's path. `likely` gives the cost of a
+    /// word in this sentence by its place in the list, and `own` lists words
+    /// of the user that are in no list, with their keys and costs.
     pub fn decode(
         &self,
         centres: &HashMap<char, Point>,
         path: &[Point],
         key_width: f32,
         row_height: f32,
+        likely: impl Fn(usize) -> f32,
+        own: &[(String, Vec<char>, f32)],
         count: usize,
     ) -> Vec<String> {
         if path.len() < 2 || key_width <= 0.0 || row_height <= 0.0 {
@@ -95,7 +129,7 @@ impl Glide {
         let Some((trace, length)) = resample(&path) else {
             return Vec::new();
         };
-        if length < 0.8 {
+        if length < 0.5 {
             return Vec::new();
         }
         let near = |p: Point| -> Vec<(char, f32)> {
@@ -106,48 +140,60 @@ impl Glide {
         };
         let (starts, finishes) = (near(trace[0]), near(trace[SAMPLES - 1]));
 
-        let mut hits: Vec<(f32, usize)> = Vec::new();
+        let mut hits: Vec<(f32, &str)> = Vec::new();
         let mut route = Vec::new();
+        let mut look = |word: &'_ [char], gaps: f32, likely: f32, room: f32| -> Option<f32> {
+            route.clear();
+            route.extend(word.iter().filter_map(|c| keys.get(c).copied()));
+            if route.len() != word.len() {
+                return None;
+            }
+            let (ideal, ideal_length) = resample(&route)?;
+            let stretch = (ideal_length - length).abs();
+            if stretch > length * 0.5 + 1.2 {
+                return None;
+            }
+            let mut cost = likely + ENDS * gaps + STRETCH * stretch;
+            if cost > room {
+                return None;
+            }
+            cost += PASSES * passes(&trace, &route);
+            if cost > room {
+                return None;
+            }
+            let ideal = round(&ideal, 1);
+            let shape: f32 = (0..SAMPLES)
+                .map(|i| {
+                    // Allow for speeding up and slowing down.
+                    (i.saturating_sub(3)..=(i + 3).min(SAMPLES - 1))
+                        .map(|j| {
+                            let d = distance(trace[i], ideal[j]) + DRIFT * i.abs_diff(j) as f32;
+                            d * d
+                        })
+                        .fold(f32::INFINITY, f32::min)
+                })
+                .sum::<f32>()
+                / SAMPLES as f32;
+            cost += SHAPE * shape;
+            (cost <= room && shape < 0.8).then_some(cost)
+        };
         for &(first, first_gap) in &starts {
             for &(last, last_gap) in &finishes {
-                let Some(group) = self.ends.get(&(first, last)) else {
-                    continue;
-                };
-                for &rank in group {
-                    route.clear();
-                    route.extend(self.words[rank].1.iter().filter_map(|c| keys.get(c).copied()));
-                    if route.len() != self.words[rank].1.len() {
-                        continue;
-                    }
-                    let Some((ideal, ideal_length)) = resample(&route) else {
-                        continue;
-                    };
-                    let stretch = (ideal_length - length).abs();
-                    if stretch > length * 0.5 + 1.0 {
-                        continue;
-                    }
-                    let shape: f32 = (0..SAMPLES)
-                        .map(|i| {
-                            // Allow for speeding up and slowing down.
-                            (i.saturating_sub(2)..=(i + 2).min(SAMPLES - 1))
-                                .map(|j| distance(trace[i], ideal[j]) + 0.03 * i.abs_diff(j) as f32)
-                                .fold(f32::INFINITY, f32::min)
-                        })
-                        .sum::<f32>()
-                        / SAMPLES as f32;
-                    let score = shape
-                        + 0.18 * (first_gap + last_gap)
-                        + 0.10 * stretch
-                        + RANK_WEIGHT * (rank as f32 + 1.0).ln();
-                    if score < 1.6 {
-                        hits.push((score, rank));
+                let gaps = first_gap * first_gap + last_gap * last_gap;
+                let group = self.ends.get(&(first, last)).map_or(&[][..], Vec::as_slice);
+                let listed = group.iter().map(|&i| (self.words[i].0.as_str(), self.words[i].1.as_slice(), None, i));
+                let added = own.iter().filter(|o| o.1[0] == first && o.1[o.1.len() - 1] == last).map(|o| (o.0.as_str(), o.1.as_slice(), Some(o.2), 0));
+                for (word, letters, cost, place) in listed.chain(added) {
+                    let room = if hits.len() == count { hits[count - 1].0 } else { f32::INFINITY };
+                    if let Some(cost) = look(letters, gaps, cost.unwrap_or_else(|| likely(place)), room) {
+                        let at = hits.partition_point(|h| h.0 <= cost);
+                        hits.insert(at, (cost, word));
+                        hits.truncate(count);
                     }
                 }
             }
         }
-        hits.sort_by(|a, b| a.0.total_cmp(&b.0));
-        hits.truncate(count);
-        hits.into_iter().map(|(_, rank)| self.words[rank].0.clone()).collect()
+        hits.into_iter().map(|(_, word)| word.to_owned()).collect()
     }
 }
 
@@ -209,7 +255,7 @@ mod glide_tests {
     fn reads_wobbly_paths() {
         let (glide, keys) = (Glide::new(WORDS.split_whitespace(), latin), qwerty());
         for word in ["the", "you", "hello", "world", "keyboard", "kaise", "namaste", "tomorrow", "theek"] {
-            let found = glide.decode(&keys, &finger(&keys, word, 14.0), WIDTH, HEIGHT, 3);
+            let found = glide.decode(&keys, &finger(&keys, word, 14.0), WIDTH, HEIGHT, |i| (i as f32 + 2.7).ln(), &[], 3);
             assert_eq!(found.first().map(String::as_str), Some(word), "{found:?}");
         }
     }
@@ -219,7 +265,7 @@ mod glide_tests {
         let keys = layout(&["qwertyuiop", "asdfghjkl", "zxcvbnm"], 5, 420.0);
         let glide = Glide::new(WORDS.split_whitespace(), latin);
         for word in ["hello", "keyboard", "namaste"] {
-            let found = glide.decode(&keys, &finger(&keys, word, 10.0), WIDTH, HEIGHT, 3);
+            let found = glide.decode(&keys, &finger(&keys, word, 10.0), WIDTH, HEIGHT, |i| (i as f32 + 2.7).ln(), &[], 3);
             assert_eq!(found.first().map(String::as_str), Some(word), "{found:?}");
         }
     }
@@ -228,18 +274,18 @@ mod glide_tests {
     fn returns_accents_and_other_scripts() {
         let keys = qwerty();
         let glide = Glide::new(WORDS.split_whitespace(), latin);
-        assert_eq!(glide.decode(&keys, &finger(&keys, "cafe", 8.0), WIDTH, HEIGHT, 1), ["café"]);
+        assert_eq!(glide.decode(&keys, &finger(&keys, "cafe", 8.0), WIDTH, HEIGHT, |i| (i as f32 + 2.7).ln(), &[], 1), ["café"]);
 
         let keys = layout(&["йцукенгшщзх", "фывапролджэ", "ячсмитьбю"], 99, 0.0);
         let glide = Glide::new("привет спасибо хорошо".split(' '), Some);
-        assert_eq!(glide.decode(&keys, &finger(&keys, "привет", 8.0), WIDTH, HEIGHT, 1), ["привет"]);
+        assert_eq!(glide.decode(&keys, &finger(&keys, "привет", 8.0), WIDTH, HEIGHT, |i| (i as f32 + 2.7).ln(), &[], 1), ["привет"]);
     }
 
     #[test]
     fn ignores_taps_and_bad_input() {
         let (glide, keys) = (Glide::new(WORDS.split_whitespace(), latin), qwerty());
-        assert!(glide.decode(&keys, &[(50.0, 75.0), (60.0, 78.0)], WIDTH, HEIGHT, 3).is_empty());
-        assert!(glide.decode(&keys, &[], WIDTH, HEIGHT, 3).is_empty());
-        assert!(glide.decode(&HashMap::new(), &[(0.0, 0.0), (500.0, 0.0)], WIDTH, HEIGHT, 3).is_empty());
+        assert!(glide.decode(&keys, &[(50.0, 75.0), (60.0, 78.0)], WIDTH, HEIGHT, |i| (i as f32 + 2.7).ln(), &[], 3).is_empty());
+        assert!(glide.decode(&keys, &[], WIDTH, HEIGHT, |i| (i as f32 + 2.7).ln(), &[], 3).is_empty());
+        assert!(glide.decode(&HashMap::new(), &[(0.0, 0.0), (500.0, 0.0)], WIDTH, HEIGHT, |i| (i as f32 + 2.7).ln(), &[], 3).is_empty());
     }
 }

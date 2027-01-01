@@ -5,6 +5,7 @@ Usage: python -I hinglish.py DICT_FOLDER   (run after dictionaries.py)
 Hindi words are written in Roman letters the way people type them in chat:
 no accents, long vowels usually single, and silent "a" sounds dropped.
 """
+import re
 import sys
 from pathlib import Path
 
@@ -26,22 +27,40 @@ raha rahi rahe ab yeh ye woh wo haan ha kaise kaisa kaisi kyu kyun kyunki kab ka
 kuch koi sab bahut bohot bht acha accha achha theek thik sahi nhi nahin hum mera meri mere tera
 teri tere apna apni apne aapka aapki aapke tumhara tumhari tumhare hamara hamari hamare mujhe
 tujhe tumhe unhe inhe usse isse uska uski uske iska iski iske unka unki unke jo jab tab agar
-lekin par pe aur ya phir fir abhi aaj kal parso subah shaam raat din ghar kaam baat log dost bhai
+lekin par pe aur ya phir fir abhi aaj kal parso subah shaam raat din ghar kaam baat log dost bhai paani
 behen didi yaar beta mummy papa ji namaste shukriya dhanyavaad khana pani chai paisa paise jana
 aana karna karo karta karti karte karke kiya kiye karunga karungi karenge karoge kijiye jao aao
 jaldi chalo chal chale gaya gayi gaye aaya aayi aaye jaa jaldi mat bas bilkul zaroor zarur pata
 matlab samajh samjha bolo bol bola boli bolna suno sun suna dekho dekh dekha dekhna dena do diya
 lena lo liya milna milte mila mili mil rukो ruko ruk baad pehle saath sath andar bahar upar neeche
 idhar udhar yahan yaha wahan waha itna utna kitna kitne kitni zyada thoda thodi sirf hamesha kabhi
-shayad sach jhooth pyaar pyar dil zindagi khush dukh accha arre oye kaisa hua hui hue hoga hogi
+shayad sach jhooth pyaar pyar dil yaad neend haal maaf maza chutti zindagi khush dukh accha arre oye kaisa hua hui hue hoga hogi
 honge tak liye wala wali wale chahiye sakta sakti sakte lagta lagti laga raha rha rhi rhe kr krna
 krta krti krte kro krke gya gyi mje mujhse tumse aapse unse insaan duniya desh shaadi padhai
 kaam naam number bhej bhejo bheja bhejna padh padho likh likho soch socho socha soja sona utho
 """.split()
 
+# How people really write the commonest Hindi words in chat.
+SPELT = dict(pair.split(":") for pair in """nahin:nahi hun:hoon yah:yeh vah:woh ve:wo vo:wo kyon:kyun kyonki:kyunki men:mein thik:theek
+achha:acha achhi:achi achhe:ache achchha:acha donon:dono chahie:chahiye chahte:chahte dijie:dijiye kijie:kijiye lijie:lijiye gai:gayi gain:gayin
+gae:gaye lie:liye kie:kiye die:diye tumhen:tumhe hamen:hame unhen:unhe inhen:inhe jinhen:jinhe kinhen:kinhe aen:aaye aae:aaye aega:aayega aegi:aayegi aenge:aayenge
+jaega:jayega jaegi:jayegi jaenge:jayenge jaen:jaye jae:jaye nae:naye nai:nayi vahan:wahan aj:aaj vala:wala vale:wale vali:wali mainne:maine ham:hum hamne:humne hamare:hamare
+huaa:hua huaaa:hua puchh:puch puchha:pucha puchhna:puchna puchho:pucho kuchh:kuch sabhi:sabhi idhar:idhar ghanta:ghanta bachche:bachche rahun:rahun dhundh:dhoondh
+dekhen:dekhe karen:kare lagen:lage baten:baatein bat:baat baten:baatein bad:baad sath:saath hath:haath rat:raat dost:dost pas:paas nam:naam kam:kaam bap:baap mata:maata
+apko:aapko apka:aapka apki:aapki apke:aapke apne:apne abhi:abhi zarur:zaroor sundar:sundar tabhi:tabhi svagat:swagat parivar:parivar vakt:waqt vaqt:waqt savdhan:savdhan
+khub:khoob dur:door dudh:doodh jhuth:jhooth bhukh:bhookh phul:phool skul:school aspatal:hospital hu:hu""".split())
 
-def romanise(word: str) -> str | None:
-    """Return None for anything that is not plain Devanagari."""
+
+VERBS = """kar ja aa bol dekh sun bata chal de le rakh reh keh mil soch samajh likh padh khel kha pee so uth baith bhej pooch ruk
+chhod pakad khol bana laga nikal nikaal pahunch badal bhool jeet haar nach ga hans ro daal dalwa karwa dikha sikha seekh chala bula manga kharid bech
+dho khareed jaag bhaag gir todh jod dhoondh sambhal maan jaan pehchan chahta laut guzar""".split()
+ENDINGS = "na ta te ti o ne ni unga enge ungi oge ogi ega egi kar ke a e i iye iyega".split()
+
+LONG = {"ा": "aa", "ी": "ee", "ू": "oo"}
+
+
+def romanise(word: str, long: bool = False) -> str | None:
+    """Return None for anything that is not plain Devanagari. `long` writes long vowels inside the word double."""
     # Each syllable is [consonant, vowel]; the vowel "A" may turn out silent.
     parts: list[list[str]] = []
     for i, c in enumerate(word):
@@ -49,7 +68,8 @@ def romanise(word: str) -> str | None:
             dotted = i + 1 < len(word) and word[i + 1] == NUKTA
             parts.append([DOTTED.get(c, CONSONANTS[c]) if dotted else CONSONANTS[c], "A"])
         elif c in SIGNS and parts:
-            parts[-1][1] = SIGNS[c]
+            inside = any(k in CONSONANTS for k in word[i + 1:])
+            parts[-1][1] = LONG[c] if long and inside and c in LONG else SIGNS[c]
         elif c in VOWELS:
             parts.append(["", VOWELS[c]])
         elif c == VIRAMA and parts:
@@ -72,6 +92,15 @@ def romanise(word: str) -> str | None:
     return roman.replace("chchh", "chh").replace("chch", "cch")
 
 
+def written(word: str) -> str | None:
+    """The usual chat spelling. Short words double a long vowel: yaad, neend, door."""
+    plain = romanise(word)
+    if plain is None or plain in SPELT:
+        return plain and SPELT[plain]
+    vowels = sum(c in SIGNS or c in VOWELS for c in word)
+    return romanise(word, long=True) if vowels == 1 and len(plain) < 7 else plain
+
+
 def main() -> None:
     folder = Path(sys.argv[1])
     english = (folder / "en.txt").read_text(encoding="utf-8").splitlines()
@@ -89,7 +118,26 @@ def main() -> None:
         roman = romanise(word)
         # Very short results collide with English too often to be useful.
         if roman and roman.isascii() and 3 <= len(roman) <= 18:
-            add(roman, 150 + rank * 2)
+            usual = written(word)
+            add(usual, 150 + rank * 2)
+            # Both ways are common, as in pani and paani.
+            if roman != usual and roman not in SPELT:
+                add(roman, 150 + rank * 3)
+            add(romanise(word, long=True), 150 + rank * 4)
+            # W for V, and the e that is heard in kehna, rehna and pehle.
+            for base in (usual, roman):
+                for other in (base.replace("v", "w"), re.sub(r"(?<![aeiou])a(h[^aeiou])", r"e\1", base)):
+                    if other != base and rank < 15000:
+                        add(other, 180 + rank * 3)
+    # Everyday verbs in every form, because a list from articles misses the ones only said to a friend.
+    for place, stem in enumerate(VERBS):
+        vowel = stem[-1] in "aeiou"
+        for step, end in enumerate(ENDINGS):
+            if vowel and end[0] == "i" and end != "iye":
+                end = "y" + end
+            form = stem + ("y" if vowel and end[0] == "e" and end != "ega" else "") + end
+            if "aaa" not in form and "oo" + "o" not in form:
+                add(form, 700 + place * 25 + step * 60)
 
     for word, wanted in {"नमस्ते": "namaste", "दोस्त": "dost", "करना": "karna", "समझना": "samajhna",
                          "ज़रूर": "zarur", "हिंदी": "hindi", "आपका": "aapka", "कमल": "kamal", "राज्य": "rajya",

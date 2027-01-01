@@ -9,7 +9,8 @@
 | [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google | Emoji pictures, resized and packed | SIL Open Font Licence 1.1 |
 | [Figtree](https://github.com/erikdkennedy/figtree) by the Figtree Project Authors | Typeface, as four fixed weights | SIL Open Font Licence 1.1 |
 | [wordfreq 3.1.1](https://github.com/rspeer/wordfreq) by Robyn Speer and contributors | Word lists in `assets/dict` | CC BY-SA 4.0 |
-| [Wikipedia](https://dumps.wikimedia.org) in Marathi, Nepali, Gujarati, Punjabi, Telugu, Kannada and Malayalam, by its contributors | Word counts in `assets/dict` | CC BY-SA 4.0 |
+| [Wikipedia](https://dumps.wikimedia.org) in Korean, Marathi, Nepali, Gujarati, Punjabi, Telugu, Kannada and Malayalam, by its contributors | Word counts in `assets/dict` | CC BY-SA 4.0 |
+| [Tatoeba](https://tatoeba.org) sentences in 39 languages, by their contributors | Counts of word pairs in `assets/pairs` | CC BY 2.0 |
 | [pypinyin](https://github.com/mozillazg/python-pinyin) by mozillazg | Chinese readings | MIT |
 | [UniDic](https://clrd.ninjal.ac.jp/unidic/) by the UniDic Consortium, through [fugashi](https://github.com/polm/fugashi) and [unidic-lite](https://github.com/polm/unidic-lite) by Paul O'Leary McCann | Japanese readings | BSD 3-Clause, MIT |
 | [Unicode CLDR and emoji data](https://cldr.unicode.org) by Unicode, Inc. | Emoji names and order | Unicode Licence V3 |

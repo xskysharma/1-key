@@ -31,11 +31,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import com.onewave.onekey.keyboard.Waves
 
 /** "Hi" inside rippling rings, then the two steps Android needs. */
@@ -92,9 +93,8 @@ fun SettingsActivity.Ripples(modifier: Modifier) {
         val base = size.minDimension * 0.33f
         for (layer in 3 downTo 0) {
             val radius = base + size.minDimension * 0.035f * layer
-            val path = waves.ring(center.x, center.y, radius, size.minDimension * (0.012f + 0.008f * layer), time, layer).asComposePath()
-            if (layer == 0) drawPath(path, colour, style = androidx.compose.ui.graphics.drawscope.Stroke(size.minDimension * 0.022f))
-            else drawPath(path, colour.copy(alpha = 0.26f / layer))
+            val (ink, line) = if (layer == 0) colour to size.minDimension * 0.022f else colour.copy(alpha = 0.26f / layer) to 0f
+            waves.ring(drawContext.canvas.nativeCanvas, center.x, center.y, radius, size.minDimension * (0.012f + 0.008f * layer), time, layer, ink.toArgb(), line)
         }
     })
 }

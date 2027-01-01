@@ -68,6 +68,7 @@ class Prefs(context: Context) {
     var glideTrail by flag(true)
     var glideDelete by flag(true)
     var glideCursor by flag(true)
+    var stick by flag(true)
     var emojiSuggestions by flag(true)
     var learn by flag(true)
     var incognito by flag(false)
@@ -85,6 +86,8 @@ class Prefs(context: Context) {
 
     // Emoji
     var recentEmoji by text("")
+    /** A row of the emoji you use, above the keys. */
+    var emojiRow by flag(false)
     var skinTones by text("")
 
     // Translation

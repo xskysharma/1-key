@@ -11,8 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KeyboardTest {
-    /** Width in dp: cover screens, small phones, phones, passport foldables, tablets. */
-    private val widths = listOf(220f, 280f, 320f, 360f, 411f, 540f, 673f, 840f, 1280f)
+    /** Width in dp: cover screens, small phones, every usual setting of today's phones, passport foldables, tablets. */
+    private val widths = listOf(220f, 280f, 320f, 345f, 360f, 363f, 375f, 380f, 384f, 388f, 393f, 400f, 411f, 412f, 427f, 432f, 448f, 480f, 540f, 600f, 673f, 720f, 840f, 1024f, 1280f)
 
     private val fewer = KeyChoice(emoji = false, comma = false, period = false, symbols = false)
     private val boards = Language.all.flatMap { listOf(it.board(false), it.board(true), it.board(true, fewer)) } +

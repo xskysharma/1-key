@@ -6,18 +6,12 @@ internal object Native {
         System.loadLibrary("onekey")
     }
 
-    @JvmStatic external fun create(words: String, phrases: String, letters: String, sounds: String): Long
+    @JvmStatic external fun create(words: String, phrases: String, pairs: String, letters: String, sounds: String, careful: Boolean): Long
     @JvmStatic external fun destroy(handle: Long)
-    @JvmStatic external fun suggest(handle: Long, previous: String, typed: String, count: Int): String?
-    @JvmStatic external fun autocorrect(handle: Long, typed: String): String?
-    @JvmStatic external fun glide(
-        handle: Long,
-        letters: String,
-        centres: FloatArray,
-        path: FloatArray,
-        keyWidth: Float,
-        rowHeight: Float,
-    ): String?
+    @JvmStatic external fun suggest(handle: Long, previous: String, typed: String, touches: FloatArray, count: Int): String?
+    @JvmStatic external fun autocorrect(handle: Long, previous: String, typed: String, touches: FloatArray): String?
+    @JvmStatic external fun placeKeys(handle: Long, letters: String, centres: FloatArray, keyWidth: Float, rowHeight: Float)
+    @JvmStatic external fun glide(handle: Long, previous: String, path: FloatArray): String?
 
     @JvmStatic external fun learn(handle: Long, previous: String, word: String)
     @JvmStatic external fun forget(handle: Long, word: String)
@@ -32,9 +26,9 @@ internal object Native {
  * Every call holds a lock so that [close] can never free the engine while
  * another thread is still using it.
  */
-class TypingEngine(words: String, phrases: String, private val letters: String, sounds: String = "", private val korean: Boolean = false) : AutoCloseable {
+class TypingEngine(words: String, phrases: String, pairs: String, private val letters: String, sounds: String = "", private val korean: Boolean = false, careful: Boolean = false) : AutoCloseable {
     private val lock = Any()
-    private var handle = Native.create(into(words), into(phrases), letters, sounds)
+    private var handle = Native.create(into(words), into(phrases), pairs, letters, sounds, careful)
 
     private inline fun <T> use(empty: T, work: (Long) -> T): T =
         synchronized(lock) { if (handle == 0L) empty else work(handle) }
@@ -44,23 +38,19 @@ class TypingEngine(words: String, phrases: String, private val letters: String, 
     private fun out(text: String) = if (korean) Hangul.join(text) else text
     private fun String?.toWords() = this?.split('\n')?.filter(String::isNotEmpty)?.map(::out).orEmpty()
 
-    fun suggest(previous: String, typed: String, count: Int = 3): List<String> =
-        use(emptyList()) { Native.suggest(it, into(previous), into(typed), count).toWords() }
+    /** [touches] holds x and y of the tap for each typed letter, or nothing when that is not known. */
+    fun suggest(previous: String, typed: String, touches: FloatArray = NONE, count: Int = 3): List<String> =
+        use(emptyList()) { Native.suggest(it, into(previous), into(typed), if (korean) NONE else touches, count).toWords() }
 
     /** The replacement to insert on Space, or null to keep what was typed. */
-    fun autocorrect(typed: String): String? =
-        use(null) { Native.autocorrect(it, into(typed))?.takeIf(String::isNotEmpty)?.let(::out) }
+    fun autocorrect(previous: String, typed: String, touches: FloatArray = NONE): String? =
+        use(null) { Native.autocorrect(it, into(previous), into(typed), if (korean) NONE else touches)?.takeIf(String::isNotEmpty)?.let(::out) }
 
-    /** [centres] holds x and y for each key in the order of [keys]. */
-    fun glide(
-        keys: String,
-        centres: FloatArray,
-        path: FloatArray,
-        keyWidth: Float,
-        rowHeight: Float,
-    ): List<String> = use(emptyList()) {
-        Native.glide(it, keys, centres, path, keyWidth, rowHeight).toWords()
-    }
+    /** Where the keys are on screen. [centres] holds x and y for each key in the order of [keys]. */
+    fun placeKeys(keys: String, centres: FloatArray, keyWidth: Float, rowHeight: Float) =
+        use(Unit) { Native.placeKeys(it, keys, centres, keyWidth, rowHeight) }
+
+    fun glide(previous: String, path: FloatArray): List<String> = use(emptyList()) { Native.glide(it, into(previous), path).toWords() }
 
     /** Never call this for passwords, private mode or fields that forbid learning. */
     fun learn(previous: String, word: String) = use(Unit) { Native.learn(it, into(previous), into(word)) }
@@ -77,4 +67,6 @@ class TypingEngine(words: String, phrases: String, private val letters: String, 
         if (handle != 0L) Native.destroy(handle)
         handle = 0L
     }
+
+    private companion object { val NONE = FloatArray(0) }
 }

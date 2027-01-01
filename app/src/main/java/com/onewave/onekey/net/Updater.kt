@@ -1,5 +1,6 @@
 package com.onewave.onekey.net
 
+import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -70,7 +71,12 @@ class Updater(private val context: Context) {
         installer.openSession(session).use { open ->
             file.inputStream().use { input -> open.openWrite("1-key", 0, file.length()).use { input.copyTo(it); open.fsync(it) } }
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
-            open.commit(PendingIntent.getActivity(context, session, answer, flags).intentSender)
+            // Android 14 and later keep the confirmation hidden unless the app agrees to show it.
+            val show = if (Build.VERSION.SDK_INT >= 34) ActivityOptions.makeBasic().setPendingIntentCreatorBackgroundActivityStartMode(
+                if (Build.VERSION.SDK_INT >= 36) ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE
+                else @Suppress("DEPRECATION") ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+            ).toBundle() else null
+            open.commit(PendingIntent.getActivity(context, session, answer, flags, show).intentSender)
         }
     }
 
