@@ -37,7 +37,7 @@ class Deck(
     val ui = Ui(context, theme)
     private val popup = PopupLayer(context).also { it.theme = theme }
     val keys = KeyboardView(context, popup, keysListener).also { it.theme = theme }
-    val bar = TopBar(ui, emoji, barActions)
+    val bar = TopBar(ui, emoji, barActions, prefs.toolbar)
     private val fieldSlot = FrameLayout(context)
     private val store = emoji
     private val onFace: (String) -> Unit = barActions::onEmoji
