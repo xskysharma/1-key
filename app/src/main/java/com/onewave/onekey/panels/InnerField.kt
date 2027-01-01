@@ -21,6 +21,8 @@ class InnerField(ui: Ui, placeholder: String, private val onChange: (String) -> 
     private val caret = Paint().apply { color = ui.theme.accent; strokeWidth = 2 * ui.density }
     private var last = ""
 
+    val cursor get() = Selection.getSelectionEnd(buffer)
+    var onCaretMoved: (() -> Unit)? = null
     val value get() = buffer.toString()
 
     init {
@@ -60,7 +62,13 @@ class InnerField(ui: Ui, placeholder: String, private val onChange: (String) -> 
     }
 
     fun moveCursor(steps: Int) {
-        Selection.setSelection(buffer, (Selection.getSelectionEnd(buffer) + steps).coerceIn(0, buffer.length))
+        val boundaries = android.icu.text.BreakIterator.getCharacterInstance().apply { setText(value) }
+        var at = cursor
+        repeat(kotlin.math.abs(steps)) {
+            val next = if (steps < 0) boundaries.preceding(at) else boundaries.following(at)
+            if (next != android.icu.text.BreakIterator.DONE) at = next
+        }
+        Selection.setSelection(buffer, at)
         show()
     }
 
@@ -86,6 +94,7 @@ class InnerField(ui: Ui, placeholder: String, private val onChange: (String) -> 
             connection.finishComposingText()
             val at = getOffsetForPosition(event.x, event.y).coerceIn(0, buffer.length)
             connection.setSelection(at, at)
+            onCaretMoved?.invoke()
         }
         return true
     }

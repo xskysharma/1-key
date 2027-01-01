@@ -24,6 +24,8 @@ enum class Tool(val label: String, val icon: Icon) {
     ASK("Ask AI", Icon.SPARK),
     EMOJI("Emoji", Icon.EMOJI),
     EDIT("Edit text", Icon.EDIT),
+    UNDO("Undo", Icon.UNDO),
+    REDO("Redo", Icon.REDO),
     THEME("Themes", Icon.THEME),
     ONE_HAND("One-handed", Icon.ONE_HAND),
     FLOAT("Floating", Icon.FLOAT),
@@ -36,7 +38,7 @@ enum class Tool(val label: String, val icon: Icon) {
 
 /** The bar above the keys: words while typing, tools the rest of the time. */
 @SuppressLint("ViewConstructor")
-class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val actions: Actions) : LinearLayout(ui.context) {
+class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val actions: Actions, toolbar: String) : LinearLayout(ui.context) {
     interface Actions {
         fun onWord(word: String)
         fun onForget(word: String)
@@ -110,7 +112,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     private var expanded = false
     private var content: View = words
     private val arrow = ui.iconButton(Icon.LEFT, "Expand toolbar", 18) {
-        setExpanded(!expanded)
+        if (open) actions.onToolsPanel(false) else setExpanded(!expanded)
     }.apply { background = ui.glass(20, ui.theme.key, edge = false) }
 
     fun collapse() {
@@ -138,6 +140,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
             field = value
             menu.setImageDrawable(IconDrawable(if (value) Icon.CLOSE else Icon.TOOLS, ui.px(22), ui.theme.text))
             menu.contentDescription = if (value) "Close tools" else "Tools"
+            if (value) { content = words; labels.forEach { it.text = ""; it.isClickable = false; it.isLongClickable = false }; faces.forEach { it.visibility = View.GONE }; lines.forEach { it.visibility = View.INVISIBLE } }
             setExpanded(value)
             if (!value) current = null
         }
@@ -151,7 +154,12 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
             words.addView(label.sized(0, MATCH, 1f))
         }
         faces.forEach { words.addView(it.sized(ui.px(42), MATCH)) }
-        for (tool in listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.GRAMMAR, Tool.VOICE, Tool.SEARCH, Tool.SETTINGS)) {
+        val shortcuts = when (toolbar) {
+            "edit" -> listOf(Tool.UNDO, Tool.REDO, Tool.CLIPBOARD, Tool.EDIT, Tool.GRAMMAR, Tool.SETTINGS)
+            "compact" -> listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.VOICE, Tool.SETTINGS)
+            else -> listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.GRAMMAR, Tool.VOICE, Tool.SEARCH, Tool.SETTINGS)
+        }
+        for (tool in shortcuts) {
             val button = ui.iconButton(tool.icon, tool.label) {
                 collapse()
                 actions.onTool(tool)
