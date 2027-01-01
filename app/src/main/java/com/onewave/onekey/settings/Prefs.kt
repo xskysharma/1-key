@@ -82,6 +82,10 @@ class Prefs(context: Context) {
     var sound by flag(false)
     var volume by number(35)
     var vibration by number(65)
+    var systemHaptics by flag(true)
+    var compatibleFields by flag(true)
+    var romanTarget by text("")
+    var speechCommands by flag(false)
     var holdDelay by number(300)
 
     // Clipboard

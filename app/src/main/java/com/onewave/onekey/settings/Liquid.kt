@@ -251,7 +251,7 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
                     // Text must stay clear, so the light is strongest on the rim.
                     if (!enter) drawRoundRect(c(theme.accent).copy(alpha = near * 0.2f), at, room, round)
                     drawRoundRect(c(theme.accent).copy(alpha = near * 0.9f), at, room, round, Stroke(1.2.dp.toPx()))
-                    val label = when (key.kind) { Kind.TEXT -> key.text; Kind.SYMBOLS -> "?123"; else -> "" }
+                    val label = when (key.kind) { Kind.TEXT -> key.text; Kind.SYMBOLS -> "?123"; Kind.NUMPAD -> "123"; else -> "" }
                     if (label.isNotEmpty()) {
                         val text = measurer.measure(label, TextStyle(c(theme.text), if (key.kind == Kind.TEXT) letterSize else 10.sp, fontFamily = font), maxLines = 1)
                         drawText(text, topLeft = Offset(key.centreX - text.size.width / 2, key.centreY - text.size.height / 2))

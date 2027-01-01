@@ -355,6 +355,7 @@ fun SettingsActivity.TypingPage(part: Int) {
             // The ones in use come first. The order is fixed while the page is open, so nothing jumps under a finger.
             val inOrder = remember { Language.all.sortedBy { it.code !in chosen } }
             val shown = inOrder.filter { wanted.isBlank() || it.name.contains(wanted.trim(), true) || it.english.contains(wanted.trim(), true) }
+            Text("Hold Space or tap the globe. Choose Banglish for Bengali suggestions, ABC → Marathi for Roman typing, or a native layout.", Modifier.padding(8.dp), c(glass.hint), fontSize = 14.sp, lineHeight = 20.sp)
             Field(wanted, "Find one of ${Language.all.size} languages") { wanted = it }
             Spacer(Modifier.height(12.dp))
             if (shown.isEmpty()) Text("No language with that name yet.", Modifier.padding(6.dp), c(glass.hint), fontSize = 14.sp)
@@ -363,7 +364,7 @@ fun SettingsActivity.TypingPage(part: Int) {
                     val next = if (on) chosen + language.code else chosen - language.code
                     if (next.isEmpty()) say("Keep at least one language") else set {
                         prefs.languages = next.joinToString(",")
-                        if (prefs.language !in next) prefs.language = next.first()
+                        if (prefs.language !in next) { prefs.language = next.first(); prefs.romanTarget = "" }
                     }
                 }
             }
@@ -372,6 +373,7 @@ fun SettingsActivity.TypingPage(part: Int) {
             Toggle(Icon.CHECK, "Correct mistakes", "Press Delete to undo the last correction.", prefs.autocorrect) { set { prefs.autocorrect = it } }
             Toggle(Icon.GRAMMAR, "Grammar fixes", "Offered above the keys when you pause.", prefs.liveGrammar) { set { prefs.liveGrammar = it } }
             Heading("Suggestions")
+            Toggle(Icon.KEYBOARD, "App compatibility", "Allow local suggestions, grammar and glide in regular text boxes that suppress predictions. Excludes passwords, detected codes and addresses.", prefs.compatibleFields) { set { prefs.compatibleFields = it } }
             Toggle(Icon.SPARK, "Suggest words", "Up to three, above the keys.", value = prefs.suggestions) { set { prefs.suggestions = it } }
             if (prefs.suggestions) Toggle(Icon.MORE, "Next-word suggestions", "Before you type a letter.", prefs.nextWords) { set { prefs.nextWords = it } }
             Toggle(Icon.EMOJI, "Suggest emoji", "When a word has one.", value = prefs.emojiSuggestions) { set { prefs.emojiSuggestions = it } }
@@ -390,14 +392,18 @@ fun SettingsActivity.TypingPage(part: Int) {
             if (prefs.glide) Toggle(Icon.SPARK, "Glide trail", "Shows your finger's path.", value = prefs.glideTrail) { set { prefs.glideTrail = it } }
             Toggle(Icon.DELETE, "Swipe on Delete", "Removes whole words.", prefs.glideDelete) { set { prefs.glideDelete = it } }
             Heading("Cursor control")
-            Toggle(Icon.EDIT, "Cursor stick", "Nudge the dot between G, H and B for one step. Push farther to move faster.", prefs.stick) { set { prefs.stick = it } }
+            Toggle(Icon.EDIT, "TrackPoint", "Show the cursor dot between G, H and B. Hold and slide to move. Return to the centre to stop.", prefs.stick) { set { prefs.stick = it } }
             Toggle(Icon.EDIT, "Slide on Space", "Moves the cursor.", prefs.glideCursor) { set { prefs.glideCursor = it } }
             Toggle(Icon.DOWN, "Flick for symbols", "Pull down on a marked key. Turning this on also shows the symbols.", prefs.flickSymbols) { set { prefs.flickSymbols = it; if (it) prefs.holdSymbols = true } }
             Heading("Key feedback")
-            Toggle(Icon.SOUND, "Key sounds", "A soft click on each press.", value = prefs.sound) { set { prefs.sound = it } }
-            if (prefs.sound) Slide("Volume", prefs.volume, 5..100, "%") { prefs.volume = it }
+            Toggle(Icon.SOUND, "Key sounds", "Uses the phone’s system sound volume.", value = prefs.sound) { set { prefs.sound = it }; if (it) com.onewave.onekey.keyboard.Feel(this@TypingPage, prefs).sound(com.onewave.onekey.keyboard.Kind.TEXT) }
             val feedback = remember { com.onewave.onekey.keyboard.Feel(this@TypingPage, prefs) }
-            Slide("Vibration strength", prefs.vibration, 0..100, "%") {
+            if (prefs.sound) Slide("Volume", prefs.volume, 5..100, "%") { prefs.volume = it; feedback.sound(com.onewave.onekey.keyboard.Kind.TEXT) }
+            Toggle(Icon.KEYBOARD, "Device haptics", "Use the phone’s keyboard feedback. Turn off for custom strength.", prefs.systemHaptics && prefs.vibration > 0) {
+                set { prefs.systemHaptics = it; if (it && prefs.vibration == 0) prefs.vibration = 65 }
+            }
+            if (!prefs.systemHaptics || prefs.vibration == 0) Slide("Vibration strength", prefs.vibration, 0..100, "%") {
+                prefs.systemHaptics = false
                 prefs.vibration = it
                 feedback.preview()
             }
@@ -477,7 +483,9 @@ fun SettingsActivity.ToolsPage(part: Int) {
     }
     if (part == 2) {
     val voices = remember { VoiceModels(applicationContext) }
-    Tiles { Toggle(Icon.MIC, "Tidy speech", "Leaves out um, uh and repeated words.", prefs.tidySpeech) { set { prefs.tidySpeech = it } } }
+    Tiles {
+        Toggle(Icon.MIC, "Voice formatting", "Say new paragraph, comma, question mark or full stop in English. Pause before a command.", prefs.speechCommands) { set { prefs.speechCommands = it } }
+        Toggle(Icon.MIC, "Tidy speech", "Leaves out um, uh and repeated words.", prefs.tidySpeech) { set { prefs.tidySpeech = it } } }
     Spacer(Modifier.height(12.dp))
     Card { for ((code, name) in listOf("hi" to "हिन्दी, Hinglish and اردو", "en" to "English, Español, Português and Italiano", "fr" to "Français and Deutsch", "ar" to "العربية", "bn" to "বাংলা", "ru" to "Русский and Українська", "id" to "Indonesia", "ja" to "日本語", "zh" to "中文", "tr" to "Türkçe", "vi" to "Tiếng Việt", "ko" to "한국어")) {
         Download("voice $code", name, { voices.speech(code) != null }, { voices.size(code) }, { voices.download(code, onProgress = it) }) { voices.remove(code) }
@@ -489,7 +497,7 @@ fun SettingsActivity.ToolsPage(part: Int) {
         Text(when (prefs.toolbar) {
             "edit" -> "Undo, redo, clipboard, text editing, grammar and settings. Undo and redo depend on the app."
             "compact" -> "Clipboard, translation, voice and settings with larger tap targets."
-            else -> "Clipboard, translation, grammar, voice, search and settings."
+            else -> "Clipboard, translation, writing tools, voice and settings. Find search in the tools menu."
         }, Modifier.padding(12.dp), c(glass.hint), fontSize = 14.sp, lineHeight = 20.sp)
         Heading("Clipboard")
         Tiles {
@@ -499,7 +507,7 @@ fun SettingsActivity.ToolsPage(part: Int) {
             Heading("Forget copies after")
             Choice(listOf("1" to "1 hour", "24" to "1 day", "168" to "1 week"), prefs.clipboardHours.toString()) { set { prefs.clipboardHours = it.toInt() } }
         }
-        Heading("Ask AI opens")
+        Heading("Writing tools · Browser assistant")
         Choice(listOf("duck" to "Duck.ai", "lumo" to "Lumo by Proton"), prefs.assistant) { set { prefs.assistant = it } }
         Heading("Meaning opens")
         Card {
