@@ -1,0 +1,7 @@
+1-key is a free, open-source Android keyboard by Aakash Sharma, with 51 layouts, glide typing, Hinglish and Banglish suggestions, on-device grammar previews, optional TrackPoint cursor control and offline GIF reactions.
+
+Free and open source under GPL-3.0. No ads, no tracking, no account required. Works offline.
+
+Developer: Aakash Sharma
+GitHub: https://github.com/xskysharma
+Twitter / X: https://x.com/xskysharma
