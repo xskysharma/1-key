@@ -7,6 +7,40 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class UpdateTest {
+    @Test fun swipeThenSpaceSwipeAndTap() {
+        val q = GlideQueue()
+        val log = StringBuilder()
+        val first = q.start()
+        var second = 0L
+        q.defer { log.append(' ') }
+        q.defer { second = q.start() }
+        q.defer { log.append("!") }
+        q.finish(first) { log.append("Hello") }
+        assertEquals("Hello ", log.toString())
+        q.finish(first) { fail() }
+        q.finish(second) { log.append("world") }
+        assertEquals("Hello world!", log.toString())
+        assertFalse(q.pending)
+    }
+    @Test fun discardPreviousEditor() {
+        val q = GlideQueue()
+        val old = q.start()
+        q.defer { fail() }
+        q.cancel()
+        val next = q.start()
+        q.finish(old) { fail() }
+        assertTrue(q.pending)
+        var ran = false
+        q.defer { ran = true }
+        q.finish(next) {}
+        assertTrue(ran)
+    }
+    @Test fun sentenceBoundaries() {
+        for (v in listOf("", "Hi.", "Hello. ", "Done!”  ", "ठीक। ", "Yes?\n", "line\n  ", "Ok... ")) assertTrue(v, sentenceStart(v))
+        for (v in listOf("Hi ", "3.", "3.14 ", "www.example.org ", "here, ")) assertFalse(v, sentenceStart(v))
+        assertFalse(sentenceStart(null))
+    }
+
     @Test fun fields() {
         val app = 1 or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         assertFalse(FieldMode.from(app, "Message", true).noWords)
