@@ -51,7 +51,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     private val words = LinearLayout(ui.context).apply { gravity = Gravity.CENTER_VERTICAL }
     private val quick = LinearLayout(ui.context).apply {
         gravity = Gravity.CENTER_VERTICAL
-        background = GlassPill(ui)
+        background = null
         setPadding(ui.px(3), ui.px(3), ui.px(3), ui.px(3))
     }
     private val buttons = LinkedHashMap<Tool, ImageView>()
@@ -87,8 +87,11 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     /** Thin lines between words, shown only where there is a word on both sides. */
     private val lines = ArrayList<View>(2)
     // Made once and reused, so typing never creates a view.
-    private val labels = List(3) { i ->
-        ui.oneLine(ui.text("", 17, bold = i == 0)).apply {
+    private val labels = List(3) {
+        ui.oneLine(ui.text("", 18)).apply {
+            typeface = android.graphics.Typeface.DEFAULT
+            includeFontPadding = false
+            paint.isUnderlineText = false
             gravity = Gravity.CENTER
             background = ui.glass(12, 0, edge = false)
             setPadding(ui.px(4), 0, ui.px(4), 0)
@@ -122,7 +125,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
             words.addView(label.sized(0, MATCH, 1f))
         }
         faces.forEach { words.addView(it.sized(ui.px(42), MATCH)) }
-        for (tool in listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.GRAMMAR, Tool.VOICE, Tool.SEARCH, Tool.SETTINGS)) {
+        for (tool in listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.GRAMMAR, Tool.SETTINGS)) {
             val button = ui.iconButton(tool.icon, tool.label) { actions.onTool(tool) }
             buttons[tool] = button
             quick.addView(button.sized(0, MATCH, 1f))
@@ -133,6 +136,9 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         many.addView(choices, android.view.ViewGroup.LayoutParams(WRAP, MATCH))
         middle.addView(many, MATCH, MATCH)
         addView(middle.sized(0, MATCH, 1f))
+        val mic = ui.iconButton(Icon.MIC, Tool.VOICE.label) { actions.onTool(Tool.VOICE) }
+        mic.background = ui.glass(20, ui.theme.key, edge = false)
+        addView(mic.sized(ui.px(40), ui.px(40)))
         showWords(emptyList(), emptyList())
     }
 
@@ -169,16 +175,19 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         showQuick(found.isEmpty() && emojis.isEmpty())
         offers.visibility = View.GONE
         labels.forEachIndexed { i, label ->
-            label.text = found.getOrElse(i) { "" }
+            val next = found.getOrElse(i) { "" }
+            if (label.text != next) label.text = next
+            label.isLongClickable = next.isNotEmpty()
             label.isClickable = i < found.size
         }
         lines.forEachIndexed { i, line -> line.visibility = if (found.size > i + 1) View.VISIBLE else View.INVISIBLE }
         faces.forEachIndexed { i, face ->
             val e = emojis.getOrNull(i)
             face.visibility = if (e == null) View.GONE else View.VISIBLE
+            if (face.tag != e) face.setImageDrawable(null)
             face.tag = e
             face.contentDescription = e?.text
-            if (e != null) face.setImageDrawable(BitmapDrawable(resources, emoji.picture(e)))
+            if (e != null && face.drawable == null) face.setImageDrawable(BitmapDrawable(resources, emoji.picture(e)))
         }
     }
 
