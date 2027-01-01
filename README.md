@@ -3,7 +3,14 @@
 <p align="center">A free, open source Android keyboard for English and Hinglish, and 49 more languages.<br>By <a href="https://github.com/xskysharma">Aakash Sharma</a></p>
 <p align="center"><a href="https://github.com/xskysharma/1-key/releases/latest"><b>Download the latest APK</b></a> · Android 8 or later · No adverts, no account, no tracking</p>
 
-![1-key keyboard and settings](docs/screens.webp)
+## New in 1.0.7
+
+- Preview satin, custom and deep black themes. Keep predictions visible above a separate row of shortcuts.
+- Search emoji without leaving the keyboard. GIFs and stickers come from a built-in collection. Insertion depends on the app.
+- Tap the microphone to dictate offline after downloading a supported model. Tap the waveform to finish. Add personal spellings in Voice typing, for example `one key=1-key`.
+- Review writing suggestions before applying them. English grammar and tone tools use local rules. Browser-based AI tools are separate.
+- Insert the current date and time with `{{date}}` and `{{time}}` in snippets.
+- Download an update in Settings, then install it when ready. Android asks for confirmation.
 
 ## What it does
 
@@ -19,7 +26,7 @@
 - Translation on the phone, without internet. Proton, DeepL, Google and Microsoft can be added with your own key.
 - Voice typing on the phone, without internet, that leaves out "um" and repeated words.
 - Meanings: look up a word in Cambridge, Oxford, Merriam-Webster, Collins, Longman or American Heritage, in your browser.
-- Clipboard with pins. After you copy a message, the code, number or link inside it has its own button.
+- Clipboard history with pins and expiry. Capture requires an eligible editor. Sensitive flags and common code patterns are filtered, but detection can miss unusual formats.
 - Text shortcuts, text editing keys, DuckDuckGo search, and a switch from Hinglish to Hindi script.
 - Emoji with search, skin tones and text faces, and an optional row of your usual ones above the keys.
 
@@ -47,7 +54,7 @@ It goes online only to check for updates, to download a language you ask for, to
 ## Good to know
 
 - Private translation needs a 64-bit ARM phone. Voice typing does not work on 32-bit phones. Everything else works on both.
-- Accuracy is measured with simulated thumbs on sentences the engine has never seen (`engine/tests/human.rs`). At a normal pace, 95 of 100 English words are right after Space, and a swipe finds the right word first 97 times in 100. Real thumbs differ.
+- Simulated typing tests live in `engine/tests/human.rs`. Results on physical devices vary.
 - Private translation uses small models. They are quick and private, but make more mistakes than the large online services.
 - Emoji you send are drawn by the app that receives them.
 - Some phones keep a strip at the screen edge for their Back gesture. Start a swipe on Delete from the middle of the key.
@@ -75,28 +82,3 @@ pwsh tools/build-native.ps1
 ## Licence
 
 1-key is free software under the [GPL-3.0](LICENSE). It is built on the work of many others, thanked in [NOTICE.md](NOTICE.md).
-## Screenshots
-
-The screens below were captured with version 1.0.2 installed, except the update sheet, which shows the update from 1.0.2 to 1.0.3.
-
-**Keyboard**  
-<img src="docs/872_6_zr7x.jpg" width="240" alt="1-key keyboard screenshot (captured with version 1.0.2 installed)">
-
-**Keyboard**  
-<img src="docs/873_5_o4ur.jpg" width="240" alt="1-key keyboard screenshot (captured with version 1.0.2 installed)">
-
-**More tools**  
-<img src="docs/877_1_ik74.jpg" width="240" alt="1-key more tools screenshot (captured with version 1.0.2 installed)">
-
-**Translation**  
-<img src="docs/876_2_uiqd.jpg" width="240" alt="1-key translation screenshot (captured with version 1.0.2 installed)">
-
-**Settings**  
-<img src="docs/874_3_8leo.jpg" width="240" alt="1-key settings screenshot (captured with version 1.0.2 installed)">
-
-**About — version 1.0.2 installed**  
-<img src="docs/875_4_1fhy.jpg" width="240" alt="1-key About screen showing version 1.0.2 installed">
-
-**Update sheet — 1.0.2 to 1.0.3**  
-<img src="docs/880_0_yzjr.jpg" width="240" alt="1-key update sheet showing the update from version 1.0.2 to 1.0.3">
-
