@@ -144,7 +144,7 @@ fun View.repeatWhileHeld(action: () -> Unit) {
 /** Every emoji by group, with recent ones first, skin tones on a long press, and search. */
 class EmojiPanel(
     private val ui: Ui, private val store: EmojiStore, private val prefs: Prefs,
-    private val onEmoji: (String) -> Unit, onSearch: () -> Unit, onLetters: () -> Unit, onDelete: () -> Unit,
+    private val onMedia: (Boolean) -> Unit, private val onEmoji: (String) -> Unit, onSearch: () -> Unit, onLetters: () -> Unit, onDelete: () -> Unit,
 ) : FrameLayout(ui.context) {
     private val groups = linkedMapOf(
         "Recent" to Icon.CLOCK, "Smileys & Emotion" to Icon.EMOJI, "People & Body" to Icon.PERSON,
@@ -202,11 +202,56 @@ class EmojiPanel(
         addView(ui.column(
             strip.sized(MATCH, ui.px(42)),
             list.sized(MATCH, 0, 1f),
-            ui.row(ui.chip("abc", onClick = onLetters).sized(ui.px(64), ui.px(36)), View(context).sized(0, 1, 1f),
-                ui.chip(":-)") { manager.scrollToPositionWithOffset(starts.getValue(FACES), 0); post(::mark) }.apply { contentDescription = FACES }.sized(ui.px(64), ui.px(36)),
-                View(context).sized(0, 1, 1f), delete.sized(ui.px(64), ui.px(38))),
+            ui.row(
+                ui.chip("ABC", onClick = onLetters).sized(0, ui.px(40), 1f),
+                ui.chip("GIF") { onMedia(true) }.sized(0, ui.px(40), 1f),
+                ui.iconButton(Icon.STICKER, "Stickers") { onMedia(false) }.sized(0, ui.px(40), 1f),
+                ui.chip(":-)") { manager.scrollToPositionWithOffset(starts.getValue(FACES), 0); post(::mark) }.apply { contentDescription = FACES }.sized(0, ui.px(40), 1f),
+                delete.sized(0, ui.px(40), 1f)),
         ).apply { setPadding(ui.px(6), ui.px(3), ui.px(6), ui.px(4)) }, MATCH, MATCH)
         mark()
+    }
+
+    private var startX = 0f
+    private var startY = 0f
+    private var swiping = false
+
+    override fun onInterceptTouchEvent(event: android.view.MotionEvent): Boolean {
+        when (event.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                startX = event.x
+                startY = event.y
+                swiping = false
+            }
+            android.view.MotionEvent.ACTION_MOVE -> {
+                val dx = kotlin.math.abs(event.x - startX)
+                if (tones == null && dx > ui.px(18) && dx > 1.6f * kotlin.math.abs(event.y - startY)) {
+                    swiping = true
+                    return true
+                }
+            }
+        }
+        return super.onInterceptTouchEvent(event)
+    }
+
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (!swiping) return super.onTouchEvent(event)
+        if (event.actionMasked == android.view.MotionEvent.ACTION_UP) {
+            val dx = event.x - startX
+            if (kotlin.math.abs(dx) >= ui.px(32)) {
+                val positions = starts.values.toList()
+                val first = manager.findFirstVisibleItemPosition()
+                val index = positions.indexOfLast { it <= first }.coerceAtLeast(0)
+                val next = (index + if (dx < 0) 1 else -1).coerceIn(0, positions.lastIndex)
+                list.stopScroll()
+                manager.scrollToPositionWithOffset(positions[next], 0)
+                post(::mark)
+            }
+            swiping = false
+        }
+        if (event.actionMasked == android.view.MotionEvent.ACTION_CANCEL) swiping = false
+        return true
     }
 
     private fun fill() {

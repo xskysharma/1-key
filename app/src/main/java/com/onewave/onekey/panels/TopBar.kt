@@ -21,7 +21,8 @@ enum class Tool(val label: String, val icon: Icon) {
     VOICE("Voice typing", Icon.MIC),
     SEARCH("Search", Icon.SEARCH),
     MEANING("Meaning", Icon.BOOK),
-    ASK("Ask AI", Icon.SPARK),
+    WRITE("Writing tools", Icon.SPARK),
+    LANGUAGE("Languages", Icon.GLOBE),
     EMOJI("Emoji", Icon.EMOJI),
     EDIT("Edit text", Icon.EDIT),
     UNDO("Undo", Icon.UNDO),
@@ -49,6 +50,8 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     }
 
     private val menu = ui.iconButton(Icon.TOOLS, "Tools") { actions.onToolsPanel(!open) }
+    private val language = ui.iconButton(Icon.GLOBE, "Switch language", 20) { actions.onTool(Tool.LANGUAGE) }
+    private val writing = ui.iconButton(Icon.SPARK, "Writing tools", 21) { actions.onTool(Tool.WRITE) }
     private val middle = FrameLayout(ui.context)
     private val words = LinearLayout(ui.context).apply { gravity = Gravity.CENTER_VERTICAL }
     private val quick = LinearLayout(ui.context).apply {
@@ -109,31 +112,58 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
             setOnClickListener { v -> (v.tag as? Emoji)?.let { actions.onEmoji(it.text) } }
         }
     }
+    private var pinned = false
     private var expanded = false
+    private var idle = true
+    private var hidden = false
     private var content: View = words
     private val arrow = ui.iconButton(Icon.LEFT, "Expand toolbar", 18) {
-        if (open) actions.onToolsPanel(false) else setExpanded(!expanded)
+        if (open) actions.onToolsPanel(false) else {
+            val showing = expanded || (idle && !hidden)
+            hidden = showing
+            pinned = !showing
+            setExpanded(pinned)
+            render()
+        }
     }.apply { background = ui.glass(20, ui.theme.key, edge = false) }
 
     fun collapse() {
-        if (expanded) setExpanded(false)
+        hidden = false
+        if (expanded && !pinned) setExpanded(false)
     }
 
     private fun setExpanded(show: Boolean) {
         if (expanded == show) return
         expanded = show
-        arrow.setImageDrawable(IconDrawable(if (show) Icon.RIGHT else Icon.LEFT, ui.px(18), ui.theme.text))
-        arrow.contentDescription = if (show) "Collapse toolbar" else "Expand toolbar"
         render()
     }
 
+    private var lastArrow: Boolean? = null
     // Keep candidates up to date behind the toolbar, including late dictionary results.
     private fun render() {
-        quick.visibility = if (expanded) View.VISIBLE else View.INVISIBLE
-        words.visibility = if (!expanded && content === words) View.VISIBLE else View.INVISIBLE
-        offers.visibility = if (!expanded && content === offers) View.VISIBLE else View.GONE
-        many.visibility = if (!expanded && content === many) View.VISIBLE else View.GONE
+        val tools = expanded || (idle && !hidden)
+        if (lastArrow != tools) {
+            arrow.setImageDrawable(IconDrawable(if (tools) Icon.RIGHT else Icon.LEFT, ui.px(18), ui.theme.text))
+            lastArrow = tools
+        }
+        arrow.contentDescription = if (tools) "Collapse toolbar" else "Expand toolbar"
+        arrow.visibility = if (open) View.GONE else View.VISIBLE
+        language.visibility = if (open) View.GONE else View.VISIBLE
+        writing.visibility = if (tools || open || restricted) View.GONE else View.VISIBLE
+        quick.visibility = if (tools) View.VISIBLE else View.INVISIBLE
+        words.visibility = if (!tools && content === words) View.VISIBLE else View.INVISIBLE
+        offers.visibility = if (!tools && content === offers) View.VISIBLE else View.GONE
+        many.visibility = if (!tools && content === many) View.VISIBLE else View.GONE
     }
+
+    var restricted = false
+        set(value) {
+            field = value
+            for ((tool, button) in buttons) {
+                button.visibility = if (value && tool !in listOf(Tool.SETTINGS)) View.GONE else View.VISIBLE
+            }
+            render()
+        }
 
     var open = false
         set(value) {
@@ -141,14 +171,19 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
             menu.setImageDrawable(IconDrawable(if (value) Icon.CLOSE else Icon.TOOLS, ui.px(22), ui.theme.text))
             menu.contentDescription = if (value) "Close tools" else "Tools"
             if (value) { content = words; labels.forEach { it.text = ""; it.isClickable = false; it.isLongClickable = false }; faces.forEach { it.visibility = View.GONE }; lines.forEach { it.visibility = View.INVISIBLE } }
+            idle = true
+            hidden = false
+            pinned = false
             setExpanded(value)
+            render()
             if (!value) current = null
         }
 
     init {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(ui.px(6), ui.px(2), ui.px(6), 0)
-        addView(menu.sized(ui.px(44), ui.px(40)))
+        addView(menu.sized(ui.px(38), ui.px(42)))
+        addView(language.sized(ui.px(36), ui.px(42)))
         labels.forEachIndexed { i, label ->
             if (i > 0) words.addView(View(context).apply { setBackgroundColor(ui.theme.edge); lines += this }.sized(maxOf(1, ui.px(1)), ui.px(18)))
             words.addView(label.sized(0, MATCH, 1f))
@@ -157,7 +192,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         val shortcuts = when (toolbar) {
             "edit" -> listOf(Tool.UNDO, Tool.REDO, Tool.CLIPBOARD, Tool.EDIT, Tool.GRAMMAR, Tool.SETTINGS)
             "compact" -> listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.VOICE, Tool.SETTINGS)
-            else -> listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.GRAMMAR, Tool.VOICE, Tool.SEARCH, Tool.SETTINGS)
+            else -> listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.WRITE, Tool.VOICE, Tool.SETTINGS)
         }
         for (tool in shortcuts) {
             val button = ui.iconButton(tool.icon, tool.label) {
@@ -173,13 +208,15 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         many.addView(choices, android.view.ViewGroup.LayoutParams(WRAP, MATCH))
         middle.addView(many, MATCH, MATCH)
         addView(middle.sized(0, MATCH, 1f))
-        addView(arrow.sized(ui.px(40), ui.px(40)))
+        addView(writing.sized(ui.px(36), ui.px(42)))
+        addView(arrow.sized(ui.px(38), ui.px(40)))
         showWords(emptyList(), emptyList())
     }
 
     /** Chinese and Japanese have many words for one sound, so this row scrolls. */
     fun showMany(found: List<String>) {
         if (open) return
+        idle = false
         content = many
         render()
         many.scrollTo(0, 0)
@@ -198,18 +235,20 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
 
     fun showWords(found: List<String>, emojis: List<Emoji>) {
         if (open) return
+        idle = found.isEmpty() && emojis.isEmpty()
         content = words
         render()
         labels.forEachIndexed { i, label ->
             val next = found.getOrElse(i) { "" }
             if (label.text != next) label.text = next
             label.isLongClickable = next.isNotEmpty()
-            label.isClickable = i < found.size
+            label.isClickable = next.isNotEmpty()
+            label.visibility = if (next.isEmpty()) View.GONE else View.VISIBLE
         }
-        lines.forEachIndexed { i, line -> line.visibility = if (found.size > i + 1) View.VISIBLE else View.INVISIBLE }
+        lines.forEachIndexed { i, line -> line.visibility = if (found.size > i + 1) View.VISIBLE else View.GONE }
         faces.forEachIndexed { i, face ->
             val e = emojis.getOrNull(i)
-            face.visibility = if (e == null) View.GONE else View.VISIBLE
+            face.visibility = if (e == null || i > 0 && found.size > 1) View.GONE else View.VISIBLE
             if (face.tag != e) face.setImageDrawable(null)
             face.tag = e
             face.contentDescription = e?.text
@@ -238,6 +277,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
 
     private fun offer(icon: Icon, text: String, spoken: String, onTap: () -> Unit) {
         if (open) return
+        idle = false
         content = offers
         render()
         part.visibility = View.GONE
