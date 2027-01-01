@@ -127,6 +127,13 @@ class Prefs(context: Context) {
     var updateFound by text("")
     /** The version the user chose to install later. */
     var updateLater by text("")
+    var updateMetadata by text("")
+    var updateLaterUntil: Long
+        get() = store.getLong("updateLaterUntil", 0)
+        set(value) = store.edit().putLong("updateLaterUntil", value).apply()
+    var lastUpdateAttempt: Long
+        get() = store.getLong("lastUpdateAttempt", 0)
+        set(value) = store.edit().putLong("lastUpdateAttempt", value).apply()
     var lastUpdateCheck: Long
         get() = store.getLong("lastUpdateCheck", 0)
         set(value) = store.edit().putLong("lastUpdateCheck", value).apply()

@@ -65,6 +65,7 @@ import com.onewave.onekey.engine.Service
 import com.onewave.onekey.engine.Tongues
 import com.onewave.onekey.engine.VoiceModels
 import com.onewave.onekey.ime.OneKeyService
+import com.onewave.onekey.keyboard.Colours
 import com.onewave.onekey.keyboard.Icon
 import com.onewave.onekey.keyboard.KeyboardTheme
 import com.onewave.onekey.keyboard.Language
@@ -177,19 +178,23 @@ private fun SettingsActivity.Updates() {
                 release = it
                 status = if (it != null) "Version ${it.version} is ready." else if (asked) "You have the newest version." else ""
                 // A version put off with Later does not open by itself again.
-                if (it != null && (asked || prefs.updateLater != it.version)) sheet = true
+                if (it != null && (asked || prefs.updateLater != it.version || System.currentTimeMillis() >= prefs.updateLaterUntil)) sheet = true
             }.onFailure { if (asked) status = if (it.message == "Not found.") "No release has been published yet." else it.message ?: "The check did not work." }
         }
     }
     fun install(found: Updater.Release) {
+        if (!packageManager.canRequestPackageInstalls()) {
+            runCatching { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) }
+                .onFailure { status = "Allow 1-key to install updates in Android settings." }
+            return
+        }
         busy = true
         progress = 0
-        scope.launch {
+        status = "Downloading…"; scope.launch {
             val done = withContext(Dispatchers.IO) {
                 runCatching {
-                    status = "Downloading\u2026"
                     val file = updater.fetch(found) { progress = it }
-                    updater.install(file, Intent(applicationContext, InstallActivity::class.java))
+                    updater.install(found, file, Intent(applicationContext, InstallActivity::class.java))
                 }
             }
             busy = false
@@ -201,7 +206,7 @@ private fun SettingsActivity.Updates() {
         checkNow = false
         if (asked || prefs.updateChecks && (prefs.updateFound.isNotEmpty() || System.currentTimeMillis() - prefs.lastUpdateCheck > 86_400_000L)) check(asked)
     }
-    release?.let { found -> if (sheet) UpdateSheet(found, if (busy || progress > 0) status else "", progress, busy, { sheet = false; prefs.updateLater = found.version }) { install(found) } }
+    release?.let { found -> if (sheet) UpdateSheet(found, if (busy || progress > 0) status else "", progress, busy, { sheet = false; prefs.updateLater = found.version; prefs.updateLaterUntil = System.currentTimeMillis() + 86_400_000L }) { install(found) } }
 
     val deep = c(glass.deep)
     val clock = LocalClock.current
@@ -254,11 +259,23 @@ fun SettingsActivity.LookPage(part: Int) {
             Choice(listOf("system" to "Automatic", "light" to "Light", "dark" to "Dark"), prefs.brightness) { set { prefs.brightness = it } }
             Spacer(Modifier.height(12.dp))
             val dark = glass.dark
-            KeyboardTheme.all.map { if (dark) it.first else it.second }.chunked(5).forEach { line ->
-                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                    for (theme in line) Orb(theme, !prefs.wallpaperColours && theme.name == prefs.accent, Modifier.weight(1f)) { set { prefs.accent = theme.name; prefs.wallpaperColours = false } }
+            Choice(listOf("satin" to "Satin", "glass" to "Glass"), prefs.keyMaterial) { set { prefs.keyMaterial = it } }
+            Spacer(Modifier.height(12.dp))
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val columns = if (maxWidth >= 520.dp) 3 else 2
+                val themes = KeyboardTheme.all.map { pair ->
+                    (if (dark) pair.first else pair.second).let { if (prefs.keyMaterial == "satin") it.asSatin() else it }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    themes.chunked(columns).forEach { line ->
+                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+                            for (theme in line) ThemeTile(theme, !prefs.wallpaperColours && theme.name == prefs.accent, Modifier.weight(1f)) { set { prefs.accent = theme.name; prefs.wallpaperColours = false } }
+                            repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
                 }
             }
+            Spacer(Modifier.height(12.dp))
             Tiles {
                 Toggle(Icon.THEME, "Your own colour", "Any shade, always easy to read.", prefs.accent == "Custom" && !prefs.wallpaperColours) { on -> set { prefs.accent = if (on) "Custom" else "Royal"; prefs.wallpaperColours = false } }
                 if (Build.VERSION.SDK_INT >= 31) Toggle(Icon.SPARK, "Match wallpaper", "Follows your home screen.", prefs.wallpaperColours) { set { prefs.wallpaperColours = it } }
@@ -358,17 +375,36 @@ private fun SettingsActivity.EmojiSettings() {
     )
 }
 
-/** A drop of coloured glass. */
+/** A compact miniature of the actual key material rather than an abstract colour dot. */
 @Composable
-private fun Orb(theme: KeyboardTheme, chosen: Boolean, modifier: Modifier, onPick: () -> Unit) {
-    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    Column(modifier.sinks(source).clickable(source, null, role = Role.RadioButton, onClick = onPick).semantics { selected = chosen }, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier.size(54.dp).border(2.dp, if (chosen) c(glass.text) else Color.Transparent, RoundedCornerShape(50)).padding(5.dp).clip(RoundedCornerShape(50))
-                .background(Brush.linearGradient(listOf(c(theme.fill), Color(theme.glowRight).copy(alpha = 1f)))).background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.6f), Color.Transparent), androidx.compose.ui.geometry.Offset(38f, 30f), 70f)),
-            Alignment.Center,
-        ) { if (chosen) Box(Modifier.size(24.dp).clip(RoundedCornerShape(50)).background(c(theme.fill)), Alignment.Center) { Glyph(Icon.CHECK, c(theme.onFill), 16) } }
-        Text(theme.name, Modifier.padding(top = 4.dp), c(glass.text), fontSize = 12.sp, maxLines = 1)
+private fun ThemeTile(theme: KeyboardTheme, chosen: Boolean, modifier: Modifier, onPick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(modifier.clip(shape).background(c(glass.solid))
+        .border(if (chosen) 2.dp else 1.dp, c(if (chosen) glass.accent else glass.edge), shape)
+        .clickable(role = Role.RadioButton, onClick = onPick).semantics { selected = chosen }
+        .padding(9.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.fillMaxWidth().height(90.dp).clip(RoundedCornerShape(13.dp)).background(c(theme.solidBack))
+            .drawBehind {
+                val gap = size.width * 0.025f
+                val w = (size.width - gap * 11f) / 10f
+                val h = (size.height - gap * 5f) / 4f
+                val radius = androidx.compose.ui.geometry.CornerRadius(w * 0.23f)
+                for (row in 0..2) {
+                    val n = 10 - row
+                    val x = (size.width - (w * n + gap * (n - 1))) / 2f
+                    for (i in 0 until n) drawRoundRect(c(Colours.over(theme.key, theme.solidBack)),
+                        androidx.compose.ui.geometry.Offset(x + i * (w + gap), gap + row * (h + gap)),
+                        androidx.compose.ui.geometry.Size(w, h), radius)
+                }
+                val y = gap + 3 * (h + gap)
+                drawRoundRect(c(Colours.over(theme.specialKey, theme.solidBack)), androidx.compose.ui.geometry.Offset(gap, y), androidx.compose.ui.geometry.Size(w * 2 + gap, h), radius)
+                drawRoundRect(c(Colours.over(theme.key, theme.solidBack)), androidx.compose.ui.geometry.Offset(w * 2 + gap * 3, y), androidx.compose.ui.geometry.Size(w * 5 + gap * 4, h), radius)
+                drawRoundRect(c(theme.fill), androidx.compose.ui.geometry.Offset(size.width - w * 2 - gap * 2, y), androidx.compose.ui.geometry.Size(w * 2 + gap, h), radius)
+            })
+        Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(theme.name, Modifier.weight(1f), c(glass.text), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            if (chosen) Glyph(Icon.CHECK, c(glass.accent), 20)
+        }
     }
 }
 
@@ -629,12 +665,23 @@ fun SettingsActivity.ToolsPage(part: Int) {
         }, Modifier.padding(12.dp), c(glass.hint), fontSize = 14.sp, lineHeight = 20.sp)
         Heading("Clipboard")
         Tiles {
-            Toggle(Icon.CLIPBOARD, "Keep what I copy", "Private text is never kept.", prefs.clipboard) { set { prefs.clipboard = it } }
+            Toggle(Icon.CLIPBOARD, "Keep what I copy", "Only while typing in an eligible field; sensitive copies are skipped.", prefs.clipboard) { set { prefs.clipboard = it } }
         }
         if (prefs.clipboard) {
             Heading("Forget copies after")
             Choice(listOf("1" to "1 hour", "24" to "1 day", "168" to "1 week"), prefs.clipboardHours.toString()) { set { prefs.clipboardHours = it.toInt() } }
         }
+        var clearClipboard by remember { mutableStateOf(false) }
+        Card { Line(Icon.BIN, "Clear clipboard history", "Deletes all saved copies, including pins.", { clearClipboard = true }) }
+        if (clearClipboard) androidx.compose.material3.AlertDialog(
+            containerColor = c(glass.solid), onDismissRequest = { clearClipboard = false },
+            title = { Text("Clear all saved copies?", color = c(glass.text)) },
+            text = { Text("Pinned items will be removed too. Android’s system clipboard is not changed.", color = c(glass.hint)) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = {
+                OneKeyService.clearClipboard(this@ToolsPage); clearClipboard = false; say("Saved clipboard history cleared")
+            }) { Text("Clear all", color = c(glass.accent)) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { clearClipboard = false }) { Text("Cancel") } }
+        )
         Heading("Writing tools · Browser assistant")
         Choice(listOf("duck" to "Duck.ai", "lumo" to "Lumo by Proton"), prefs.assistant) { set { prefs.assistant = it } }
         Heading("Meaning opens")

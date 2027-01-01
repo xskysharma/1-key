@@ -102,7 +102,13 @@ fun clipboardPanel(ui: Ui, store: ClipboardStore, prefs: Prefs, onPaste: (String
     return ui.column(
         header.sized(MATCH, ui.px(42)),
         FrameLayout(ui.context).apply { addView(list, MATCH, MATCH); addView(empty, MATCH, MATCH) }.sized(MATCH, 0, 1f),
-    ).apply { setPadding(ui.px(2), 0, ui.px(2), ui.px(4)) }
+    ).apply {
+        setPadding(ui.px(2), 0, ui.px(2), ui.px(4))
+        addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) { store.onChange = refresh; refresh() }
+            override fun onViewDetachedFromWindow(v: View) { if (store.onChange === refresh) store.onChange = null }
+        })
+    }
 }
 
 enum class Edit { LEFT, RIGHT, UP, DOWN, HOME, END, SELECT, SELECT_ALL, COPY, CUT, PASTE, UNDO, REDO, DELETE }

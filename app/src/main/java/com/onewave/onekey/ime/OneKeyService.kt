@@ -144,12 +144,15 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
 
     /** True while the phone waits for its first unlock after a restart. */
     private var locked = false
+    private var clipboardEditor = false
+    private fun clipboardAllowed() = clipboardEditor && !locked && !private && !literal && !editorMode.numeric && !prefs.incognito &&
+        (currentInputEditorInfo?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0
 
     private fun openStores() {
         locked = getSystemService(android.os.UserManager::class.java)?.isUserUnlocked == false
         prefs = Prefs(this)
         feel = Feel(this, prefs)
-        clipboard = ClipboardStore(this, prefs).also { if (!locked) it.start() }
+        clipboard = ClipboardStore(this, prefs, ::clipboardAllowed).also { if (!locked) it.start() }
         shortcuts = Shortcuts(prefs)
         language = Language.find(prefs.language)
     }
@@ -305,9 +308,20 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
 
     override fun onEvaluateFullscreenMode() = false
 
+    override fun onStartInput(info: EditorInfo, restarting: Boolean) {
+        clipboardEditor = false
+        super.onStartInput(info, restarting)
+    }
+
+    override fun onFinishInput() {
+        clipboardEditor = false
+        super.onFinishInput()
+    }
+
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
+        clipboardEditor = false
         super.onStartInputView(info, restarting)
-        try { begin(info) } catch (e: Exception) { runCatching(::recover) }
+        try { begin(info) } catch (e: Exception) { clipboardEditor = false; runCatching(::recover) }
     }
 
     private var facesWanted = false
@@ -353,6 +367,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         deck?.bar?.open = false
         selecting = false
         editorMode = FieldMode.from(info.inputType, listOfNotNull(info.hintText, info.label, info.fieldName).joinToString(" "), prefs.compatibleFields)
+        clipboardEditor = true
         deck?.bar?.restricted = password || editorMode.numeric
         selected = info.initialSelStart >= 0 && info.initialSelStart != info.initialSelEnd
         val type = editorMode.type
@@ -402,8 +417,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         }
         // The theme and every other choice may have changed in settings.
         prefs.languageList().let { if (language.code != prefs.language && prefs.language in it) setLanguage(prefs.language) }
-        if (prefs.updateChecks && System.currentTimeMillis() - prefs.lastUpdateCheck > DAY) {
-            prefs.lastUpdateCheck = System.currentTimeMillis()
+        if (!locked && !private && prefs.updateChecks && System.currentTimeMillis() - prefs.lastUpdateCheck > DAY && System.currentTimeMillis() - prefs.lastUpdateAttempt > 900_000L) {
+            prefs.lastUpdateAttempt = System.currentTimeMillis()
             worker(downloads) { if (runCatching { Updater(applicationContext).check() }.getOrNull() != null) main.post { toast("A new version of 1-key is ready in settings") } }
         }
     }
@@ -412,6 +427,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     private var offeredAt = 0L
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        clipboardEditor = false
         super.onFinishInputView(finishingInput)
         closeVoice()
         closeInner(restore = false)
@@ -1205,13 +1221,14 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     override fun onTool(tool: Tool) {
         if (glides.pending) return glides.defer { onTool(tool) }
         if (!allowed(tool)) return
+        if (tool == Tool.CLIPBOARD && !clipboardAllowed()) return toast("Clipboard history is unavailable in private fields")
         val deck = deck ?: return
         commitWord(correct = false)
         closeVoice()
         closeInner()
         feel.press(Kind.TEXT, keys)
         when (tool) {
-            Tool.CLIPBOARD -> { deck.bar.open = true; deck.bar.current = tool; deck.showPanel(clipboardPanel(deck.ui, clipboard, prefs) { input?.commitText(it, 1) }) }
+            Tool.CLIPBOARD -> { deck.bar.open = true; deck.bar.current = tool; deck.showPanel(clipboardPanel(deck.ui, clipboard, prefs) { if (clipboardAllowed()) input?.commitText(it, 1) }) }
             Tool.UNDO, Tool.REDO -> {
                 undo = null
                 edit(if (tool == Tool.UNDO) Edit.UNDO else Edit.REDO)
@@ -2006,6 +2023,13 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     companion object {
         /** Settings run in the same app, so they can reach the keyboard directly. */
         private var running: OneKeyService? = null
+
+        fun clearClipboard(context: android.content.Context) {
+            val service = running
+            if (service != null && !service.locked) service.clipboard.clearAll()
+            else if (context.getSystemService(android.os.UserManager::class.java)?.isUserUnlocked != false)
+                ClipboardStore(context.applicationContext, Prefs(context.applicationContext)).clearAll()
+        }
 
         fun forgetAll(context: android.content.Context) {
             context.filesDir.listFiles { f -> f.name.startsWith("learned") }?.forEach(File::delete)

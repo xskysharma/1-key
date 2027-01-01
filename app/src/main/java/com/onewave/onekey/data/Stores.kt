@@ -4,6 +4,9 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.util.AtomicFile
 import com.onewave.onekey.settings.Prefs
 import org.json.JSONArray
 import org.json.JSONObject
@@ -12,29 +15,67 @@ import java.io.File
 data class Clip(val text: String, val time: Long, val pinned: Boolean)
 
 /** Copied text, kept only on this phone. Anything an app marks as sensitive is never kept. */
-class ClipboardStore(private val context: Context, private val prefs: Prefs) {
+class ClipboardStore(
+    private val context: Context,
+    private val prefs: Prefs,
+    private val canCapture: () -> Boolean = { false },
+) {
     private val manager = context.getSystemService(ClipboardManager::class.java)
-    private val file = File(context.filesDir, "clipboard.json")
+    private val file = AtomicFile(File(context.filesDir, "clipboard.json"))
+    private val main = Handler(Looper.getMainLooper())
+    private var started = false
     private val listener = ClipboardManager.OnPrimaryClipChangedListener { keep() }
     private var clips: List<Clip> = read()
+    private val expire = Runnable { prune(); scheduleExpiry() }
     var onChange: (() -> Unit)? = null
 
-    fun start() = manager.addPrimaryClipChangedListener(listener)
-    fun stop() = manager.removePrimaryClipChangedListener(listener)
-
-    fun all(): List<Clip> {
-        val oldest = System.currentTimeMillis() - prefs.clipboardHours * 3_600_000L
-        val fresh = clips.filter { it.pinned || it.time >= oldest }
-        if (fresh.size != clips.size) save(fresh)
-        return clips.sortedWith(compareByDescending<Clip> { it.pinned }.thenByDescending { it.time })
+    fun start() {
+        if (started) return
+        started = true
+        manager.addPrimaryClipChangedListener(listener)
+        prune()
+        scheduleExpiry()
+    }
+    fun stop() {
+        if (started) manager.removePrimaryClipChangedListener(listener)
+        started = false
+        main.removeCallbacks(expire)
+        onChange = null
     }
 
-    /** Text copied within the last minute, offered in the top bar. */
-    fun justCopied() = if (!prefs.clipboard || prefs.incognito) null else
-        clips.maxByOrNull { it.time }?.takeIf { !com.onewave.onekey.ime.Sensitive.code(it.text) && System.currentTimeMillis() - it.time in 0L until 60_000L }
+    private fun bounded(items: List<Clip>, now: Long = System.currentTimeMillis()): List<Clip> =
+        ClipboardRetention.retain(items, now, prefs.clipboardHours)
+
+    private fun prune(notify: Boolean = true) {
+        val fresh = bounded(clips)
+        if (fresh != clips) save(fresh, notify)
+    }
+
+    private fun scheduleExpiry() {
+        main.removeCallbacks(expire)
+        if (!started) return
+        val next = clips.filterNot(Clip::pinned).minOfOrNull { it.time + prefs.clipboardHours.coerceIn(1, 168) * 3_600_000L } ?: return
+        main.postDelayed(expire, (next - System.currentTimeMillis() + 1).coerceIn(1, 60_000L))
+    }
+
+    fun all(): List<Clip> {
+        prune(false)
+        scheduleExpiry()
+        return if (!prefs.clipboard || prefs.incognito || !canCapture()) emptyList()
+        else clips.sortedWith(compareByDescending<Clip> { it.pinned }.thenByDescending { it.time })
+    }
+
+    /** Text copied within the last minute, offered only in an eligible editor. */
+    fun justCopied(): Clip? {
+        prune(false)
+        if (!prefs.clipboard || prefs.incognito || !canCapture()) return null
+        return clips.maxByOrNull { it.time }?.takeIf {
+            !com.onewave.onekey.ime.Sensitive.code(it.text) && System.currentTimeMillis() - it.time in 0L until 60_000L
+        }
+    }
 
     private fun keep() {
-        if (!prefs.clipboard || prefs.incognito) return
+        if (!prefs.clipboard || prefs.incognito || !canCapture()) return
         val clip = runCatching { manager.primaryClip }.getOrNull() ?: return
         val extras = clip.description.extras
         val key = if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE"
@@ -42,30 +83,54 @@ class ClipboardStore(private val context: Context, private val prefs: Prefs) {
         val text = clip.getItemAt(0).text?.toString()?.take(MAX_LENGTH)?.takeIf(String::isNotBlank) ?: return
         if (com.onewave.onekey.ime.Sensitive.code(text)) return
         val pinned = clips.firstOrNull { it.text == text }?.pinned == true
-        save((listOf(Clip(text, System.currentTimeMillis(), pinned)) + clips.filter { it.text != text }).let { list ->
-            list.filter(Clip::pinned) + list.filterNot(Clip::pinned).take(MAX_CLIPS)
-        })
+        save(listOf(Clip(text, System.currentTimeMillis(), pinned)) + clips.filter { it.text != text })
     }
 
-    fun togglePin(clip: Clip) = save(clips.map { if (it.text == clip.text) it.copy(pinned = !it.pinned) else it })
+    fun togglePin(clip: Clip) {
+        if (!clip.pinned && clips.count(Clip::pinned) >= ClipboardRetention.MAX_PINNED) return
+        save(clips.map { if (it.text == clip.text) it.copy(pinned = !it.pinned) else it })
+    }
     fun remove(clip: Clip) = save(clips.filter { it.text != clip.text })
     fun clearUnpinned() = save(clips.filter(Clip::pinned))
+    fun clearAll() = save(emptyList())
 
     private fun read(): List<Clip> = runCatching {
-        val list = JSONArray(file.readText())
+        val list = JSONArray(file.readFully().toString(Charsets.UTF_8))
         List(list.length()) { i -> list.getJSONObject(i).let { Clip(it.getString("text"), it.getLong("time"), it.getBoolean("pinned")) } }
     }.getOrDefault(emptyList())
 
-    private fun save(next: List<Clip>) {
-        clips = next
-        val list = JSONArray(next.map { JSONObject().put("text", it.text).put("time", it.time).put("pinned", it.pinned) })
-        runCatching { file.writeText(list.toString()) }
-        onChange?.invoke()
+    private fun save(next: List<Clip>, notify: Boolean = true) {
+        clips = bounded(next)
+        val list = JSONArray(clips.map { JSONObject().put("text", it.text).put("time", it.time).put("pinned", it.pinned) })
+        runCatching {
+            val out = file.startWrite()
+            try {
+                out.write(list.toString().toByteArray(Charsets.UTF_8))
+                file.finishWrite(out)
+            } catch (e: Exception) {
+                file.failWrite(out)
+                throw e
+            }
+        }
+        scheduleExpiry()
+        if (notify) onChange?.invoke()
     }
 
     private companion object {
-        const val MAX_CLIPS = 40
         const val MAX_LENGTH = 20_000
+    }
+}
+
+/** Pure retention policy, tested without Android storage. */
+internal object ClipboardRetention {
+    const val MAX_PINNED = 40
+    const val MAX_RECENT = 40
+
+    fun retain(items: List<Clip>, now: Long, hours: Int): List<Clip> {
+        val oldest = now - hours.coerceIn(1, 168) * 3_600_000L
+        val sorted = items.sortedByDescending(Clip::time).distinctBy(Clip::text)
+        return sorted.filter(Clip::pinned).take(MAX_PINNED) +
+            sorted.filter { !it.pinned && it.time in oldest..now }.take(MAX_RECENT)
     }
 }
 

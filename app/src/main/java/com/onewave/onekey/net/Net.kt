@@ -74,7 +74,7 @@ object Net {
      * Download to [target], checking size and SHA-256 before the file is given its
      * real name, so a damaged or altered file is never opened.
      */
-    fun download(link: String, target: File, sha256: String, unzip: Boolean, stopped: () -> Boolean = { false }, onBytes: (Long) -> Unit) {
+    fun download(link: String, target: File, sha256: String, unzip: Boolean, stopped: () -> Boolean = { false }, expectedBytes: Long? = null, onBytes: (Long) -> Unit) {
         target.parentFile?.mkdirs()
         val part = File(target.path + ".part")
         val connection = open(link, 30_000)
@@ -89,13 +89,16 @@ object Net {
                         if (stopped()) throw NetError("Stopped.")
                         val n = input.read(buffer)
                         if (n < 0) break
+                        total += n
+                        if (expectedBytes != null && total > expectedBytes) throw NetError("The downloaded file is larger than expected.")
                         digest.update(buffer, 0, n)
                         out.write(buffer, 0, n)
-                        total += n
                         onBytes(total)
                     }
                 }
             }
+            if (stopped()) throw NetError("Stopped.")
+            if (expectedBytes != null && total != expectedBytes) throw NetError("The download is incomplete. Try again.")
             val found = digest.digest().joinToString("") { "%02x".format(it) }
             if (!found.equals(sha256, ignoreCase = true)) throw NetError("The download was damaged. Please try again.")
             if (unzip) {
