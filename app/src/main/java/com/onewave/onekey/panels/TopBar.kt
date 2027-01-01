@@ -75,7 +75,12 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     private val paste = pill()
     /** The useful part of what was offered, such as the number inside a message. */
     private val part = pill()
-    private val offers = ui.row(paste.sized(WRAP, MATCH), part.sized(WRAP, MATCH).apply { (layoutParams as LayoutParams).marginStart = ui.px(6) })
+    private val review = ui.chip("Review", true) { actions.onTool(Tool.GRAMMAR) }.apply {
+        visibility = View.GONE
+        contentDescription = "Review grammar changes"
+        background = ui.glass(24, ui.theme.fill, false)
+    }
+    private val offers = ui.row(review.sized(WRAP, MATCH, margin = ui.px(2)), paste.sized(WRAP, MATCH), part.sized(WRAP, MATCH).apply { (layoutParams as LayoutParams).marginStart = ui.px(6) })
 
     private fun pill() = ui.oneLine(ui.text("", 14)).apply {
         gravity = Gravity.CENTER_VERTICAL
@@ -281,6 +286,11 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         content = offers
         render()
         part.visibility = View.GONE
+        review.visibility = if (icon == Icon.GRAMMAR) View.VISIBLE else View.GONE
+        if (icon == Icon.GRAMMAR && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            review.alpha = 0f
+            review.animate().alpha(1f).setDuration(130).start()
+        }
         paste.maxWidth = Int.MAX_VALUE
         paste.setCompoundDrawablesWithIntrinsicBounds(IconDrawable(icon, ui.px(18), ui.theme.accent), null, null, null)
         paste.text = text

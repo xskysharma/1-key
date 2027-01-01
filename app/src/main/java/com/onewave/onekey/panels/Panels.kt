@@ -154,7 +154,7 @@ class EmojiPanel(
     private val rows = ArrayList<Any>()
     private val starts = LinkedHashMap<String, Int>()
     private val tabs = LinkedHashMap<String, ImageView>()
-    private val columns = (ui.context.resources.configuration.screenWidthDp / 44).coerceIn(5, 24)
+    private val columns = ui.context.resources.configuration.screenWidthDp.let { if (it in 340..419) 8 else (it / 46).coerceIn(5, 24) }
     private val list = RecyclerView(ui.context)
     private val manager = GridLayoutManager(ui.context, columns)
     private var tones: View? = null
@@ -187,26 +187,38 @@ class EmojiPanel(
             override fun onScrolled(view: RecyclerView, dx: Int, dy: Int) = mark()
         })
 
-        // Search and every group share one glass bar, which leaves the most room for emoji.
-        val strip = ui.row(ui.iconButton(Icon.SEARCH, "Search emoji", 20) { onSearch() }.sized(0, MATCH, 1.15f)).apply {
-            background = GlassPill(ui)
-            setPadding(ui.px(4), ui.px(3), ui.px(4), ui.px(3))
+        val strip = ui.row()
+        val categories = HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(strip)
+        }
+        val search = ui.row(
+            ui.iconButton(Icon.SEARCH, "Search emoji", 19) { onSearch() }.sized(ui.px(32), MATCH),
+            ui.oneLine(ui.text("Search", 14)).sized(0, WRAP, 1f)
+        ).apply {
+            background = ui.glass(24, ui.theme.key, false)
+            setOnClickListener { onSearch() }
         }
         for ((name, icon) in groups) {
             if (name !in starts) continue
             val tab = ui.iconButton(icon, name, 20, ui.theme.hint) { manager.scrollToPositionWithOffset(starts.getValue(name), 0); post(::mark) }
             tabs[name] = tab
-            strip.addView(tab.sized(0, MATCH, 1f))
+            strip.addView(tab.sized(ui.px(40), ui.px(40)))
         }
         val delete = ui.iconButton(Icon.DELETE, "Delete", 22) { onDelete() }.apply { repeatWhileHeld(onDelete) }
         addView(ui.column(
-            strip.sized(MATCH, ui.px(42)),
+            ui.row(
+                ui.iconButton(Icon.BACK, "Back to typing", 22, background = ui.glass(22, ui.theme.key, false)) { onLetters() }.sized(ui.px(40), ui.px(40)),
+                search.sized(ui.px(106), ui.px(40), margin = ui.px(4)),
+                categories.sized(0, MATCH, 1f)
+            ).sized(MATCH, ui.px(48)),
             list.sized(MATCH, 0, 1f),
             ui.row(
-                ui.chip("ABC", onClick = onLetters).sized(0, ui.px(40), 1f),
-                ui.chip("GIF") { onMedia(true) }.sized(0, ui.px(40), 1f),
+                ui.chip("ABC", onClick = onLetters).apply { background = ui.glass(20, 0, false); setPadding(0,0,0,0) }.sized(0, ui.px(42), 1f),
+                ui.iconButton(Icon.EMOJI, "Emoji", 23, background = ui.glass(24, ui.theme.key, false)) { manager.scrollToPositionWithOffset(0, 0) }.sized(0, ui.px(42), 1f),
+                ui.chip("GIF") { onMedia(true) }.apply { setPadding(0,0,0,0); background = ui.glass(14, ui.theme.specialKey, false) }.sized(0, ui.px(40), 1f),
                 ui.iconButton(Icon.STICKER, "Stickers") { onMedia(false) }.sized(0, ui.px(40), 1f),
-                ui.chip(":-)") { manager.scrollToPositionWithOffset(starts.getValue(FACES), 0); post(::mark) }.apply { contentDescription = FACES }.sized(0, ui.px(40), 1f),
+                ui.chip(":-)") { manager.scrollToPositionWithOffset(starts.getValue(FACES), 0); post(::mark) }.apply { contentDescription = FACES; setPadding(0,0,0,0); background = ui.glass(14, ui.theme.specialKey, false) }.sized(0, ui.px(40), 1f),
                 delete.sized(0, ui.px(40), 1f)),
         ).apply { setPadding(ui.px(6), ui.px(3), ui.px(6), ui.px(4)) }, MATCH, MATCH)
         mark()
@@ -225,7 +237,7 @@ class EmojiPanel(
             }
             android.view.MotionEvent.ACTION_MOVE -> {
                 val dx = kotlin.math.abs(event.x - startX)
-                if (tones == null && dx > ui.px(18) && dx > 1.6f * kotlin.math.abs(event.y - startY)) {
+                if (startY >= ui.px(51) && tones == null && dx > ui.px(18) && dx > 1.6f * kotlin.math.abs(event.y - startY)) {
                     swiping = true
                     return true
                 }
@@ -275,6 +287,7 @@ class EmojiPanel(
             if (tab.isSelected == (name == current) && tab.tag != null) continue
             tab.tag = true
             tab.isSelected = name == current
+            if (tab.isSelected) tab.post { if (tab.isSelected) tab.requestRectangleOnScreen(android.graphics.Rect(0, 0, tab.width, tab.height), false) }
             tab.background = ui.glass(18, if (tab.isSelected) ui.theme.fill else 0, edge = false)
             tab.setImageDrawable(IconDrawable(groups.getValue(name), ui.px(20), if (tab.isSelected) ui.theme.onFill else ui.theme.text))
         }
@@ -325,7 +338,7 @@ class EmojiPanel(
             if (type == 0) ui.text("", 13, ui.theme.hint, bold = true).apply {
                 setPadding(ui.px(6), ui.px(8), 0, ui.px(4))
                 layoutParams = RecyclerView.LayoutParams(MATCH, WRAP)
-            } else if (type == 1) EmojiCell(ui).apply { layoutParams = RecyclerView.LayoutParams(MATCH, ui.px(44)) }
+            } else if (type == 1) EmojiCell(ui).apply { layoutParams = RecyclerView.LayoutParams(MATCH, ui.px(50)) }
             else ui.oneLine(ui.text("", 15)).apply {
                 gravity = Gravity.CENTER
                 background = ui.glass(12)
@@ -390,7 +403,7 @@ class EmojiCell(private val ui: Ui) : View(ui.context) {
     }
 
     override fun onDraw(canvas: android.graphics.Canvas) {
-        val half = minOf(width, height) * 0.38f
+        val half = minOf(width, height) * 0.425f
         place.set(width / 2f - half, height / 2f - half, width / 2f + half, height / 2f + half)
         picture?.let { canvas.drawBitmap(it, null, place, paint) }
         if (more) canvas.drawCircle(width - 5 * ui.density, height - 5 * ui.density, 1.5f * ui.density, mark)

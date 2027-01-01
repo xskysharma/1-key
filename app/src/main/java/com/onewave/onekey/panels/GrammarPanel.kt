@@ -19,22 +19,44 @@ class GrammarPanel(private val ui: Ui, private val onApply: () -> Unit, private 
     private val notes = ui.text("", 13, ui.theme.hint).apply { setPadding(ui.px(16), 0, ui.px(16), ui.px(12)) }
     private val buttons = ui.row()
 
+    private val preview = ui.chip("Compare") { togglePreview() }
+    private val scroll = ScrollView(context)
+    private var comparison: CharSequence = ""
+    private var corrected = ""
+    private var comparing = false
+
     init {
         orientation = VERTICAL
-        setPadding(ui.px(8), ui.px(2), ui.px(8), ui.px(8))
-        addView(title.apply { gravity = Gravity.CENTER_VERTICAL; setPadding(ui.px(8), 0, 0, 0) }.sized(MATCH, ui.px(34)))
-        val card = ScrollView(context).apply {
-            background = ui.glass(18)
-            addView(ui.column(body, notes))
-        }
-        addView(card.sized(MATCH, 0, 1f, ui.px(2)))
-        addView(buttons.sized(MATCH, ui.px(48)))
+        val gap = ui.px(8)
+        setPadding(gap, ui.px(4), gap, gap)
+        background = ui.glass(28, ui.theme.solidBack, false)
+        title.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        title.gravity = Gravity.CENTER_VERTICAL
+        title.setPadding(gap, 0, 0, 0)
+        preview.visibility = View.GONE
+        preview.background = ui.glass(24, ui.theme.specialKey, false)
+        addView(ui.row(ui.oneLine(title).sized(0, MATCH, 1f), preview.sized(WRAP, ui.px(40))).sized(MATCH, ui.px(46)))
+        scroll.background = ui.glass(24, ui.theme.key, false)
+        scroll.addView(ui.column(body, notes))
+        addView(scroll.sized(MATCH, 0, 1f, ui.px(3)))
+        addView(buttons.sized(MATCH, ui.px(50)))
+    }
+
+    private fun togglePreview() {
+        comparing = !comparing
+        preview.text = if (comparing) "Preview" else "Compare"
+        body.text = if (comparing) comparison else corrected
+        scroll.scrollTo(0, 0)
     }
 
     private fun button(label: String, main: Boolean, action: () -> Unit): View =
-        ui.chip(label, main, action).sized(0, ui.px(42), 1f, ui.px(3))
+        ui.chip(label, main, action).apply {
+            background = ui.glass(28, if (main) ui.theme.fill else ui.theme.specialKey, false)
+        }.sized(0, ui.px(44), 1f, ui.px(3))
 
     fun message(heading: String, text: String) {
+        preview.visibility = View.GONE
+        scroll.scrollTo(0, 0)
         title.text = heading
         body.text = text
         notes.text = ""
@@ -61,15 +83,24 @@ class GrammarPanel(private val ui: Ui, private val onApply: () -> Unit, private 
             }
         }
         title.text = if (count == 1) "1 fix found" else "$count fixes found"
-        body.text = text
+        comparison = text
+        corrected = changes.filter { it.kind != Change.Kind.OLD }.joinToString("") { it.text }
+        body.text = corrected
+        preview.visibility = View.VISIBLE
+        preview.alpha = 0f
+        preview.animate().alpha(1f).setDuration(150).start()
         notes.text = reasons.take(4).joinToString("\n") { "\u2022 $it" }
         buttons.removeAllViews()
         buttons.addView(button("Keep mine", false, onClose))
-        buttons.addView(button("Fix all", true, onApply))
+        buttons.addView(button("Apply", true, onApply))
     }
 
     fun applied() {
-        title.text = "Fixed"
+        preview.visibility = View.GONE
+        title.text = "Changes applied"
+        body.text = corrected
+        notes.text = ""
+        scroll.scrollTo(0, 0)
         buttons.removeAllViews()
         buttons.addView(button("Undo", false, onUndo))
         buttons.addView(button("Done", true, onClose))
