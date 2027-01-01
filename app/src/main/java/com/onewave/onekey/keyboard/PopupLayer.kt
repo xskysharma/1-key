@@ -35,6 +35,7 @@ class PopupLayer(context: Context) : View(context) {
 
     /** [key] is in this view's coordinates. */
     fun show(key: RectF, choices: List<String>) {
+        if (choices.isEmpty() || width <= 0) return
         removeCallbacks(dismiss)
         animate().cancel()
         alpha = 1f
@@ -79,7 +80,9 @@ class PopupLayer(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         if (options.isEmpty()) return
-        val radius = if (options.size == 1) cell / 2 else 14 * density
+        val radius = if (options.size == 1) minOf(16 * density, cell / 2) else 14 * density
+        fill.color = Colours.withAlpha(0xFF000000.toInt(), if (theme.dark) 56 else 30)
+        canvas.drawRoundRect(box.left, box.top + density * 2, box.right, box.bottom + density * 2, radius, radius, fill)
         fill.color = theme.solid
         canvas.drawRoundRect(box, radius, radius, fill)
         fill.style = Paint.Style.STROKE

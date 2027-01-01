@@ -237,7 +237,7 @@ class EmojiPanel(
             }
             android.view.MotionEvent.ACTION_MOVE -> {
                 val dx = kotlin.math.abs(event.x - startX)
-                if (startY >= ui.px(51) && tones == null && dx > ui.px(18) && dx > 1.6f * kotlin.math.abs(event.y - startY)) {
+                if (startY >= ui.px(51) && startY < height - ui.px(49) && tones == null && dx > ui.px(18) && dx > 1.6f * kotlin.math.abs(event.y - startY)) {
                     swiping = true
                     return true
                 }
@@ -308,7 +308,7 @@ class EmojiPanel(
             setOnClickListener {
                 // Remember the tone, so the next tap uses it straight away.
                 val saved = prefs.skinTones.split(' ').filter { it.isNotEmpty() && !it.startsWith("${emoji.text}=") }
-                prefs.skinTones = (saved + "${emoji.text}=${tone.text}").joinToString(" ")
+                if (!prefs.incognito) prefs.skinTones = (saved + "${emoji.text}=${tone.text}").joinToString(" ")
                 removeView(tones)
                 send(tone)
                 list.adapter?.notifyDataSetChanged()

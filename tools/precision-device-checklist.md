@@ -1,0 +1,15 @@
+# 1-key 1.0.7 candidate acceptance checks
+
+This is a source candidate, not a signed release.
+
+- Test stock Android and an OEM keyboard window on a phone; test one-handed, landscape, foldable and tablet layouts with number row on and off.
+- Repeat fast alternating-thumb typing, adjacent-letter slips, long-press accents, backspace and cursor gestures. Confirm adaptive touch is opt-in, initially identical to standard geometry, does not learn in private fields, and never changes the visible key labels. It learns only confident touches in memory; it is not a model of the user's true intent.
+- Test glide against intended words in every supported script; compare error rate against v1.0.6 using fixed prompts and record latency. Test unknown words and fast transitions back to taps.
+- Check that predictions stay visible while the standard quick tools are visible. Check the filled smile icon, key spacing, readable themes including custom colours/photo themes, and 200% system font size.
+- In a rich-content editor, select a built-in GIF and verify the actual attachment arrives. In a text-only editor verify the text fallback. No online GIF catalogue is included.
+- Select text in Gmail, Firefox, Instagram, messaging and notes apps. Test grammar, tone and translation review, cancel, apply, undo, and switching editors before results arrive. Test unsupported field types. Tone changes are local rules, not a generative AI model. Translation uses the configured service/model.
+- Dictate questions, spoken punctuation, mid-sentence text, and Hindi/Hinglish. Verify final English punctuation and stopping/switching apps do not insert stale text.
+- Test clipboard history expiry, snippets for saved text/URLs, emoji search, settings, and incognito/private fields.
+- Run project Android JVM and Rust tests. Build and test on actual devices. Use the original signing certificate exclusively; verify certificate against the v1.0.6 public APK before publishing or testing an in-place release upgrade. Never add signing material to the repository.
+
+App-provided formatting controls for rich text (bold, links, attachments and checklists) depend on the host app's editing API; the keyboard must not fake them or replace host controls.

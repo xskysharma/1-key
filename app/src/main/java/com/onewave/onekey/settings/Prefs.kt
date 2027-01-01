@@ -68,6 +68,7 @@ class Prefs(context: Context) {
     var autoSpace by flag(false)
     var backToLetters by flag(true)
     var contacts by flag(false)
+    var adaptiveTouch by flag(false)
     var glide by flag(true)
     var glideTrail by flag(true)
     var glideDelete by flag(true)
@@ -109,6 +110,7 @@ class Prefs(context: Context) {
     var voiceLanguage by text("")
     /** Leave out "um", "uh" and stutters. */
     var tidySpeech by flag(true)
+    var automaticSpeechPunctuation by flag(true)
 
     /** The name of the dictionary that Meaning opens. */
     var dictionary by text("CAMBRIDGE")

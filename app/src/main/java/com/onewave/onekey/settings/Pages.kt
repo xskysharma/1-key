@@ -371,7 +371,7 @@ fun SettingsActivity.TypingPage(part: Int) {
         }
         1 -> Tiles {
             Toggle(Icon.CHECK, "Correct mistakes", "Press Delete to undo the last correction.", prefs.autocorrect) { set { prefs.autocorrect = it } }
-            Toggle(Icon.GRAMMAR, "Grammar fixes", "Tap Review to compare changes, or tap the fix to apply it.", prefs.liveGrammar) { set { prefs.liveGrammar = it } }
+            Toggle(Icon.GRAMMAR, "Grammar fixes", "Review suggested changes before replacing your text.", prefs.liveGrammar) { set { prefs.liveGrammar = it } }
             Heading("Suggestions")
             Toggle(Icon.KEYBOARD, "App compatibility", "Allow local suggestions, grammar and glide in regular text boxes that suppress predictions. Excludes passwords, detected codes and addresses.", prefs.compatibleFields) { set { prefs.compatibleFields = it } }
             Toggle(Icon.SPARK, "Suggest words", "Up to three, above the keys.", value = prefs.suggestions) { set { prefs.suggestions = it } }
@@ -388,6 +388,7 @@ fun SettingsActivity.TypingPage(part: Int) {
             Toggle(Icon.SYMBOL, "Back to letters", "After an apostrophe.", prefs.backToLetters) { set { prefs.backToLetters = it } }
         }
         2 -> Tiles {
+            Toggle(Icon.KEYBOARD, "Adaptive touch", "Adjust nearby letter hit zones using confident taps during this session. No text saved; paused in private fields.", prefs.adaptiveTouch) { set { prefs.adaptiveTouch = it } }
             Toggle(Icon.SHORTCUT, "Glide typing", "Slide from letter to letter.", prefs.glide) { set { prefs.glide = it } }
             if (prefs.glide) Toggle(Icon.SPARK, "Glide trail", "Shows your finger's path.", value = prefs.glideTrail) { set { prefs.glideTrail = it } }
             Toggle(Icon.DELETE, "Swipe on Delete", "Removes whole words.", prefs.glideDelete) { set { prefs.glideDelete = it } }
@@ -490,6 +491,7 @@ fun SettingsActivity.ToolsPage(part: Int) {
     val voices = remember { VoiceModels(applicationContext) }
     Tiles {
         Toggle(Icon.MIC, "Voice formatting", "Say new paragraph, comma, question mark or full stop in English. Pause before a command.", prefs.speechCommands) { set { prefs.speechCommands = it } }
+        Toggle(Icon.MIC, "Automatic punctuation", "Adds sentence capitals and a final full stop or question mark in English.", prefs.automaticSpeechPunctuation) { set { prefs.automaticSpeechPunctuation = it } }
         Toggle(Icon.MIC, "Tidy speech", "Leaves out um, uh and repeated words.", prefs.tidySpeech) { set { prefs.tidySpeech = it } } }
     Spacer(Modifier.height(12.dp))
     Card { for ((code, name) in listOf("hi" to "हिन्दी, Hinglish and اردو", "en" to "English, Español, Português and Italiano", "fr" to "Français and Deutsch", "ar" to "العربية", "bn" to "বাংলা", "ru" to "Русский and Українська", "id" to "Indonesia", "ja" to "日本語", "zh" to "中文", "tr" to "Türkçe", "vi" to "Tiếng Việt", "ko" to "한국어")) {
@@ -502,7 +504,7 @@ fun SettingsActivity.ToolsPage(part: Int) {
         Text(when (prefs.toolbar) {
             "edit" -> "Undo, redo, clipboard, text editing, grammar and settings. Undo and redo depend on the app."
             "compact" -> "Clipboard, translation, voice and settings with larger tap targets."
-            else -> "Clipboard, translation, writing tools, voice and settings. Find search in the tools menu."
+            else -> "Predictions and dictation above a dedicated grammar, GIF, search and writing toolbar. More tools in the menu."
         }, Modifier.padding(12.dp), c(glass.hint), fontSize = 14.sp, lineHeight = 20.sp)
         Heading("Clipboard")
         Tiles {

@@ -67,7 +67,8 @@ class Deck(
         card.background = GlassBackground(theme, context)
         card.addView(fieldSlot.sized(MATCH, WRAP))
         card.addView(faces.sized(MATCH, ui.px(42)))
-        card.addView(bar.sized(MATCH, ui.px(46)))
+        card.addView(bar.sized(MATCH, ui.px(45)))
+        card.addView(bar.quickRail.sized(MATCH, ui.px(40)))
         card.addView(Body().apply {
             addView(keysRow, MATCH, WRAP)
             addView(panelSlot, MATCH, MATCH)
@@ -168,6 +169,12 @@ class Deck(
 
     /** [tall] panels also take the place of the top bar. */
     fun showPanel(view: View, tall: Boolean = false) {
+        popup.hide()
+        keysRow.animate().cancel()
+        panelSlot.animate().cancel()
+        panelSlot.alpha = 1f
+        panelSlot.translationY = 0f
+        bar.panelShowing(true)
         bar.visibility = if (tall) View.GONE else View.VISIBLE
         panelSlot.removeAllViews()
         panelSlot.addView(view, MATCH, MATCH)
@@ -178,7 +185,10 @@ class Deck(
     }
 
     fun showKeys() {
+        bar.panelShowing(false)
         if (!panelOpen) return
+        panelSlot.animate().cancel()
+        popup.hide()
         bar.visibility = View.VISIBLE
         panelSlot.removeAllViews()
         panelSlot.visibility = View.GONE
@@ -218,7 +228,10 @@ class Deck(
     }
 
     private fun appear(view: View) {
-        if (!prefs.animations) return
+        view.animate().cancel()
+        view.alpha = 1f
+        view.translationY = 0f
+        if (!prefs.animations || !android.animation.ValueAnimator.areAnimatorsEnabled()) return
         view.alpha = 0f
         view.translationY = 10 * ui.density
         view.animate().alpha(1f).translationY(0f).setDuration(130).start()

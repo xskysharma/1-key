@@ -60,7 +60,16 @@ pub struct Glide {
 
 /// The keys a word passes, or None if one of its letters has no key.
 pub fn keys_of(word: impl Iterator<Item = char>, key_of: impl Fn(char) -> Option<char>) -> Option<Vec<char>> {
-    let mut keys = word.filter(|c| c.is_alphabetic()).map(key_of).collect::<Option<Vec<char>>>()?;
+    let mut keys = Vec::new();
+    for c in word {
+        // Indic vowels, virama and other combining marks can have real keys.
+        // Ignore punctuation that has no key, but never silently skip an unmapped letter.
+        match key_of(c) {
+            Some(key) => keys.push(key),
+            None if c.is_alphabetic() => return None,
+            None => {}
+        }
+    }
     keys.dedup();
     (keys.len() > 1).then_some(keys)
 }
@@ -133,10 +142,12 @@ impl Glide {
             return Vec::new();
         }
         let near = |p: Point| -> Vec<(char, f32)> {
-            keys.iter()
+            let mut nearby: Vec<_> = keys.iter()
                 .map(|(&c, &k)| (c, distance(k, p)))
                 .filter(|&(_, d)| d <= END_REACH)
-                .collect()
+                .collect();
+            nearby.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+            nearby
         };
         let (starts, finishes) = (near(trace[0]), near(trace[SAMPLES - 1]));
 
@@ -186,7 +197,7 @@ impl Glide {
                 for (word, letters, cost, place) in listed.chain(added) {
                     let room = if hits.len() == count { hits[count - 1].0 } else { f32::INFINITY };
                     if let Some(cost) = look(letters, gaps, cost.unwrap_or_else(|| likely(place)), room) {
-                        let at = hits.partition_point(|h| h.0 <= cost);
+                        let at = hits.partition_point(|h| h.0 < cost || h.0 == cost && h.1 <= word);
                         hits.insert(at, (cost, word));
                         hits.truncate(count);
                     }
@@ -250,6 +261,14 @@ mod glide_tests {
 
     const WORDS: &str = "the to and you hello world keyboard kaise namaste good tomorrow \
                          thanks theek nahi café niño this that there their help held";
+
+    #[test]
+    fn keeps_indic_vowel_signs_and_virama() {
+        let letters = "কিতাবে্";
+        let got = keys_of("কিতাব".chars(), |c| letters.contains(c).then_some(c));
+        assert_eq!(got, Some("কিতাব".chars().collect()));
+        assert!(keys_of("aβ".chars(), |c| (c == 'a').then_some(c)).is_none());
+    }
 
     #[test]
     fn reads_wobbly_paths() {

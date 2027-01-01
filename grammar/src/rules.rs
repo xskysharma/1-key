@@ -143,6 +143,12 @@ impl Rules {
         let verbs = PAST.iter().map(|p| p.0).collect::<Vec<_>>().join("|");
         Rules {
             before: list(&[
+                (r"^why (?:u|you) not (tell|call|ask|inform|message|reply to) (me|us|him|her|them)\b", "why didn't you $1 $2"),
+                (r"\b(tell|inform) (me|us|him|her|them) (?:the )?meeting (?:was )?cancel(?:led|ed)?([.!?]?)$", "$1 $2 the meeting was cancelled$3"),
+                (r"^why (?:u|you) (?:didnt|didn't)\b", "why didn't you"),
+                (r"^can u\b", "can you"),
+                (r"^could u\b", "could you"),
+                (r"^would u\b", "would you"),
                 (r"\byour (the|a|an|so|very|not|welcome|going|right|wrong|late|early|amazing|awesome|joking|kidding)\b", "you're $1"),
                 (r"\b(me and him|him and me)\b", "he and I"),
                 (r"\b(me and her|her and me)\b", "she and I"),

@@ -44,7 +44,7 @@ class Language(
     private val second: Map<String, String> =
         if (code in CAPITALS) emptyMap()
         else if (shift.isEmpty() && !latin) accents.entries.associate { it.key.toString() to it.value.take(1) }
-        else this.rows.flatten().zip(shift.flatMap(::keys)).toMap()
+        else this.rows.zip(shift.map(::keys)).flatMap { (base, alternate) -> base.zip(alternate) }.toMap()
     private val locale = java.util.Locale.forLanguageTag(code.substringBefore('-'))
 
     /** Holding a key always offers its second letter too. */
@@ -213,6 +213,14 @@ class Board(val rows: List<List<Key>>) {
             if (y < k.top) k.top - y else if (y > k.bottom) y - k.bottom else 0f
         } ?: return null
         return row.minByOrNull { k -> if (x < k.left) k.left - x else if (x > k.right) x - k.right else 0f }
+    }
+
+    /** Physical touch response: ordinary gutters remain live; a wide split has a real dead zone. */
+    fun touchAt(x: Float, y: Float): Key? {
+        val key = keyAt(x, y) ?: return null
+        val dx = maxOf(key.left - x, 0f, x - key.right)
+        val dy = maxOf(key.top - y, 0f, y - key.bottom)
+        return key.takeIf { dx <= keyWidth * 0.48f && dy <= rowHeight * 0.42f }
     }
 
     companion object {

@@ -24,6 +24,7 @@ enum class Tool(val label: String, val icon: Icon) {
     WRITE("Writing tools", Icon.SPARK),
     LANGUAGE("Languages", Icon.GLOBE),
     EMOJI("Emoji", Icon.EMOJI),
+    GIF("GIF reactions", Icon.GIF),
     EDIT("Edit text", Icon.EDIT),
     UNDO("Undo", Icon.UNDO),
     REDO("Redo", Icon.REDO),
@@ -49,9 +50,25 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         fun onPaste(text: String)
     }
 
+    private val dualRail = toolbar == "standard"
     private val menu = ui.iconButton(Icon.TOOLS, "Tools") { actions.onToolsPanel(!open) }
     private val language = ui.iconButton(Icon.GLOBE, "Switch language", 20) { actions.onTool(Tool.LANGUAGE) }
-    private val writing = ui.iconButton(Icon.SPARK, "Writing tools", 21) { actions.onTool(Tool.WRITE) }
+    private val writing = if (dualRail) ui.iconButton(Icon.MIC, "Dictation", 20, ui.theme.onFill,
+        ui.glass(20, ui.theme.fill, edge = false)) { actions.onTool(Tool.VOICE) }
+        else ui.iconButton(Icon.SPARK, "Writing tools", 21) { actions.onTool(Tool.WRITE) }
+    /** Always available below the candidate strip in the standard layout. */
+    val quickRail = LinearLayout(ui.context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(ui.px(6), ui.px(1), ui.px(6), ui.px(3))
+        for (tool in listOf(Tool.GRAMMAR, Tool.GIF, Tool.SEARCH, Tool.WRITE)) {
+            addView(ui.iconButton(tool.icon, tool.label, 21, background = ui.glass(16, ui.theme.specialKey)) {
+                actions.onTool(tool)
+            }.sized(0, MATCH, 1f, ui.px(2)))
+        }
+        visibility = if (dualRail) View.VISIBLE else View.GONE
+    }
+    private var panelShowing = false
+    fun panelShowing(show: Boolean) { panelShowing = show; render() }
     private val middle = FrameLayout(ui.context)
     private val words = LinearLayout(ui.context).apply { gravity = Gravity.CENTER_VERTICAL }
     private val quick = LinearLayout(ui.context).apply {
@@ -98,7 +115,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     private val lines = ArrayList<View>(2)
     // Made once and reused, so typing never creates a view.
     private val labels = List(3) {
-        ui.oneLine(ui.text("", 18)).apply {
+        ui.oneLine(ui.text("", 16)).apply {
             typeface = android.graphics.Typeface.DEFAULT
             includeFontPadding = false
             paint.isUnderlineText = false
@@ -146,15 +163,16 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     private var lastArrow: Boolean? = null
     // Keep candidates up to date behind the toolbar, including late dictionary results.
     private fun render() {
-        val tools = expanded || (idle && !hidden)
+        val tools = if (dualRail) open else expanded || (idle && !hidden)
         if (lastArrow != tools) {
             arrow.setImageDrawable(IconDrawable(if (tools) Icon.RIGHT else Icon.LEFT, ui.px(18), ui.theme.text))
             lastArrow = tools
         }
         arrow.contentDescription = if (tools) "Collapse toolbar" else "Expand toolbar"
-        arrow.visibility = if (open) View.GONE else View.VISIBLE
+        arrow.visibility = if (open || dualRail) View.GONE else View.VISIBLE
+        quickRail.visibility = if (dualRail && !open && !restricted && !panelShowing) View.VISIBLE else View.GONE
         language.visibility = if (open) View.GONE else View.VISIBLE
-        writing.visibility = if (tools || open || restricted) View.GONE else View.VISIBLE
+        writing.visibility = if (tools || open || restricted || panelShowing) View.GONE else View.VISIBLE
         quick.visibility = if (tools) View.VISIBLE else View.INVISIBLE
         words.visibility = if (!tools && content === words) View.VISIBLE else View.INVISIBLE
         offers.visibility = if (!tools && content === offers) View.VISIBLE else View.GONE
@@ -213,7 +231,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         many.addView(choices, android.view.ViewGroup.LayoutParams(WRAP, MATCH))
         middle.addView(many, MATCH, MATCH)
         addView(middle.sized(0, MATCH, 1f))
-        addView(writing.sized(ui.px(36), ui.px(42)))
+        addView(writing.sized(ui.px(38), ui.px(38), margin = ui.px(2)))
         addView(arrow.sized(ui.px(38), ui.px(40)))
         showWords(emptyList(), emptyList())
     }

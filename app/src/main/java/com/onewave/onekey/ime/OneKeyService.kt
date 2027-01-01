@@ -129,6 +129,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         (currentInputEditorInfo?.inputType ?: 0) and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0 || inner != null || prefs.incognito || !prefs.learn ||
         (currentInputEditorInfo?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0
     private var lastShift = 0L
+    private val touchProfile = com.onewave.onekey.keyboard.TouchProfile()
 
     // Life cycle ------------------------------------------------------------
 
@@ -194,6 +195,9 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
 
     private fun applyLanguage(view: KeyboardView) = view.apply {
         val now = typing
+        touchLayout = now.code + ":" + prefs.mode + ":" + resources.configuration.orientation + ":" + resources.configuration.screenWidthDp
+        this.touchProfile = this@OneKeyService.touchProfile
+        adaptiveTouch = prefs.adaptiveTouch && !noLearning && !locked
         accents = now.accents
         upper = now::upper
         accentsFirst = !now.code.startsWith("en")
@@ -333,6 +337,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     private fun begin(info: EditorInfo) {
+        closeVoice()
         leaveLockedMode()
         if (look() != builtLook) {
             builtLook = look()
@@ -407,7 +412,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
-        Voice.finish()
+        closeVoice()
         closeInner(restore = false)
         resetEditing()
         dropWord()
@@ -432,6 +437,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onDestroy() {
+        closeVoice()
         glides.cancel()
         running = null
         clipboard.stop()
@@ -704,7 +710,10 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             main.post {
                 glides.finish(token) {
                     if (editor == session && layout === language && current === engine) {
-                        if (found.isNotEmpty()) insertGlide(found, shifted, caps) else refresh()
+                        if (found.isNotEmpty()) insertGlide(found, shifted, caps) else {
+                            refresh()
+                            toast("Swipe not recognised. Try again or tap the letters.")
+                        }
                     }
                 }
             }
@@ -807,20 +816,15 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             val body = old.trimEnd()
             val fixed = runCatching { Grammar.fix(context, body)?.text }.getOrNull() ?: return@worker
             if (fixed == body || fixed == "$body.") return@worker
-            val new = fixed + old.substring(body.length)
             val label = Change.between(body, fixed).filter { it.kind == Change.Kind.NEW && it.text.isNotBlank() }.joinToString(", ") { it.text.trim() }.ifEmpty { fixed.takeLast(40) }
             main.post {
                 if (ticket != request || private || inner != null || old == skippedFix) return@post
                 deck?.bar?.showFix(label.take(48)) {
                     if (ticket != request || private || inner != null || glides.pending) return@showFix
-                    if (replace(Piece(old, false, -1), old, new)) {
-                        updateShift()
-                        // Delete straight afterwards brings the old text back.
-                        undo = old to new
+                    if (currentInputConnection?.getTextBeforeCursor(old.length, 0)?.toString() == old) {
                         skippedFix = old
-                        feel.press(Kind.TEXT, keys)
-                    }
-                    refresh()
+                        openGrammar(Piece(old, false, -1))
+                    } else refresh()
                 }
             }
         }
@@ -1093,7 +1097,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
 
     override fun onToolsPanel(open: Boolean) {
         val deck = deck ?: return
-        Voice.finish()
+        closeVoice()
         closeInner()
         if (!open) return leavePanel()
         commitWord(correct = false)
@@ -1108,7 +1112,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     private fun leavePanel() {
-        Voice.finish()
+        closeVoice()
         deck?.bar?.open = false
         deck?.showKeys()
         selecting = false
@@ -1131,7 +1135,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         if (!allowed(tool)) return
         val deck = deck ?: return
         commitWord(correct = false)
-        Voice.finish()
+        closeVoice()
         closeInner()
         feel.press(Kind.TEXT, keys)
         when (tool) {
@@ -1143,11 +1147,13 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             }
             Tool.EDIT -> { deck.bar.open = true; deck.bar.current = tool; deck.showPanel(editPanel(deck.ui, { selecting }, ::edit)) }
             Tool.EMOJI -> openEmoji()
+            Tool.GIF -> openMedia(true)
             Tool.SEARCH -> openSearch()
             Tool.ONE_HAND -> { prefs.mode = if (prefs.mode == "right" || prefs.mode == "left") "full" else "right"; rebuild() }
             Tool.FLOAT -> { prefs.mode = if (prefs.mode == "floating") "full" else "floating"; rebuild() }
             Tool.INCOGNITO -> {
                 prefs.incognito = !prefs.incognito
+                keys?.adaptiveTouch = prefs.adaptiveTouch && !noLearning && !locked
                 toast(if (prefs.incognito) "Incognito is on. Nothing you type or copy is remembered." else "Incognito is off.")
                 leavePanel()
             }
@@ -1170,10 +1176,15 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         val ic = currentInputConnection ?: return null
         if (private || editorMode.numeric || locked) return null
         fun usable(value: String) = value.isNotBlank() && value.length <= MAX_PIECE && !Sensitive.code(value)
-        ic.getSelectedText(0)?.toString()?.takeIf { it.isNotEmpty() }?.let { return if (usable(it)) Piece(it, true, 0) else null }
-        val all = ic.getExtractedText(ExtractedTextRequest().apply { hintMaxChars = MAX_PIECE }, 0)
-        if (all != null && !all.text.isNullOrEmpty()) return all.text.toString().takeIf(::usable)?.let { Piece(it, false, all.startOffset) }
-        return ic.getTextBeforeCursor(MAX_PIECE, 0)?.toString()?.takeIf(::usable)?.let { Piece(it, false, -1) }
+        runCatching { ic.getSelectedText(0)?.toString() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let {
+            return if (usable(it)) Piece(it, true, 0) else null
+        }
+        // If the editor reports a selection but refuses access, never operate on a different range.
+        if (selected) return null
+        val all = runCatching { ic.getExtractedText(ExtractedTextRequest().apply { hintMaxChars = MAX_PIECE }, 0) }.getOrNull()
+        if (all != null && !all.text.isNullOrEmpty() && all.partialStartOffset < 0 && all.selectionStart == all.selectionEnd)
+            return all.text.toString().takeIf(::usable)?.let { Piece(it, false, all.startOffset) }
+        return runCatching { ic.getTextBeforeCursor(MAX_PIECE, 0)?.toString() }.getOrNull()?.takeIf(::usable)?.let { Piece(it, false, -1) }
     }
 
     /** Swap [old] for [new], but only if the field still holds what was read. */
@@ -1205,21 +1216,21 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         return done
     }
 
-    private fun openGrammar() {
+    private fun openGrammar(previewPiece: Piece? = null) {
         val deck = deck ?: return
-        val piece = if (private) null else readPiece()
+        val piece = if (private) null else previewPiece ?: readPiece()
         val owner = session
         var fixed = ""
         lateinit var panel: GrammarPanel
         fun failed() = panel.message("Nothing was changed", "The text has changed since it was checked. Please check it again.")
         panel = GrammarPanel(deck.ui, {
-            if (owner == session && piece != null && replace(piece, piece.text, fixed)) {
+            if (owner == session && panel.isAttachedToWindow && piece != null && replace(piece, piece.text, fixed)) {
                 previousWords = readPreviousWords()
                 updateShift()
                 panel.applied()
             } else failed()
         }, {
-            if (owner == session && piece != null && replace(piece, fixed, piece.text)) {
+            if (owner == session && panel.isAttachedToWindow && piece != null && replace(piece, fixed, piece.text)) {
                 previousWords = readPreviousWords()
                 updateShift()
                 leavePanel()
@@ -1227,7 +1238,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         }, ::leavePanel)
         deck.bar.open = true
         deck.bar.current = Tool.GRAMMAR
-        deck.showPanel(panel)
+        deck.showPanel(panel, tall = true)
         if (private) return panel.message("Not available here", "1-key never reads passwords or codes.")
         if (piece == null) return panel.message("Nothing to check yet", "Write something first. You can also select part of your text to check only that.")
         val context = applicationContext
@@ -1235,7 +1246,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             val result = runCatching { Grammar.fix(context, piece.text) }.getOrNull()
             val changes = result?.let { Change.between(piece.text, it.text) }
             main.post {
-                if (owner != session) return@post
+                if (owner != session || !panel.isAttachedToWindow || private) return@post
                 when {
                     result == null || changes == null -> panel.message("Something went wrong", "The text could not be checked. Nothing was changed.")
                     result.text == piece.text -> panel.message("Looks good", "No mistakes found. Everything is checked on your phone.")
@@ -1355,9 +1366,13 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
 
     private fun openTranslate() {
         val deck = deck ?: return
-        if (password) return toast("Passwords are never translated")
+        if (private || editorMode.numeric || locked) return toast("Translation is unavailable in private fields")
         val outer = currentInputConnection ?: return
-        val chosen = outer.getSelectedText(0)?.toString()?.takeIf(String::isNotBlank)
+        val chosen = runCatching { outer.getSelectedText(0)?.toString() }.getOrNull()?.takeIf(String::isNotBlank)
+        if (chosen != null) {
+            val piece = readPiece() ?: return toast("This app does not expose the selected text.")
+            return openTranslationReview(piece)
+        }
         val copied = if (private || prefs.incognito) null else clipboard.justCopied()?.text
         closeInner()
         deck.bar.open = false
@@ -1433,9 +1448,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         bar.languages(prefs.translateFrom, prefs.translateTo)
         translating = job
         attach(field, bar) { finish() }
-        if (chosen != null) {
-            field.set(chosen)
-        } else if (copied != null) {
+        if (copied != null) {
             // Someone else's message goes the other way: into the language the user writes in.
             bar.say("\u201C${copied.take(80).replace('\n', ' ')}\u201D", "Read") {
                 bar.say("Translating\u2026")
@@ -1444,19 +1457,67 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         }
     }
 
+    /** Explicit preview for selected text. Network providers are still opt-in in settings. */
+    private fun openTranslationReview(piece: Piece) {
+        val deck = deck ?: return
+        val owner = session
+        val from = prefs.translateFrom
+        val to = prefs.translateTo
+        var translated = ""
+        lateinit var panel: GrammarPanel
+        panel = GrammarPanel(deck.ui, {
+            if (owner == session && panel.isAttachedToWindow && replace(piece, piece.text, translated)) panel.applied()
+            else panel.message("Text changed", "Select it again before translating.")
+        }, {
+            if (owner == session && panel.isAttachedToWindow && replace(piece, translated, piece.text)) leavePanel()
+            else panel.message("Text changed", "Undo was not applied.")
+        }, ::leavePanel, mode = "Translation")
+        deck.bar.open = true
+        deck.bar.current = Tool.TRANSLATE
+        deck.showPanel(panel, tall = true)
+        fun visible() = owner == session && panel.isAttachedToWindow && !private
+        fun run() {
+            worker(helper) {
+                val result = runCatching { translator.translate(piece.text, from, to) }
+                main.post {
+                    if (!visible()) return@post
+                    result.onSuccess { value ->
+                        translated = value
+                        panel.show(Change.between(piece.text, value), listOf("${Tongues.name(from)} → ${Tongues.name(to)}"))
+                    }.onFailure { problem ->
+                        if (problem is NeedsDownload) {
+                            panel.message("Language download needed", "Download the language in Settings → Tools → Offline, then try again.")
+                        } else panel.message("Translation unavailable", (problem as? NetError)?.message ?: "Nothing was changed.")
+                    }
+                }
+            }
+        }
+        run()
+    }
+
     // Voice ---------------------------------------------------------------------
 
     private val voices by lazy { VoiceModels(applicationContext) }
+    private var voiceGeneration = 0L
+    private var voiceConnection: InputConnection? = null
+
+    private fun closeVoice() {
+        Voice.finish()
+        voiceGeneration++
+        voiceConnection?.let { if (it === currentInputConnection) it.finishComposingText() }
+        voiceConnection = null
+    }
 
     private fun openVoice() {
         val deck = deck ?: return
-        if (password) return toast("Voice typing is off for passwords")
+        if (private || editorMode.numeric || locked) return toast("Voice typing is not available in private fields")
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             runCatching { startActivity(Intent(this, PermissionActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             return
         }
         lateinit var panel: VoicePanel
         val codes = (prefs.languageList() + listOf("en-hi", "en", "hi")).distinct().filter(voices::supports)
+        if (codes.isEmpty()) return toast("No voice model is available for the selected languages")
         var code = prefs.voiceLanguage.takeIf(codes::contains) ?: codes.firstOrNull { it == language.code } ?: codes.first()
         fun name(c: String) = Tongues.name(c)
 
@@ -1468,34 +1529,50 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 val size = voices.size(code) / 1_000_000
                 return panel.state("Tap to download ${name(code)}", "$size MB, once. Your voice then never leaves this phone.", false)
             }
-            val before = ic.getTextBeforeCursor(1, 0)
-            val gap = if (before.isNullOrEmpty() || before[0].isWhitespace()) "" else " "
-            var written = ""
-            fun style(text: String) = (if (prefs.tidySpeech) Speech.tidy(text) else text).let { if (prefs.speechCommands && code.startsWith("en")) Writing.dictation(it) else it }.let { if (code == "en-hi") Roman.write(it) else it }
-            panel.state("Listening\u2026", "Speak ${if (code == "en-hi") "Hindi or Hinglish" else name(code)}. Tap to stop.", true)
+            val prefix = ic.getTextBeforeCursor(64, 0)
+            val gap = if (prefix.isNullOrEmpty() || prefix.last().isWhitespace()) "" else " "
+            val generation = ++voiceGeneration
+            voiceConnection = ic
             val started = session
-            Voice.listen(speech, voices.silence, voices.spoken(code), object : Voice.Listener {
+            val spokenCode = code
+            var transcript = ""
+            var latest = ""
+            fun valid() = generation == voiceGeneration && started == session && panel.isAttachedToWindow &&
+                ic === currentInputConnection && !password
+            fun format(text: String, finished: Boolean): String {
+                var value = if (prefs.tidySpeech) Speech.tidy(text) else text
+                if (spokenCode == "en") value = Writing.speech(value, prefs.speechCommands,
+                    prefs.automaticSpeechPunctuation, finished, sentenceStart(prefix))
+                else if (spokenCode == "en-hi") value = Roman.write(value)
+                return value
+            }
+            panel.state("Listening…", "Speak ${if (spokenCode == "en-hi") "Hindi or Hinglish" else name(spokenCode)}. Tap to stop.", true)
+            val accepted = Voice.listen(speech, voices.silence, voices.spoken(spokenCode), object : Voice.Listener {
                 override fun onWords(settled: String, open: String) {
-                    val (done, rest) = style(settled) to style(open)
+                    val full = listOf(settled.trim(), open.trim()).filter(String::isNotEmpty).joinToString(" ")
                     main.post {
-                        if (started != session) return@post
-                        ic.beginBatchEdit()
-                        if (done != written) {
-                            val same = done.commonPrefixWith(written).length
-                            ic.setComposingText("", 1)
-                            if (written.length > same) ic.deleteSurroundingText(written.length - same, 0)
-                            ic.commitText((if (written.isEmpty()) gap else "") + done.substring(same), 1)
-                            written = done
+                        if (!valid()) return@post
+                        transcript = full
+                        val value = format(full, false)
+                        if (value != latest) {
+                            latest = value
+                            ic.setComposingText(if (value.isEmpty()) "" else gap + value, 1)
                         }
-                        val middle = written.isNotEmpty() && written.trimEnd().takeLast(1) !in setOf(".", "!", "?", "\u0964")
-                        val tail = if (middle && code == "en-hi") rest.replaceFirstChar(Char::lowercase) else rest
-                        ic.setComposingText(if (tail.isEmpty()) "" else (if (written.isEmpty()) gap else " ") + tail, 1)
-                        ic.endBatchEdit()
                     }
                 }
                 override fun onLevel(level: Float) = panel.level(level)
-                override fun onEnd(problem: String?) { main.post { if (started != session) return@post; ic.finishComposingText(); panel.state(problem ?: "Tap to speak", if (problem == null) "Your voice stays on this phone." else "", false) } }
+                override fun onEnd(problem: String?) {
+                    main.post {
+                        if (!valid()) return@post
+                        val final = format(transcript, problem == null)
+                        if (final != latest) ic.setComposingText(if (final.isEmpty()) "" else gap + final, 1)
+                        ic.finishComposingText()
+                        voiceConnection = null
+                        panel.state(problem ?: "Tap to speak", if (problem == null) "Your voice stays on this phone." else "", false)
+                    }
+                }
             })
+            if (!accepted) { voiceConnection = null; panel.state("Finishing the previous recording…", "Tap again in a moment.", false) }
         }
 
         fun tap() {
@@ -1510,7 +1587,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             }
         }
         panel = VoicePanel(deck.ui, ::tap, { feel.press(Kind.DELETE); delete() }, { currentInputConnection?.commitText(" ", 1) }, { onKey(Kind.ENTER) }, ::leavePanel)
-        fun chips() { panel.languages(codes.take(4), code, ::name) { picked -> Voice.finish(); code = picked; prefs.voiceLanguage = picked; chips(); main.postDelayed({ begin() }, 250) } }
+        fun chips() { panel.languages(codes.take(4), code, ::name) { picked -> closeVoice(); code = picked; prefs.voiceLanguage = picked; chips(); main.postDelayed({ begin() }, 250) } }
         chips()
         deck.bar.open = true
         deck.bar.current = Tool.VOICE
@@ -1530,22 +1607,29 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 addView(ui.column(ui.text(title, 16, bold = true).apply { setPadding(16, 10, 16, 10) }, *items))
             })
         }
-        fun preview(value: String) {
+        fun preview(value: String, mode: String = "Writing") {
             if (piece.text == value || value.isBlank()) return toast("No changes needed")
-            show("Review changes", ui.text(value).apply { setPadding(20, 12, 20, 12) },
-                action("Apply") {
-                    if (replace(piece, piece.text, value)) {
-                        previousWords = readPreviousWords()
-                        show("Updated", action("Undo") {
-                            if (!replace(piece, value, piece.text)) toast("Text changed. Undo skipped.")
-                            previousWords = readPreviousWords()
-                            leavePanel()
-                        }, action("Done", ::leavePanel))
-                    } else toast("Text changed. Check it again.")
-                }, action("Back", ::openWriting))
+            val owner = session
+            lateinit var review: GrammarPanel
+            review = GrammarPanel(ui, {
+                if (owner == session && review.isAttachedToWindow && replace(piece, piece.text, value)) {
+                    previousWords = readPreviousWords()
+                    review.applied()
+                } else review.message("Text changed", "Select the text again before applying.")
+            }, {
+                if (owner == session && review.isAttachedToWindow && replace(piece, value, piece.text)) {
+                    previousWords = readPreviousWords()
+                    leavePanel()
+                } else review.message("Text changed", "Undo was not applied.")
+            }, ::leavePanel, mode = mode)
+            deck.showPanel(review, tall = true)
+            review.show(Change.between(piece.text, value), emptyList())
         }
         val items = mutableListOf<View>()
-        if (language.code.startsWith("en")) items.add(action("Check grammar", ::openGrammar))
+        if (language.code.startsWith("en")) items.add(action("Check grammar") { openGrammar() })
+        if (language.code.startsWith("en")) for (style in listOf("Professional", "Casual", "Polite")) {
+            items.add(action(style) { preview(Writing.tone(piece.text, style), style) })
+        }
         items.add(action("Clean up spacing") { preview(Writing.tidy(piece.text)) })
         items.add(action("Shorten English phrases") { preview(Writing.shorten(piece.text)) })
         items.add(action("Spoken punctuation") { preview(Writing.dictation(piece.text)) })
@@ -1568,13 +1652,23 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         val deck = deck ?: return
         val ui = deck.ui
         val mime = if (animated) "image/gif" else "image/png"
-        val accepts = currentInputEditorInfo?.contentMimeTypes.orEmpty().any { android.content.ClipDescription.compareMimeTypes(mime, it) }
-        val group = ui.column()
-        val title = if (animated) "Bouncing GIFs" else "Stickers"
-        group.addView(ui.row(ui.chip("Emoji") { openEmoji() }.sized(0, ui.px(42), 1f),
-            ui.text(title, 15, bold = true).sized(0, WRAP, 1.5f),
-            ui.chip(if (animated) "Stickers" else "GIF") { openMedia(!animated) }.sized(0, ui.px(42), 1f)))
-        if (!accepts) group.addView(ui.text("This field accepts text only. Tap to insert an emoji.", 13))
+        val info = currentInputEditorInfo
+        val accepts = info?.let { androidx.core.view.inputmethod.EditorInfoCompat.getContentMimeTypes(it) }.orEmpty()
+            .any { android.content.ClipDescription.compareMimeTypes(mime, it) }
+        if (password || editorMode.numeric || locked) return
+        closeInner()
+        val group = ui.column().apply { setPadding(ui.px(8), ui.px(4), ui.px(8), ui.px(4)) }
+        val title = if (animated) "GIF reactions" else "Stickers"
+        group.addView(ui.row(
+            ui.iconButton(Icon.BACK, "Back to typing") { leavePanel() }.sized(ui.px(44), ui.px(44)),
+            ui.chip("Emoji") { openEmoji() }.sized(0, ui.px(42), 1f, ui.px(2)),
+            ui.chip("GIF", animated) { if (!animated) openMedia(true) }.sized(0, ui.px(42), 1f, ui.px(2)),
+            ui.chip("Stickers", !animated) { if (animated) openMedia(false) }.apply { setPadding(0, 0, 0, 0) }.sized(0, ui.px(42), 1.2f, ui.px(2))
+        ).sized(MATCH, ui.px(48)))
+        val detail = if (accepts) "Offline $title · Tap a reaction to send"
+            else "This app accepts text only. Tap a reaction to insert its emoji."
+        group.addView(ui.text(detail, 12, ui.theme.hint).apply { setPadding(ui.px(6), ui.px(3), ui.px(6), ui.px(5)) })
+        val grid = ui.column()
         val started = session
         var sending = false
         for (row in com.onewave.onekey.panels.Reactions.faces.chunked(5)) {
@@ -1590,17 +1684,24 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                             sending = false
                             if (started != session || !group.isAttachedToWindow || password || connection !== currentInputConnection) return@post
                             val ok = runCatching {
-                                val content = android.view.inputmethod.InputContentInfo(requireNotNull(uri), android.content.ClipDescription(title, arrayOf(mime)), null)
-                                connection?.commitContent(content, InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null)
+                                val content = androidx.core.view.inputmethod.InputContentInfoCompat(requireNotNull(uri), android.content.ClipDescription(title, arrayOf(mime)), null)
+                                if (connection == null || info == null) false else androidx.core.view.inputmethod.InputConnectionCompat.commitContent(
+                                    connection, info, content, androidx.core.view.inputmethod.InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null
+                                )
                             }.getOrNull()
                             if (ok == true) leavePanel() else toast("This app could not insert the image")
                         }
                     }
                 }
             }.apply { textSize = 26f; setPadding(0, 0, 0, 0) }.sized(0, ui.px(56), 1f, ui.px(2)))
-            group.addView(line)
+            grid.addView(line)
         }
-        deck.showPanel(android.widget.ScrollView(this).apply { addView(group) })
+        group.addView(android.widget.ScrollView(this).apply {
+            isFillViewport = false
+            addView(grid, MATCH, WRAP)
+        }.sized(MATCH, 0, 1f))
+        deck.bar.open = false
+        deck.showPanel(group, tall = true)
     }
 
     /** Look up the selected words, or the word at the cursor, in the dictionary the user picked. */
@@ -1634,7 +1735,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         fun show(query: String) {
             val found = emoji.search(query).ifEmpty { prefs.recentEmoji.split(' ').mapNotNull(emoji::find) }
             results.removeAllViews()
-            results.addView(emojiResults(deck.ui, emoji, found) { e -> EmojiPanel.remember(prefs, e.text); currentInputConnection?.commitText(e.text, 1) }, MATCH, MATCH)
+            results.addView(emojiResults(deck.ui, emoji, found) { e -> if (!private && !prefs.incognito) EmojiPanel.remember(prefs, e.text); currentInputConnection?.commitText(e.text, 1) }, MATCH, MATCH)
         }
         results.layoutParams = android.widget.LinearLayout.LayoutParams(MATCH, deck.ui.px(50))
         openInner("Search emoji", results, ::show) { closeInner(); openEmoji() }
