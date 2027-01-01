@@ -200,8 +200,9 @@ class Deck(
     fun showFaces(show: Boolean) {
         faces.visibility = if (show) View.VISIBLE else View.GONE
         if (!show) return
-        val usual = (prefs.recentEmoji.split(' ') + USUAL + listOf("\uD83D\uDE0E", "\uD83D\uDE01")).filter(String::isNotEmpty).distinct().mapNotNull(store::find).take(prefs.emojiCount.coerceIn(6, 10))
-        if (faces.childCount == usual.size && usual.indices.all { faces.getChildAt(it).contentDescription == usual[it].text }) return
+        val usual = ((if (prefs.incognito) emptyList() else prefs.recentEmoji.split(' ')) + USUAL + listOf("\uD83D\uDE0E", "\uD83D\uDE01")).filter(String::isNotEmpty).distinct().mapNotNull(store::find).take(prefs.emojiCount.coerceIn(6, 10))
+        if (faces.tag == prefs.emojiStyle && faces.childCount == usual.size && usual.indices.all { faces.getChildAt(it).contentDescription == usual[it].text }) return
+        faces.tag = prefs.emojiStyle
         faces.removeAllViews()
         for (e in usual) faces.addView(android.widget.ImageView(context).apply {
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
@@ -224,7 +225,10 @@ class Deck(
     private inner class Body : FrameLayout(context) {
         override fun onMeasure(widthSpec: Int, heightSpec: Int) {
             measureChildWithMargins(keysRow, widthSpec, 0, heightSpec, 0)
-            setMeasuredDimension(MeasureSpec.getSize(widthSpec), keysRow.measuredHeight + if (bar.visibility == View.GONE) ui.px(46) else 0)
+            val extra = if (panelOpen) {
+                (if (bar.visibility == View.GONE) ui.px(45) else 0) + (if (prefs.toolbar == "standard") ui.px(40) else 0)
+            } else 0
+            setMeasuredDimension(MeasureSpec.getSize(widthSpec), keysRow.measuredHeight + extra)
             panelSlot.measure(MeasureSpec.makeMeasureSpec(measuredWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(measuredHeight, MeasureSpec.EXACTLY))
         }
     }

@@ -69,7 +69,7 @@ class ClipboardStore(private val context: Context, private val prefs: Prefs) {
     }
 }
 
-/** Text shortcuts: type the short form and press Space. */
+/** Local snippets. Existing shortcut preferences are preserved without a migration. */
 class Shortcuts(private val prefs: Prefs) {
     private var cachedSource: String? = null
     private var cached: Map<String, String> = emptyMap()
@@ -86,9 +86,16 @@ class Shortcuts(private val prefs: Prefs) {
         return cached
     }
 
-    fun set(short: String, full: String) = save(all() + (short.lowercase().trim() to full))
+    fun set(short: String, full: String, previous: String? = null): Boolean {
+        val name = SnippetRules.key(short)
+        if (!SnippetRules.valid(name) || full.isBlank() || full.length > SnippetRules.MAX_BODY) return false
+        val old = all()
+        if (name != previous && name in old) return false
+        save((if (previous == null) old else old - previous) + (name to full))
+        return true
+    }
     fun remove(short: String) = save(all() - short)
-    fun expand(word: String) = all()[word.lowercase()]
+    fun expand(word: String) = all()[SnippetRules.key(word)]
 
     private fun save(next: Map<String, String>) =
         prefs.store.edit().putString("shortcuts", JSONObject(next).toString()).apply()

@@ -114,10 +114,20 @@ fun Backdrop(content: @Composable () -> Unit) {
     }) { content() }
 }
 
+/** Quiet, theme-aware satin surfaces, without a live shader for every settings row. */
+@Composable
+fun Modifier.settingsSurface(radius: Int): Modifier {
+    val shape = RoundedCornerShape(radius.dp)
+    val base = c(glass.solid)
+    return clip(shape).background(Brush.verticalGradient(listOf(
+        androidx.compose.ui.graphics.lerp(base, c(glass.text), if (glass.dark) 0.025f else 0.015f), base
+    ))).border(1.dp, c(glass.edge).copy(alpha = 0.55f), shape)
+}
+
 @Composable
 fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.layoutId("wide").fillMaxWidth().liquid(28).padding(vertical = 6.dp),
+        modifier.layoutId("wide").fillMaxWidth().settingsSurface(22).padding(vertical = 6.dp),
         content = content,
     )
 }
@@ -147,7 +157,7 @@ fun Line(icon: Icon?, title: String, detail: String = "", onClick: (() -> Unit)?
 @Composable
 fun Slide(title: String, value: Int, range: IntRange, unit: String, step: Int = 5, onChange: (Int) -> Unit) {
     var now by remember(value) { mutableStateOf(value) }
-    Column(Modifier.layoutId("wide").liquid(28).padding(horizontal = 18.dp, vertical = 14.dp)) {
+    Column(Modifier.layoutId("wide").settingsSurface(22).padding(horizontal = 18.dp, vertical = 14.dp)) {
         Row {
             Text(title, Modifier.weight(1f), c(glass.text), fontSize = 16.sp, fontWeight = FontWeight.Medium)
             Text("$now$unit", color = c(glass.hint), fontSize = 14.sp)
@@ -194,7 +204,7 @@ fun Action(label: String, modifier: Modifier = Modifier, main: Boolean = true, e
         modifier.heightIn(min = 46.dp).clip(shape).then(if (main) Modifier.background(glass.rich) else Modifier.background(c(glass.specialKey)))
             .border(1.dp, c(glass.edge).copy(alpha = 0.3f), shape).clickable(enabled, role = Role.Button, onClick = onClick).padding(horizontal = 20.dp),
         Alignment.Center,
-    ) { Text(label, color = c(if (main) glass.onFill else glass.text), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
+    ) { Text(label, color = c(if (main) glass.onFill else glass.text).copy(alpha = if (enabled) 1f else 0.42f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
 }
 
 /** Bends the picture near the rim, the way thick glass does. */

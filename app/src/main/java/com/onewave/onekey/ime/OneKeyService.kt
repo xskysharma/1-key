@@ -22,6 +22,7 @@ import android.widget.Toast
 import com.onewave.onekey.data.ClipboardStore
 import com.onewave.onekey.data.EmojiStore
 import com.onewave.onekey.data.Shortcuts
+import com.onewave.onekey.data.SnippetRules
 import com.onewave.onekey.engine.Change
 import com.onewave.onekey.engine.Grammar
 import com.onewave.onekey.engine.Hangul
@@ -268,7 +269,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     private fun chooseTheme(): KeyboardTheme = currentTheme(this, prefs).let { if (prefs.photo) it.overPicture() else it }
 
     /** What the keyboard looked like when it was built. A change means building it again. */
-    private fun look() = listOf(prefs.scene, prefs.toolbar) + listOf(chooseTheme(), prefs.mode, prefs.photo, prefs.photoDim, com.onewave.onekey.keyboard.Photo.file(this).lastModified(), resources.configuration.toString())
+    private fun look() = listOf(prefs.scene, prefs.toolbar, prefs.emojiStyle) + listOf(chooseTheme(), prefs.mode, prefs.photo, prefs.photoDim, com.onewave.onekey.keyboard.Photo.file(this).lastModified(), resources.configuration.toString())
     private var builtLook: List<Any> = emptyList()
 
     private fun rebuild() {
@@ -553,6 +554,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         }
         when (kind) {
             Kind.SPACE -> {
+                if (prefs.snippetAutoExpand && expandSnippet()) return
                 val now = SystemClock.uptimeMillis()
                 val ordinary = word.isNotEmpty() && (currentInputEditorInfo?.inputType ?: 0) and (InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_CAP_WORDS) == 0
                 val quick = prefs.doubleSpace && !private && word.isEmpty() && lastSpace > 0 && now - lastSpace < 600
@@ -607,17 +609,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         lastSpace = 0L
         val ic = input ?: return
         firstGone = ""
-        undo?.let { (typed, replaced) ->
-            undo = null
-            if (ic.getTextBeforeCursor(replaced.length, 0)?.toString() == replaced) {
-                ic.beginBatchEdit()
-                ic.deleteSurroundingText(replaced.length, 0)
-                ic.commitText(typed, 1)
-                ic.endBatchEdit()
-                keptWord = typed
-                return
-            }
-        }
+        if (undoReplacement()) return
         if (word.isNotEmpty()) {
             if (!private) firstGone = word.substring(word.offsetByCodePoints(word.length, -1))
             val korean = language.code == "ko"
@@ -777,10 +769,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             return null
         }
         val eligible = prefs.romanTarget.isEmpty() && correct && !fragment && !glided && typed != keptWord
-        val shortcut = if (eligible) shortcuts.expand(typed) else null
         val fix = when {
             !eligible -> null
-            shortcut != null -> shortcut
             !prefs.autocorrect -> null
             typed == "i" && language.code.startsWith("en") -> "I"
             else -> prepared?.forWord(request, typed)?.let { matchCase(typed, it) }
@@ -808,7 +798,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     private fun checkSentence() {
-        if (private || glides.pending || inner != null || word.isNotEmpty() || deck?.bar?.open != false) return
+        if (private || glides.pending || inner != null || word.isNotEmpty() || undo != null || deck?.bar?.open != false) return
         val before = currentInputConnection?.getTextBeforeCursor(400, 0)?.toString() ?: return
         // Whole sentences only, starting after an earlier full stop when the text was cut.
         val from = if (before.length < 400) 0 else before.indexOfFirst { it in ".!?\n" } + 1
@@ -885,10 +875,83 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             else sentenceStart(input?.getTextBeforeCursor(48, 0)))
     }
 
+    // Snippets operate on the real text around the cursor (not just the composing word).
+    private fun snippetToken(): String? {
+        if (private || editorMode.literal || address || inner != null || selected || glided || fragment ||
+            locked || prefs.incognito || prefs.romanTarget.isNotEmpty() || reading != null ||
+            currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0 ||
+            shortcuts.all().isEmpty()) return null
+        val ic = input ?: return null
+        if (!ic.getSelectedText(0).isNullOrEmpty()) return null
+        val before = ic.getTextBeforeCursor(SnippetRules.MAX_TRIGGER + 2, 0)?.toString() ?: return null
+        val after = ic.getTextAfterCursor(1, 0)?.toString() ?: return null
+        return SnippetRules.token(before, after)?.takeUnless { it == keptWord }
+    }
+
+    private fun expandSnippet(choice: String? = null, expected: String? = null): Boolean {
+        val token = snippetToken() ?: return false
+        if (expected != null && expected != token) return false
+        val selected = choice ?: SnippetRules.key(token)
+        if (choice != null && SnippetRules.matches(shortcuts.all(), token).none { it.key == selected }) return false
+        val body = shortcuts.expand(selected) ?: return false
+        val ic = input ?: return false
+        if (ic.getTextBeforeCursor(token.length, 0)?.toString() != token) return false
+        // A Space expansion separates the next word, except where the saved ending is whitespace.
+        val replacement = if (body.lastOrNull()?.isWhitespace() == true) body else "$body "
+        ic.beginBatchEdit()
+        try {
+            ic.finishComposingText()
+            dropWord()
+            if (!ic.deleteSurroundingText(token.length, 0)) return false
+            if (!ic.commitText(replacement, 1)) { ic.commitText(token, 1); return false }
+        } finally { ic.endBatchEdit() }
+        // Do not feed saved personal text to word learning or grammar analysis.
+        undo = token to replacement
+        lastSpace = 0L
+        previousWords = ""
+        updateShift()
+        refresh()
+        return true
+    }
+
+    private fun undoReplacement(): Boolean {
+        val (typed, replaced) = undo ?: return false
+        undo = null
+        val ic = input ?: return false
+        if (selected || private || !ic.getSelectedText(0).isNullOrEmpty() ||
+            ic.getTextBeforeCursor(replaced.length, 0)?.toString() != replaced) return false
+        ic.beginBatchEdit()
+        try {
+            if (!ic.deleteSurroundingText(replaced.length, 0)) return false
+            if (!ic.commitText(typed, 1)) { ic.commitText(replaced, 1); return false }
+        } finally { ic.endBatchEdit() }
+        keptWord = typed
+        previousWords = ""
+        lastSpace = 0L
+        return true
+    }
+
     // Suggestions -----------------------------------------------------------
 
     private fun refresh() {
         val ticket = ++request
+        if (word.isEmpty() && !private && inner == null && undo != null) {
+            val restored = undo!!.first
+            deck?.bar?.showCorrectionUndo(restored) {
+                if (ticket == request && undoReplacement()) { updateShift(); refresh() }
+            }
+            return
+        }
+        if (prefs.snippetSuggestions) {
+            val token = snippetToken()
+            val matches = token?.let { SnippetRules.matches(shortcuts.all(), it) }.orEmpty()
+            if (token != null && matches.isNotEmpty()) {
+                deck?.bar?.showSnippets(matches.map { it.key to SnippetRules.preview(it.value) }) { trigger ->
+                    if (ticket == request) expandSnippet(trigger, token)
+                }
+                return
+            }
+        }
         reading?.let { sounds ->
             val typed = word.toString()
             if (typed.isEmpty()) return showWords(emptyList())
@@ -1293,11 +1356,15 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         closeInner()
         if (emoji.all.isEmpty()) {
             // Only on the very first use, while the pictures are still being opened.
-            worker.execute { runCatching { emoji.load() }; main.post { if (emoji.all.isNotEmpty()) openEmoji() } }
+            val ticket = session
+            val connection = currentInputConnection
+            worker.execute { runCatching { emoji.load() }; main.post {
+                if (ticket == session && connection === currentInputConnection && emoji.all.isNotEmpty()) openEmoji()
+            } }
             return
         }
         deck.bar.open = false
-        deck.showPanel(EmojiPanel(deck.ui, emoji, prefs, ::openMedia, { input?.commitText(it, 1) }, ::openEmojiSearch, ::leavePanel, { feel.press(Kind.DELETE); delete() }), tall = true)
+        deck.showPanel(EmojiPanel(deck.ui, emoji, prefs, ::openMedia, { input?.commitText(it, 1) }, ::openEmojiSearch, ::leavePanel, { feel.press(Kind.DELETE); delete() }, rememberEmoji = !private && !prefs.incognito), tall = true)
     }
 
     /** Put a field inside the keyboard and send typing there until it is closed. */
@@ -1807,8 +1874,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             for ((label, tool) in actions.filter { q.isBlank() || it.first.contains(q, true) }) {
                 results.addView(ui.chip(label) { closeInner(); onTool(tool) }.sized(MATCH, ui.px(42), margin = ui.px(2)))
             }
-            for ((short, full) in (if (prefs.incognito) emptyMap() else shortcuts.all()).entries.filter { q.isBlank() || it.key.contains(q, true) }.take(12)) {
-                val label = if (full.startsWith("https://")) "Quicklink · $short" else "Snippet · $short"
+            for ((short, full) in SnippetRules.find(if (prefs.incognito || editorMode.literal || currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) emptyMap() else shortcuts.all(), q).take(12)) {
+                val label = if (full.startsWith("https://") || full.startsWith("http://")) "Quicklink · $short" else "$short · ${SnippetRules.preview(full)}"
                 results.addView(ui.chip(label) { closeInner(); currentInputConnection?.commitText(full, 1); leavePanel() }.sized(MATCH, ui.px(42), margin = ui.px(2)))
             }
             results.addView(ui.chip("Web search") { closeInner(); openSearch() }.sized(MATCH, ui.px(42), margin = ui.px(2)))
@@ -1835,7 +1902,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         val results = FrameLayout(this)
         fun show(query: String) {
             val found = if (query.isBlank()) {
-                (prefs.recentEmoji.split(' ').mapNotNull(emoji::find) + emoji.all.take(24)).distinct()
+                ((if (canRemember) prefs.recentEmoji else "").split(' ').mapNotNull(emoji::find) + emoji.all.take(24)).distinct()
             } else emoji.search(query)
             results.removeAllViews()
             if (found.isEmpty()) results.addView(deck.ui.text("No matching emoji", 13, deck.ui.theme.hint).apply {

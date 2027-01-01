@@ -239,7 +239,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     }
 
     /** Chinese and Japanese have many words for one sound, so this row scrolls. */
-    fun showMany(found: List<String>) {
+    fun showMany(found: List<String>, snippet: Boolean = false, onPick: (Int) -> Unit = { actions.onWord(found[it]) }) {
         if (open) return
         idle = false
         content = many
@@ -250,11 +250,19 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
             minWidth = ui.px(46)
             background = ui.glass(12, 0, edge = false)
             setPadding(ui.px(11), 0, ui.px(11), 0)
-            setOnClickListener { actions.onWord((it as TextView).text.toString()) }
         }, LayoutParams(WRAP, MATCH))
         for (i in 0 until choices.childCount) (choices.getChildAt(i) as TextView).apply {
             visibility = if (i < found.size) View.VISIBLE else View.GONE
             text = found.getOrElse(i) { "" }
+            textSize = if (snippet) 15f else 19f
+            maxWidth = if (snippet) ui.px(215) else Int.MAX_VALUE
+            setOnClickListener { if (i in found.indices) onPick(i) }
+        }
+    }
+
+    fun showSnippets(found: List<Pair<String, String>>, onPick: (String) -> Unit) {
+        showMany(found.map { (trigger, preview) -> "$trigger  ·  $preview" }, snippet = true) { index ->
+            onPick(found[index].first)
         }
     }
 
@@ -286,6 +294,8 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
 
     /** Offer back words that were just swiped away. */
     fun showUndo(text: String, onUndo: () -> Unit) = offer(Icon.UNDO, text, "Bring back $text", onUndo)
+
+    fun showCorrectionUndo(trigger: String, onUndo: () -> Unit) = offer(Icon.UNDO, "Undo · $trigger", "Undo replacement and restore $trigger", onUndo)
 
     /** Offer text copied a moment ago, and the number, link or address inside it on its own. */
     fun showPaste(text: String) = text.trim().replace('\n', ' ').take(60).let {

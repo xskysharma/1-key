@@ -59,6 +59,7 @@ import com.onewave.onekey.BuildConfig
 import com.onewave.onekey.R
 import com.onewave.onekey.data.Secrets
 import com.onewave.onekey.data.Shortcuts
+import com.onewave.onekey.data.SnippetRules
 import com.onewave.onekey.engine.OfflineModels
 import com.onewave.onekey.engine.Service
 import com.onewave.onekey.engine.Tongues
@@ -97,7 +98,6 @@ fun Field(value: String, hint: String, modifier: Modifier = Modifier, secret: Bo
 @Composable
 @androidx.compose.runtime.NonSkippableComposable // The saved choices they show are not parameters.
 fun SettingsActivity.HomePage() {
-    Updates()
     val manager = getSystemService(InputMethodManager::class.java)
     val enabled = manager.enabledInputMethodList.any { it.packageName == packageName }
     val chosen = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD).orEmpty().startsWith("$packageName/")
@@ -109,21 +109,31 @@ fun SettingsActivity.HomePage() {
             }
         }
     }
-    Spacer(Modifier.height(12.dp))
     var trial by remember { mutableStateOf("") }
-    Field(trial, "Try your keyboard here") { trial = it }
-    Spacer(Modifier.height(12.dp))
-    Heading("Keyboard settings")
+    Column(Modifier.fillMaxWidth().liquid(26).padding(12.dp), Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                Text("Your keyboard", color = c(glass.text), fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (chosen) "Ready to type" else "Preview your layout", color = c(glass.hint), fontSize = 13.sp)
+            }
+            Action("Customise", main = false) { tab = 1; part = 0 }
+        }
+        LiveKeyboard()
+        Field(trial, "Try typing here") { trial = it }
+    }
+    Heading("Appearance & layout")
     Card {
         Line(Icon.GLOBE, "Languages", prefs.languageList().joinToString { Language.find(it).name }, onClick = { part = 0; tab = 2 })
         Line(Icon.KEYBOARD, "Keys and layout", "${prefs.height}% height · " + if (prefs.numberRow) "Number row on" else "Number row off", onClick = { part = 2; tab = 1 })
         Line(Icon.THEME, "Theme", if (prefs.wallpaperColours) "Wallpaper colours" else prefs.accent, onClick = { part = 0; tab = 1 })
+        Line(Icon.EMOJI, "Emoji & symbols", "Appearance, density and history", onClick = { part = 4; tab = 1 })
     }
     Heading("Typing")
     Card {
         Line(Icon.GRAMMAR, "Corrections and suggestions", if (prefs.autocorrect) "Auto-correction on" else "Auto-correction off", onClick = { part = 1; tab = 2 })
         Line(Icon.SHORTCUT, "Glide typing and feedback", "Gestures, vibration and sounds", onClick = { part = 2; tab = 2 })
-        Line(Icon.EDIT, "Personal dictionary", "Learning, privacy and shortcuts", onClick = { part = 3; tab = 2 })
+        Line(Icon.EDIT, "Personal dictionary", "Learning and privacy", onClick = { part = 3; tab = 2 })
+        Line(Icon.CLIPBOARD, "Snippets & quicklinks", "Reusable text, links and replies", onClick = { part = 4; tab = 2 })
     }
     Heading("Tools")
     Card {
@@ -140,6 +150,8 @@ fun SettingsActivity.HomePage() {
         Toggle(Icon.SOUND, "Key sounds", "A soft click on each press.", value = prefs.sound) { set { prefs.sound = it } }
         Toggle(Icon.NUMBERS, "Number row", value = prefs.numberRow) { set { prefs.numberRow = it } }
     }
+    Heading("Updates")
+    Updates()
 }
 
 @Composable
@@ -208,7 +220,6 @@ private fun SettingsActivity.Updates() {
             }
         }
         if (status.isNotEmpty()) Text(status, Modifier.padding(horizontal = 18.dp, vertical = 4.dp), Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        LiveKeyboard(Modifier.padding(12.dp, 10.dp))
         val found = release
         Row(Modifier.padding(12.dp, 2.dp, 12.dp, 6.dp), Arrangement.spacedBy(10.dp)) {
             OnColour(if (found != null) "See what\u2019s new" else "Check now", Modifier.weight(1f), solid = true, enabled = !busy) { if (found != null) sheet = true else check(true) }
@@ -283,22 +294,65 @@ fun SettingsActivity.LookPage(part: Int) {
             Toggle(Icon.NUMBERS, "Number row", "Always above the letters.", prefs.numberRow) { set { prefs.numberRow = it } }
             Toggle(Icon.KEYBOARD, "Key shapes", "Show a background behind each letter.", prefs.keyBorders) { set { prefs.keyBorders = it } }
             Toggle(Icon.SYMBOL, "Symbol hints", "Touch and hold a letter to type its symbol.", prefs.holdSymbols) { set { prefs.holdSymbols = it; if (!it) prefs.flickSymbols = false } }
-            Heading("Emoji and punctuation")
-            Toggle(Icon.EMOJI, "Emoji key", "Opens emoji with one tap.", value = prefs.emojiKey) { set { prefs.emojiKey = it } }
-            Toggle(Icon.EMOJI, "Emoji row", "Your usual ones, above the keys.", value = prefs.emojiRow) { set { prefs.emojiRow = it } }
-            if (prefs.emojiRow) Slide("Emoji per row", prefs.emojiCount, 6..10, "", 1) { set { prefs.emojiCount = it } }
+            Heading("Punctuation")
             Toggle(Icon.EDIT, "Comma key", "Next to the space bar.", value = prefs.commaKey) { set { prefs.commaKey = it } }
             Toggle(Icon.EDIT, "Full stop key", "Next to the space bar.", value = prefs.periodKey) { set { prefs.periodKey = it } }
             Heading("Feedback")
             Toggle(Icon.UP, "Letter pop-up", "Shows what you press.", prefs.preview) { set { prefs.preview = it } }
             Toggle(Icon.SPARK, "Smooth motion", value = prefs.animations) { set { prefs.animations = it } }
         }
+        4 -> EmojiSettings()
         else -> {
             Choice(listOf("full" to "Full", "left" to "Left", "right" to "Right", "floating" to "Float"), prefs.mode) { set { prefs.mode = it } }
             Spacer(Modifier.height(12.dp))
             Tiles { Toggle(Icon.FLOAT, "Split when wide", "For foldables, tablets and landscape.", prefs.splitOnWide) { set { prefs.splitOnWide = it } } }
         }
     }
+}
+
+@Composable
+private fun SettingsActivity.EmojiSettings() {
+    fun set(change: () -> Unit) { change(); changes++ }
+    Heading("Emoji appearance")
+    val store = remember { com.onewave.onekey.data.EmojiStore(applicationContext) }
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { ready = withContext(Dispatchers.IO) { runCatching { store.load(); true }.getOrDefault(false) } }
+    val size = if (prefs.emojiDensity == "large") 38 else if (prefs.emojiDensity == "compact") 28 else 33
+    val style = prefs.emojiStyle
+    Card {
+        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            listOf("😊", "😂", "🥰", "🔥", "👍").forEach { face ->
+                val bitmap = remember(ready, style, face) { if (ready) store.find(face)?.let(store::picture) else null }
+                if (bitmap != null) Image(bitmap.asImageBitmap(), face, Modifier.size(size.dp))
+                else Text(face, fontSize = size.sp)
+            }
+        }
+        Text("Choose the artwork inside 1-key. Other apps display emoji using their own fonts.", Modifier.padding(horizontal = 16.dp, vertical = 6.dp), c(glass.hint), fontSize = 13.sp)
+    }
+    Spacer(Modifier.height(8.dp))
+    Choice(listOf("artwork" to "3D artwork", "device" to "Device emoji"), prefs.emojiStyle) { set { prefs.emojiStyle = it } }
+    Heading("Grid density")
+    Choice(listOf("compact" to "Compact", "balanced" to "Balanced", "large" to "Large"), prefs.emojiDensity) { set { prefs.emojiDensity = it } }
+    Heading("Typing")
+    Tiles {
+        Toggle(Icon.EMOJI, "Emoji key", "Open emoji with one tap.", prefs.emojiKey) { set { prefs.emojiKey = it } }
+        Toggle(Icon.EMOJI, "Emoji row", "Recent emoji above the keys.", prefs.emojiRow) { set { prefs.emojiRow = it } }
+        if (prefs.emojiRow) Slide("Emoji per row", prefs.emojiCount, 6..10, "", 1) { set { prefs.emojiCount = it } }
+        Toggle(Icon.SPARK, "Emoji suggestions", "Suggest relevant emoji as you type.", prefs.emojiSuggestions) { set { prefs.emojiSuggestions = it } }
+    }
+    Heading("History & skin tones")
+    var confirm by remember { mutableStateOf(false) }
+    Card {
+        Line(Icon.CLOCK, "Clear recent emoji", "Remove your local emoji history.", { confirm = true })
+        Line(Icon.PERSON, "Reset skin tones", "Restore the default tones.", { set { prefs.skinTones = "" }; say("Skin tones reset") })
+    }
+    if (confirm) androidx.compose.material3.AlertDialog(
+        containerColor = c(glass.solid),
+        onDismissRequest = { confirm = false }, title = { Text("Clear recent emoji?") },
+        text = { Text("This cannot be undone.") },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { set { prefs.recentEmoji = "" }; confirm = false }) { Text("Clear") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { confirm = false }) { Text("Cancel") } }
+    )
 }
 
 /** A drop of coloured glass. */
@@ -316,8 +370,7 @@ private fun Orb(theme: KeyboardTheme, chosen: Boolean, modifier: Modifier, onPic
 }
 
 private fun SettingsActivity.savePhoto(uri: Uri): Boolean = runCatching {
-    val source = android.graphics.ImageDecoder.createSource(contentResolver, uri).takeIf { Build.VERSION.SDK_INT >= 28 }
-    val picture = if (source != null) android.graphics.ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+    val picture = if (Build.VERSION.SDK_INT >= 28) android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(contentResolver, uri)) { decoder, info, _ ->
         decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
         val scale = 1600f / maxOf(info.size.width, info.size.height)
         if (scale < 1) decoder.setTargetSize((info.size.width * scale).toInt().coerceAtLeast(1), (info.size.height * scale).toInt().coerceAtLeast(1))
@@ -345,7 +398,7 @@ private val MARKS = mapOf("en-hi" to "A\u0905", "en" to "A", "hi" to "\u0905", "
 
 @Composable
 @androidx.compose.runtime.NonSkippableComposable // The saved choices they show are not parameters.
-fun SettingsActivity.TypingPage(part: Int) {
+fun SettingsActivity.TypingPage(part: Int, onEditSnippet: () -> Unit = {}) {
     fun set(change: () -> Unit) { change(); changes++ }
     val chosen = prefs.languageList()
     val contacts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> set { prefs.contacts = ok } }
@@ -415,7 +468,7 @@ fun SettingsActivity.TypingPage(part: Int) {
             }
             Slide("Touch and hold duration", prefs.holdDelay, 150..700, " ms", 10) { prefs.holdDelay = it }
         }
-        else -> {
+        3 -> {
             var sure by remember { mutableStateOf(false) }
             Tiles {
                 Toggle(Icon.LOCK, "Learn my style", "Kept only on this phone.", prefs.learn) { set { prefs.learn = it } }
@@ -426,25 +479,75 @@ fun SettingsActivity.TypingPage(part: Int) {
                     }
                 }
             }
-            Heading("Shortcuts")
-            ShortcutEditor()
         }
+        else -> ShortcutEditor(onEditSnippet)
     }
 }
 
 @Composable
-private fun SettingsActivity.ShortcutEditor() {
+private fun SettingsActivity.ShortcutEditor(onEdit: () -> Unit) {
     val shortcuts = remember { Shortcuts(prefs) }
     var short by remember { mutableStateOf("") }
     var full by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf<String?>(null) }
+    var removing by remember { mutableStateOf<String?>(null) }
     var list by remember { mutableStateOf(shortcuts.all()) }
+    val valid = SnippetRules.valid(short.trim()) && full.isNotBlank() &&
+        (SnippetRules.key(short) !in list || SnippetRules.key(short) == editing)
+    Tiles {
+        Toggle(Icon.SHORTCUT, "Live snippet suggestions", "Type ! followed by a few letters to see matching shortcuts.", prefs.snippetSuggestions) { prefs.snippetSuggestions = it; changes++ }
+        Toggle(Icon.CHECK, "Expand on Space", "Exact shortcuts expand only at a word boundary.", prefs.snippetAutoExpand) { prefs.snippetAutoExpand = it; changes++ }
+    }
+    Heading(if (editing == null) "New snippet" else "Edit $editing")
     Card {
-        for ((from, to) in list) Line(null, from, to) { Action("Remove", main = false) { shortcuts.remove(from); list = shortcuts.all() } }
-        Column(Modifier.padding(12.dp, 6.dp), Arrangement.spacedBy(8.dp)) {
-            Field(short, "Short form, such as omw") { short = it.filter(Char::isLetter).take(20) }
-            Field(full, "Full text, such as On my way!") { full = it }
-            Action("Add shortcut", Modifier.fillMaxWidth(), enabled = short.isNotBlank() && full.isNotBlank()) { shortcuts.set(short, full); list = shortcuts.all(); short = ""; full = "" }
+        Column(Modifier.padding(16.dp, 12.dp), Arrangement.spacedBy(10.dp)) {
+            Text("Trigger", color = c(glass.hint), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Field(short, "e.g. !email or omw") { short = it.filterNot(Char::isWhitespace).take(SnippetRules.MAX_TRIGGER) }
+            if (short.isNotEmpty() && !SnippetRules.valid(short)) Text("Use letters, digits, _ or -, optionally starting with !, ; or /.", color = c(glass.hint), fontSize = 13.sp)
+            else if (SnippetRules.key(short) in list && SnippetRules.key(short) != editing) Text("This trigger is already saved.", color = c(glass.hint), fontSize = 13.sp)
+            Text("Expansion", color = c(glass.hint), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Field(full, "Write a reply, address, template or link") { full = it.take(SnippetRules.MAX_BODY) }
+            if (full.isNotBlank()) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c(glass.specialKey)).padding(8.dp)) {
+                    Text("${short.ifBlank { "!trigger" }}  →  ${SnippetRules.preview(full)}", color = c(glass.text), fontSize = 13.sp)
+                }
+            }
+            Action(if (editing == null) "Save snippet" else "Save changes", Modifier.fillMaxWidth(), enabled = valid) {
+                if (shortcuts.set(short, full, editing)) {
+                    list = shortcuts.all(); editing = null; short = ""; full = ""; say("Snippet saved")
+                }
+            }
+            if (editing != null) Action("Cancel editing", Modifier.fillMaxWidth(), main = false) { editing = null; short = ""; full = "" }
         }
+    }
+    Heading("Saved snippets · ${list.size}")
+    Field(query, "Find by trigger or text") { query = it }
+    val found = remember(list, query) { SnippetRules.find(list, query) }
+    if (found.isEmpty()) Card {
+        Line(Icon.SHORTCUT, if (list.isEmpty()) "No snippets yet" else "No matches",
+            if (list.isEmpty()) "Add a reusable message above. Your snippets stay on this device." else "Try another word or trigger.")
+    }
+    else Card {
+        for ((from, to) in found) {
+            Line(Icon.SHORTCUT, from, SnippetRules.preview(to), onClick = { editing = from; short = from; full = to; onEdit() }) {
+                Action("Delete", main = false) { removing = from }
+            }
+        }
+    }
+    removing?.let { trigger ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text("Delete $trigger?", color = c(glass.text)) },
+            text = { Text("This removes the saved expansion from this device.", color = c(glass.hint)) },
+            containerColor = c(glass.solid),
+            confirmButton = { androidx.compose.material3.TextButton(onClick = {
+                shortcuts.remove(trigger); list = shortcuts.all()
+                if (editing == trigger) { editing = null; short = ""; full = "" }
+                removing = null
+            }) { Text("Delete", color = c(glass.accent)) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { removing = null }) { Text("Cancel", color = c(glass.text)) } }
+        )
     }
 }
 

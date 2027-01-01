@@ -13,3 +13,9 @@ This is a source candidate, not a signed release.
 - Run project Android JVM and Rust tests. Build and test on actual devices. Use the original signing certificate exclusively; verify certificate against the v1.0.6 public APK before publishing or testing an in-place release upgrade. Never add signing material to the repository.
 
 App-provided formatting controls for rich text (bold, links, attachments and checklists) depend on the host app's editing API; the keyboard must not fake them or replace host controls.
+
+## Settings, emoji and snippets
+- Navigate all settings sections and search by feature; verify phone dock, wide side rail, scrolling at 200% text size and the text entry fields with the keyboard open.
+- Switch emoji artwork/device style and grid density; check skin tones, local recents, search, long presses and portrait, split and narrow widths. Verify personal recent emoji do not appear in incognito mode.
+- Create, search, rename and delete a snippet, test duplicate triggers, multiline text, Unicode, saved URLs and changing a trigger while retaining its contents.
+- Type !e to find !email and !example, then explicitly tap a match or press Space after an exact trigger; check undo chip and Backspace restore the original trigger. Confirm no expansion mid-word, in URLs/emails, selected text, password/literal/no-personalised-learning fields, internal search or incognito mode. Turn off each snippet toggle independently. Check stale chips cannot insert into a different editor.
