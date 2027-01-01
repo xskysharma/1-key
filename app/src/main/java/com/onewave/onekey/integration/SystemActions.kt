@@ -23,9 +23,9 @@ object SystemActions {
         val entries = listOf(
             Triple("writing", "Writing tools", Intent(context, WritingActivity::class.java).setAction(Intent.ACTION_VIEW)),
             Triple("snippets", "Snippets", Intent(context, SettingsActivity::class.java).setAction(Intent.ACTION_VIEW).putExtra("page", "shortcuts")),
-            Triple("themes", "Keycap design", Intent(context, SettingsActivity::class.java).setAction(Intent.ACTION_VIEW).putExtra("page", "keys"))
+            Triple("themes", "Keyboard themes", Intent(context, SettingsActivity::class.java).setAction(Intent.ACTION_VIEW).putExtra("page", "themes"))
         ).take(manager.maxShortcutCountPerActivity)
-        val existing = manager.dynamicShortcuts.map { it.id }.toSet()
+        val existing = manager.dynamicShortcuts.filter { it.id != "themes" || it.intent?.getStringExtra("page") == "themes" }.map { it.id }.toSet()
         val fresh = entries.filterNot { it.first in existing }.mapIndexed { i, (id, title, target) ->
             ShortcutInfo.Builder(context, id).setActivity(activity).setShortLabel(title)
                 .setIcon(Icon.createWithResource(context, R.drawable.onekey_action)).setRank(i).setIntent(target).build()
