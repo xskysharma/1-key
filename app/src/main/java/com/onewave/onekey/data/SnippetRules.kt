@@ -8,6 +8,21 @@ internal object SnippetRules {
     const val MAX_BODY = 20_000
     private val valid = Regex("[!;/]?[\\p{L}\\p{N}_][\\p{L}\\p{M}\\p{N}_-]*")
     private val tail = Regex("(?:^|[\\s(\\[{])([!;/]?[\\p{L}\\p{N}_][\\p{L}\\p{M}\\p{N}_-]*)$")
+    // No editor reads for unrelated ordinary words. Compound triggers can contain digits and separators.
+    fun mightMatch(saved: Map<String, String>, typed: String): Boolean {
+        if (saved.isEmpty() || typed.length > MAX_TRIGGER) return false
+        val suffix = key(typed)
+        return suffix.isEmpty() || suffix in saved || saved.keys.any {
+            if (it.firstOrNull() in listOf('!', ';', '/')) it.contains(suffix) else it.endsWith(suffix)
+        }
+    }
+
+    fun render(body: String, now: java.util.Date = java.util.Date()): String {
+        if ("{{" !in body) return body
+        return body.replace("{{date}}", java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(now))
+            .replace("{{time}}", java.text.SimpleDateFormat("HH:mm", Locale.ROOT).format(now))
+    }
+
     fun key(trigger: String) = trigger.trim().lowercase(Locale.ROOT)
     fun valid(trigger: String) = trigger.length in 1..MAX_TRIGGER && valid.matches(trigger)
     fun token(before: String, after: String): String? {

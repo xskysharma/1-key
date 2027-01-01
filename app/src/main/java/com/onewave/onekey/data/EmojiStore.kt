@@ -105,13 +105,15 @@ class EmojiStore(private val context: Context) {
         }.getOrNull()
     }
 
-    fun suggest(word: String): List<Emoji> =
-        if (all.isEmpty()) emptyList() else hint[word.lowercase()].orEmpty().mapNotNull(byText::get)
+    fun suggest(word: String): List<Emoji> {
+        if (all.isEmpty()) return emptyList()
+        val key = EmojiTerms.normalize(word)
+        return (hint[key] ?: EmojiTerms.aliases[key]).orEmpty().mapNotNull(byText::get)
+    }
 
     fun search(query: String, limit: Int = 60): List<Emoji> {
         byText[query.trim()]?.let { return listOf(it) }
-        val clean = query.lowercase(java.util.Locale.ROOT).replace("’", "'").replace("'", "")
-            .replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+        val clean = EmojiTerms.query(query)
         val parts = clean.split(' ').filter(String::isNotBlank)
         if (parts.isEmpty()) return emptyList()
         val relevant = if (parts.size > 1) parts.flatMap(::suggest) else suggest(parts.last())
@@ -124,5 +126,27 @@ class EmojiStore(private val context: Context) {
             val score = parts.sumOf { p -> when { p in words -> words.indexOf(p); words.any { it.startsWith(p) } -> 100; else -> 10_000 } }
             if (score < 10_000) score to e else null
         }.sortedBy { it.first }.map { it.second }).distinct().take(limit)
+    }
+}
+
+/** Keep dependent vowels and combining marks in Indic and other scripts. */
+internal object EmojiTerms {
+    private val separators = Regex("[^\\p{L}\\p{M}\\p{N}]+")
+    fun normalize(text: String) = java.text.Normalizer.normalize(text.lowercase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFC)
+    fun query(text: String) = normalize(text.take(160)).replace("’", "").replace("'", "").replace(separators, " ").trim()
+    val aliases = buildMap<String,List<String>> {
+        fun add(keys: String, symbols: String) {
+            val list = symbols.split(' ')
+            for (key in keys.split(' ')) put(normalize(key), list)
+        }
+        add("कॉफी कॉफ़ी কফি चहा चाय চা chai kaffee café caffè кофе قهوة 咖啡 コーヒー 커피 कफी", "☕ 🫖")
+        add("प्यार प्रेम ভালোবাসা ভালবাসা दिल হৃদয় হৃদয় amor amour liebe amore любовь حب 愛 爱 사랑 அன்பு ప్రేమ ಪ್ರೀತಿ സ്നേഹം પ્રેમ ਪਿਆਰ", "❤️ 🥰 😍")
+        add("खुश खुशी आनंद খুশি हँसी feliz heureux glücklich felice سعيد joy சிரிப்பு ಸಂತೋಷ సంతోషం ખુશ ખુશી", "😊 😄")
+        add("धन्यवाद शुक्रिया आभार ধন্যবাদ ধন্যवाद thanks merci gracias danke grazie спасибо شكرا ありがとう 谢谢 감사합니다 நன்றி ధన్యవాదాలు ಧನ್ಯವಾದ ಧನ್ಯવાદ આભાર ਧੰਨਵਾਦ", "🙏 😊")
+        add("जन्मदिन वाढदिवस জন্মদিন aniversário cumpleaños geburtstag anniversaire 生日 생일 誕生日", "🎂 🎉 🥳")
+        add("आग আগ fogo fuego feu feuer fuoco نار огонь 火 불", "🔥")
+        add("बारिश पाऊस বৃষ্টি lluvia pluie regen дождь مطر 雨 비", "🌧️ ☔")
+        add("हंसी हसू হাসি হাসছি jajaja haha lachen rire смеяться ضحك 笑", "😂 🤣")
+        add("नमस्ते नमस्कार হ্যালো hola bonjour hallo ciao привет مرحبا 你好 こんにちは 안녕 வணக்கம்", "👋 🙏")
     }
 }

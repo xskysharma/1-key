@@ -128,7 +128,9 @@ internal object ClipboardRetention {
 
     fun retain(items: List<Clip>, now: Long, hours: Int): List<Clip> {
         val oldest = now - hours.coerceIn(1, 168) * 3_600_000L
-        val sorted = items.sortedByDescending(Clip::time).distinctBy(Clip::text)
+        val sorted = items.asSequence().filter { it.time in 0L..now && (it.pinned || it.time > oldest) }
+            .sortedByDescending(Clip::time).distinctBy(Clip::text)
+            .filterNot { com.onewave.onekey.ime.Sensitive.code(it.text) }.toList()
         return sorted.filter(Clip::pinned).take(MAX_PINNED) +
             sorted.filter { !it.pinned && it.time in oldest..now }.take(MAX_RECENT)
     }
