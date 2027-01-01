@@ -412,7 +412,7 @@ class EmojiCell(private val ui: Ui) : View(ui.context) {
 
 /** A sideways list of matching emoji, shown above the keys while searching. */
 fun emojiResults(ui: Ui, store: EmojiStore, found: List<Emoji>, onEmoji: (Emoji) -> Unit): View = RecyclerView(ui.context).apply {
-    layoutManager = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
+    layoutManager = GridLayoutManager(context, 2, RecyclerView.HORIZONTAL, false)
     adapter = object : RecyclerView.Adapter<Holder>() {
         override fun getItemCount() = found.size
         override fun onCreateViewHolder(parent: ViewGroup, type: Int) = Holder(EmojiCell(ui).apply { layoutParams = RecyclerView.LayoutParams(ui.px(48), ui.px(48)) })

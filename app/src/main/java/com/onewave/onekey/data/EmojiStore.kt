@@ -80,7 +80,12 @@ class EmojiStore(private val context: Context) {
     fun search(query: String, limit: Int = 60): List<Emoji> {
         val parts = query.lowercase().split(' ').filter(String::isNotBlank)
         if (parts.isEmpty()) return emptyList()
-        val top = suggest(parts.last())
+        val relevant = if (parts.size > 1) parts.flatMap(::suggest) else suggest(parts.last())
+        val phrases = mapOf("sorry im late" to listOf("🙏", "😅", "⏰"), "thank you" to listOf("🙏", "😊", "❤️"),
+            "good morning" to listOf("☀️", "☕"), "happy birthday" to listOf("🎂", "🥳", "🎉"),
+            "grabbing coffee" to listOf("☕"), "well done" to listOf("👏", "🎉"))
+        val clean = query.lowercase().replace(Regex("[^\\p{L}\\p{N} ]"), "").trim()
+        val top = (phrases.entries.filter { clean.contains(it.key) }.flatMap { it.value }.mapNotNull(byText::get) + relevant).distinct()
         return (top + all.mapNotNull { e ->
             val words = e.words.split(' ')
             // Whole words first, then beginnings. Every part must match.

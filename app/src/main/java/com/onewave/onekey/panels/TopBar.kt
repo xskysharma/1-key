@@ -68,6 +68,8 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         visibility = if (dualRail) View.VISIBLE else View.GONE
     }
     private var panelShowing = false
+    private var fieldShowing = false
+    fun fieldShowing(show: Boolean) { fieldShowing = show; render() }
     fun panelShowing(show: Boolean) { panelShowing = show; render() }
     private val middle = FrameLayout(ui.context)
     private val words = LinearLayout(ui.context).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -170,7 +172,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         }
         arrow.contentDescription = if (tools) "Collapse toolbar" else "Expand toolbar"
         arrow.visibility = if (open || dualRail) View.GONE else View.VISIBLE
-        quickRail.visibility = if (dualRail && !open && !restricted && !panelShowing) View.VISIBLE else View.GONE
+        quickRail.visibility = if (dualRail && !open && !restricted && !panelShowing && !fieldShowing) View.VISIBLE else View.GONE
         language.visibility = if (open) View.GONE else View.VISIBLE
         writing.visibility = if (tools || open || restricted || panelShowing) View.GONE else View.VISIBLE
         quick.visibility = if (tools) View.VISIBLE else View.INVISIBLE

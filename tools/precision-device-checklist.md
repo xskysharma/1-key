@@ -9,7 +9,7 @@ This is a source candidate, not a signed release.
 - In a rich-content editor, select a built-in GIF and verify the actual attachment arrives. In a text-only editor verify the text fallback. No online GIF catalogue is included.
 - Select text in Gmail, Firefox, Instagram, messaging and notes apps. Test grammar, tone and translation review, cancel, apply, undo, and switching editors before results arrive. Test unsupported field types. Tone changes are local rules, not a generative AI model. Translation uses the configured service/model.
 - Dictate questions, spoken punctuation, mid-sentence text, and Hindi/Hinglish. Verify final English punctuation and stopping/switching apps do not insert stale text.
-- Test clipboard history expiry, snippets for saved text/URLs, emoji search, settings, and incognito/private fields.
+- Test clipboard history expiry, command palette and snippets for saved text/URLs, natural-language emoji search and keyword GIF search while keys stay visible. Verify dictation keeps the keys visible, manual typing stops dictation, and a late callback cannot replace typed input. Test settings and incognito/private fields.
 - Run project Android JVM and Rust tests. Build and test on actual devices. Use the original signing certificate exclusively; verify certificate against the v1.0.6 public APK before publishing or testing an in-place release upgrade. Never add signing material to the repository.
 
 App-provided formatting controls for rich text (bold, links, attachments and checklists) depend on the host app's editing API; the keyboard must not fake them or replace host controls.

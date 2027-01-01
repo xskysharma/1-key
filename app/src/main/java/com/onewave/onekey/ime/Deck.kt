@@ -213,7 +213,9 @@ class Deck(
         }.sized(0, MATCH, 1f))
     }
 
-    fun showField(view: View?) {
+    fun showField(view: View?, replaceCandidates: Boolean = false) {
+        bar.fieldShowing(view != null && !replaceCandidates)
+        if (!panelOpen) bar.visibility = if (view != null && replaceCandidates) View.GONE else View.VISIBLE
         fieldSlot.removeAllViews()
         view?.let { fieldSlot.addView(it, MATCH, WRAP) }
     }

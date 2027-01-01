@@ -66,6 +66,14 @@ class PrecisionUpdateTest {
         assertEquals("hello world", Writing.speech("hello world", false, false, true, true))
     }
 
+    @Test fun offlineReactionSearchUsesKeywords() {
+        val found = com.onewave.onekey.panels.Reactions.search("celebrate")
+        assertTrue("🥳" in found)
+        assertTrue("🎉" in found)
+        assertTrue(com.onewave.onekey.panels.Reactions.search("unmatchable").isEmpty())
+        assertEquals(listOf("😂"), com.onewave.onekey.panels.Reactions.search("😂"))
+    }
+
     @Test fun tonePreservesContent() {
         assertEquals("I am available", Writing.tone("I'm available", "Professional"))
         assertEquals("I'm available", Writing.tone("I am available", "Casual"))

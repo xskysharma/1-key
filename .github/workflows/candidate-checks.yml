@@ -25,7 +25,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Install the project's required Android SDK
-        run: sdkmanager "platforms;android-37.2" "ndk;30.0.16248370"
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
+          "$SDKMANAGER" --install "platforms;android-37.2" "ndk;30.0.16248370"
       - run: bash ./gradlew --no-daemon :app:testDebugUnitTest

@@ -89,7 +89,7 @@ fun languagePanel(ui: Ui, title: String, codes: List<String>, current: String, n
 
 /** Listening, with rings that follow the voice. */
 @SuppressLint("ViewConstructor")
-class VoicePanel(private val ui: Ui, private val onMic: () -> Unit, onDelete: () -> Unit, onSpace: () -> Unit, onEnter: () -> Unit, onLetters: () -> Unit) : LinearLayout(ui.context) {
+class VoicePanel(private val ui: Ui, private val onMic: () -> Unit, onDelete: () -> Unit, onSpace: () -> Unit, onEnter: () -> Unit, onLetters: () -> Unit, private val compact: Boolean = false) : LinearLayout(ui.context) {
     private val title = ui.text("", 17, bold = true).apply { gravity = Gravity.CENTER }
     private val note = ui.text("", 13, ui.theme.hint).apply { gravity = Gravity.CENTER; setPadding(ui.px(20), ui.px(2), ui.px(20), 0) }
     private val rings = Rings()
@@ -98,6 +98,22 @@ class VoicePanel(private val ui: Ui, private val onMic: () -> Unit, onDelete: ()
     init {
         orientation = VERTICAL
         setPadding(ui.px(6), ui.px(4), ui.px(6), ui.px(4))
+        if (compact) {
+            title.gravity = Gravity.CENTER_VERTICAL
+            note.gravity = Gravity.CENTER_VERTICAL
+            note.setPadding(0, 0, 0, 0)
+            note.maxLines = 2
+            val text = ui.column(title.sized(MATCH, WRAP), note.sized(MATCH, WRAP))
+            addView(ui.row(
+                ui.iconButton(Icon.CLOSE, "Close dictation", 18, onClick = onLetters).sized(ui.px(38), ui.px(42)),
+                text.sized(0, WRAP, 1f),
+                rings.sized(ui.px(52), ui.px(52))
+            ).sized(MATCH, WRAP))
+            addView(android.widget.HorizontalScrollView(context).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(chips, WRAP, MATCH)
+            }.sized(MATCH, ui.px(40)))
+        } else {
         addView(chips.sized(MATCH, ui.px(40)))
         addView(rings.sized(MATCH, 0, 1f))
         addView(title.sized(MATCH, WRAP))
@@ -108,6 +124,7 @@ class VoicePanel(private val ui: Ui, private val onMic: () -> Unit, onDelete: ()
             ui.chip("space", onClick = onSpace).sized(0, ui.px(40), 1f), delete.sized(ui.px(56), ui.px(42)),
             ui.iconButton(Icon.ENTER, "Enter", 22, onClick = onEnter).sized(ui.px(56), ui.px(42)),
         ).sized(MATCH, ui.px(48)))
+        }
     }
 
     fun languages(codes: List<String>, current: String, name: (String) -> String, onPick: (String) -> Unit) {
@@ -142,7 +159,7 @@ class VoicePanel(private val ui: Ui, private val onMic: () -> Unit, onDelete: ()
             shown += (target - shown) * 0.22f
             if (active) for (i in 3 downTo 1) {
                 val swell = ui.px(2) + shown * ui.px(7)
-                val radius = minOf(core + shown * i * ui.px(14) + i * ui.px(5), height / 2f - swell)
+                val radius = minOf(core + shown * i * ui.px(14) + i * ui.px(5), height / 2f - swell).coerceAtLeast(0f)
                 waves.ring(canvas, x, y, radius, swell, android.os.SystemClock.uptimeMillis() % 1_000_000 / 1000f, i, Colours.withAlpha(ui.theme.accent, 70 / i))
             }
             paint.color = if (active) ui.theme.fill else ui.theme.key

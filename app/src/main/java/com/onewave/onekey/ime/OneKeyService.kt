@@ -458,6 +458,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     private var spaceNext = false
 
     override fun onText(text: String) {
+        if (voicePanel != null) closeVoice()
         val x = keys?.tapX ?: Float.NaN
         val y = keys?.tapY ?: Float.NaN
         if (glides.pending) return glides.defer { typeText(text, x, y) }
@@ -540,6 +541,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onKey(kind: Kind) {
+        if (voicePanel != null) closeVoice()
         if (glides.pending) return glides.defer { onKey(kind) }
         val ic = input ?: return
         val view = keys ?: return
@@ -636,6 +638,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onMoveCursor(steps: Int) {
+        if (voicePanel != null) closeVoice()
         if (glides.pending) return glides.defer { onMoveCursor(steps) }
         if (word.isNotEmpty()) commitWord(correct = false)
         undo = null
@@ -648,6 +651,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     private var stickDown = 0
 
     override fun onStick(right: Int, down: Int) {
+        if (voicePanel != null) closeVoice()
         if (glides.pending) return glides.defer { onStick(right, down) }
         if (right == 0 && down == 0) { stickRight = 0; stickDown = 0; return }
         if (word.isNotEmpty()) commitWord(correct = false)
@@ -680,6 +684,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onGlide(path: FloatArray) {
+        if (voicePanel != null) closeVoice()
         if (glides.pending) return glides.defer { onGlide(path) }
         val view = keys ?: return
         // A swipe during cold start or language loading waits behind the dictionary load.
@@ -818,7 +823,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             if (fixed == body || fixed == "$body.") return@worker
             val label = Change.between(body, fixed).filter { it.kind == Change.Kind.NEW && it.text.isNotBlank() }.joinToString(", ") { it.text.trim() }.ifEmpty { fixed.takeLast(40) }
             main.post {
-                if (ticket != request || private || inner != null || old == skippedFix) return@post
+                if (ticket != request || private || inner != null || voicePanel != null || old == skippedFix) return@post
                 deck?.bar?.showFix(label.take(48)) {
                     if (ticket != request || private || inner != null || glides.pending) return@showFix
                     if (currentInputConnection?.getTextBeforeCursor(old.length, 0)?.toString() == old) {
@@ -977,6 +982,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onHold(kind: Kind) {
+        if (voicePanel != null) closeVoice()
         if (glides.pending) return glides.defer { onHold(kind) }
         if (kind == Kind.SPACE) { if (inner == null && !editorMode.numeric) openLanguages() } else {
             commitWord(correct = false)
@@ -1046,6 +1052,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onDeleteWord() {
+        if (voicePanel != null) closeVoice()
         if (glides.pending) return glides.defer { onDeleteWord() }
         val ic = input ?: return
         undo = null
@@ -1068,7 +1075,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         refresh()
     }
 
-    override fun onWord(word: String) = choose(word)
+    override fun onWord(word: String) { if (voicePanel != null) closeVoice(); choose(word) }
 
     override fun onForget(word: String) {
         val current = engine ?: return
@@ -1077,6 +1084,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onEmoji(emoji: String) {
+        if (voicePanel != null) closeVoice()
         if (glides.pending) return glides.defer { onEmoji(emoji) }
         // Typing "pizza" and tapping its emoji keeps the word and adds the emoji.
         if (word.isNotEmpty()) { commitWord(correct = false); input?.commitText(" ", 1) }
@@ -1087,6 +1095,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onPaste(text: String) {
+        if (voicePanel != null) closeVoice()
         if (glides.pending) return glides.defer { onPaste(text) }
         offeredAt = 0
         commitWord(correct = false)
@@ -1120,7 +1129,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BACK && (inner != null || deck?.panelOpen == true)) {
+        if (keyCode == KeyEvent.KEYCODE_BACK && (inner != null || deck?.panelOpen == true || voicePanel != null)) {
             closeInner()
             leavePanel()
             return true
@@ -1148,7 +1157,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             Tool.EDIT -> { deck.bar.open = true; deck.bar.current = tool; deck.showPanel(editPanel(deck.ui, { selecting }, ::edit)) }
             Tool.EMOJI -> openEmoji()
             Tool.GIF -> openMedia(true)
-            Tool.SEARCH -> openSearch()
+            Tool.SEARCH -> openCommandSearch()
             Tool.ONE_HAND -> { prefs.mode = if (prefs.mode == "right" || prefs.mode == "left") "full" else "right"; rebuild() }
             Tool.FLOAT -> { prefs.mode = if (prefs.mode == "floating") "full" else "floating"; rebuild() }
             Tool.INCOGNITO -> {
@@ -1500,12 +1509,17 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     private val voices by lazy { VoiceModels(applicationContext) }
     private var voiceGeneration = 0L
     private var voiceConnection: InputConnection? = null
+    private var voicePanel: VoicePanel? = null
 
-    private fun closeVoice() {
+    private fun closeVoice(clearPanel: Boolean = true) {
         Voice.finish()
         voiceGeneration++
         voiceConnection?.let { if (it === currentInputConnection) it.finishComposingText() }
         voiceConnection = null
+        if (clearPanel && voicePanel != null) {
+            voicePanel = null
+            deck?.showField(null)
+        }
     }
 
     private fun openVoice() {
@@ -1522,6 +1536,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         fun name(c: String) = Tongues.name(c)
 
         fun begin() {
+            if (voicePanel !== panel || password || locked) return
             val ic = currentInputConnection ?: return
             val speech = voices.speech(code)
             if (!Voice.available) return panel.state("Not available on this phone", "Voice typing needs a 64-bit processor.", false)
@@ -1586,12 +1601,13 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 main.post { outcome.onSuccess { panel.state("Ready", "Tap to speak ${name(wanted)}.", false) }.onFailure { panel.state("Not downloaded", it.message.orEmpty(), false) } }
             }
         }
-        panel = VoicePanel(deck.ui, ::tap, { feel.press(Kind.DELETE); delete() }, { currentInputConnection?.commitText(" ", 1) }, { onKey(Kind.ENTER) }, ::leavePanel)
-        fun chips() { panel.languages(codes.take(4), code, ::name) { picked -> closeVoice(); code = picked; prefs.voiceLanguage = picked; chips(); main.postDelayed({ begin() }, 250) } }
+        panel = VoicePanel(deck.ui, ::tap, { feel.press(Kind.DELETE); delete() }, { currentInputConnection?.commitText(" ", 1) }, { onKey(Kind.ENTER) }, ::leavePanel, compact = true)
+        fun chips() { panel.languages(codes.take(4), code, ::name) { picked -> closeVoice(clearPanel = false); code = picked; prefs.voiceLanguage = picked; chips(); main.postDelayed({ begin() }, 250) } }
         chips()
-        deck.bar.open = true
-        deck.bar.current = Tool.VOICE
-        deck.showPanel(panel)
+        deck.bar.open = false
+        deck.showKeys()
+        voicePanel = panel
+        deck.showField(panel, replaceCandidates = true)
         begin()
     }
 
@@ -1648,6 +1664,69 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         show("Writing tools · On this device", *items.toTypedArray())
     }
 
+    private fun sendReaction(face: String, animated: Boolean, alive: () -> Boolean, failed: () -> Unit) {
+        val connection = currentInputConnection ?: return failed()
+        val info = currentInputEditorInfo ?: return failed()
+        val mime = if (animated) "image/gif" else "image/png"
+        val accepts = androidx.core.view.inputmethod.EditorInfoCompat.getContentMimeTypes(info)
+            .any { android.content.ClipDescription.compareMimeTypes(mime, it) }
+        if (!accepts) {
+            if (alive()) {
+                closeInner()
+                currentInputConnection?.commitText(face, 1)
+                leavePanel()
+            }
+            return
+        }
+        worker(downloads) {
+            val uri = runCatching { com.onewave.onekey.panels.Reactions.create(applicationContext, face, animated) }.getOrNull()
+            main.post {
+                if (!alive() || password || connection !== currentInputConnection) return@post
+                val ok = runCatching {
+                    val content = androidx.core.view.inputmethod.InputContentInfoCompat(requireNotNull(uri),
+                        android.content.ClipDescription(if (animated) "GIF reaction" else "Sticker", arrayOf(mime)), null)
+                    androidx.core.view.inputmethod.InputConnectionCompat.commitContent(connection, info, content,
+                        androidx.core.view.inputmethod.InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null)
+                }.getOrNull()
+                if (ok == true) { closeInner(); leavePanel() }
+                else { failed(); toast("This app could not insert the image") }
+            }
+        }
+    }
+
+    private fun openMediaSearch(animated: Boolean) {
+        val deck = deck ?: return
+        val ui = deck.ui
+        val results = FrameLayout(this)
+        var sending = false
+        fun show(query: String) {
+            val found = com.onewave.onekey.panels.Reactions.search(query)
+            val strip = ui.row()
+            found.forEach { face ->
+                strip.addView(ui.chip(face) {
+                    if (!sending) {
+                        sending = true
+                        val ticket = session
+                        sendReaction(face, animated, { ticket == session && results.isAttachedToWindow && inner != null }, { sending = false })
+                    }
+                }.apply { textSize = 29f; setPadding(0,0,0,0) }.sized(ui.px(57), ui.px(57), margin = ui.px(2)))
+            }
+            results.removeAllViews()
+            if (found.isEmpty()) results.addView(ui.text("No matching offline reactions", 13, ui.theme.hint).apply {
+                gravity = android.view.Gravity.CENTER
+            }, MATCH, MATCH)
+            else results.addView(android.widget.HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(strip, WRAP, MATCH)
+            }, MATCH, MATCH)
+        }
+        results.layoutParams = android.widget.LinearLayout.LayoutParams(MATCH, ui.px(64))
+        openInner(if (animated) "Search offline GIFs" else "Search stickers", results, ::show) {
+            closeInner(); openMedia(animated)
+        }
+        show("")
+    }
+
     private fun openMedia(animated: Boolean) {
         val deck = deck ?: return
         val ui = deck.ui
@@ -1667,31 +1746,19 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         ).sized(MATCH, ui.px(48)))
         val detail = if (accepts) "Offline $title · Tap a reaction to send"
             else "This app accepts text only. Tap a reaction to insert its emoji."
-        group.addView(ui.text(detail, 12, ui.theme.hint).apply { setPadding(ui.px(6), ui.px(3), ui.px(6), ui.px(5)) })
+        group.addView(ui.row(
+            ui.text(detail, 12, ui.theme.hint).apply { setPadding(ui.px(6), ui.px(3), ui.px(6), ui.px(5)) }.sized(0, WRAP, 1f),
+            ui.iconButton(Icon.SEARCH, "Search reactions") { openMediaSearch(animated) }.sized(ui.px(44), ui.px(40))
+        ))
         val grid = ui.column()
         val started = session
         var sending = false
         for (row in com.onewave.onekey.panels.Reactions.faces.chunked(5)) {
             val line = ui.row()
             for (face in row) line.addView(ui.chip(face) {
-                if (!accepts) onEmoji(face)
-                else if (!sending) {
+                if (!sending) {
                     sending = true
-                    val connection = currentInputConnection
-                    worker(downloads) {
-                        val uri = runCatching { com.onewave.onekey.panels.Reactions.create(applicationContext, face, animated) }.getOrNull()
-                        main.post {
-                            sending = false
-                            if (started != session || !group.isAttachedToWindow || password || connection !== currentInputConnection) return@post
-                            val ok = runCatching {
-                                val content = androidx.core.view.inputmethod.InputContentInfoCompat(requireNotNull(uri), android.content.ClipDescription(title, arrayOf(mime)), null)
-                                if (connection == null || info == null) false else androidx.core.view.inputmethod.InputConnectionCompat.commitContent(
-                                    connection, info, content, androidx.core.view.inputmethod.InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null
-                                )
-                            }.getOrNull()
-                            if (ok == true) leavePanel() else toast("This app could not insert the image")
-                        }
-                    }
+                    sendReaction(face, animated, { started == session && group.isAttachedToWindow }, { sending = false })
                 }
             }.apply { textSize = 26f; setPadding(0, 0, 0, 0) }.sized(0, ui.px(56), 1f, ui.px(2)))
             grid.addView(line)
@@ -1717,6 +1784,39 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             .onFailure { toast("No browser is installed") }
     }
 
+    /** Local command search. Nothing is sent to a website unless Web search is explicitly chosen. */
+    private fun openCommandSearch() {
+        if (private || locked) return toast("Action search is unavailable in private fields")
+        val deck = deck ?: return
+        val ui = deck.ui
+        val results = ui.column()
+        val actions = listOf(
+            "Grammar · Quick Fix" to Tool.GRAMMAR, "Writing · Rewrite and polish" to Tool.WRITE,
+            "Translate" to Tool.TRANSLATE, "Clipboard history" to Tool.CLIPBOARD, "Dictation" to Tool.VOICE,
+            "GIF reactions" to Tool.GIF, "Emoji and symbols" to Tool.EMOJI,
+            "Create snippet · Quicklinks" to Tool.SHORTCUTS, "Keyboard colours" to Tool.THEME
+        )
+        val scroller = android.widget.ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            addView(results, MATCH, WRAP)
+            layoutParams = android.widget.LinearLayout.LayoutParams(MATCH, ui.px(106))
+        }
+        fun show(query: String) {
+            val q = query.trim()
+            results.removeAllViews()
+            for ((label, tool) in actions.filter { q.isBlank() || it.first.contains(q, true) }) {
+                results.addView(ui.chip(label) { closeInner(); onTool(tool) }.sized(MATCH, ui.px(42), margin = ui.px(2)))
+            }
+            for ((short, full) in (if (prefs.incognito) emptyMap() else shortcuts.all()).entries.filter { q.isBlank() || it.key.contains(q, true) }.take(12)) {
+                val label = if (full.startsWith("https://")) "Quicklink · $short" else "Snippet · $short"
+                results.addView(ui.chip(label) { closeInner(); currentInputConnection?.commitText(full, 1); leavePanel() }.sized(MATCH, ui.px(42), margin = ui.px(2)))
+            }
+            results.addView(ui.chip("Web search") { closeInner(); openSearch() }.sized(MATCH, ui.px(42), margin = ui.px(2)))
+        }
+        openInner("Search 1-key actions", scroller, ::show) { closeInner(); leavePanel() }
+        show("")
+    }
+
     private fun openSearch() {
         openInner("Search with DuckDuckGo", null, {}) {
             val words = inner?.value?.trim().orEmpty()
@@ -1730,14 +1830,25 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     private fun openEmojiSearch() {
+        val canRemember = !private && !prefs.incognito
         val deck = deck ?: return
         val results = FrameLayout(this)
         fun show(query: String) {
-            val found = emoji.search(query).ifEmpty { prefs.recentEmoji.split(' ').mapNotNull(emoji::find) }
+            val found = if (query.isBlank()) {
+                (prefs.recentEmoji.split(' ').mapNotNull(emoji::find) + emoji.all.take(24)).distinct()
+            } else emoji.search(query)
             results.removeAllViews()
-            results.addView(emojiResults(deck.ui, emoji, found) { e -> if (!private && !prefs.incognito) EmojiPanel.remember(prefs, e.text); currentInputConnection?.commitText(e.text, 1) }, MATCH, MATCH)
+            if (found.isEmpty()) results.addView(deck.ui.text("No matching emoji", 13, deck.ui.theme.hint).apply {
+                gravity = android.view.Gravity.CENTER
+            }, MATCH, MATCH)
+            else results.addView(emojiResults(deck.ui, emoji, found) { e ->
+                if (canRemember && !prefs.incognito) EmojiPanel.remember(prefs, e.text)
+                closeInner()
+                currentInputConnection?.commitText(e.text, 1)
+                leavePanel()
+            }, MATCH, MATCH)
         }
-        results.layoutParams = android.widget.LinearLayout.LayoutParams(MATCH, deck.ui.px(50))
+        results.layoutParams = android.widget.LinearLayout.LayoutParams(MATCH, deck.ui.px(98))
         openInner("Search emoji", results, ::show) { closeInner(); openEmoji() }
         show("")
     }
