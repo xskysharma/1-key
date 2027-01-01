@@ -371,7 +371,7 @@ fun SettingsActivity.TypingPage(part: Int) {
         }
         1 -> Tiles {
             Toggle(Icon.CHECK, "Correct mistakes", "Press Delete to undo the last correction.", prefs.autocorrect) { set { prefs.autocorrect = it } }
-            Toggle(Icon.GRAMMAR, "Grammar fixes", "Offered above the keys when you pause.", prefs.liveGrammar) { set { prefs.liveGrammar = it } }
+            Toggle(Icon.GRAMMAR, "Grammar fixes", "Tap Review to compare changes, or tap the fix to apply it.", prefs.liveGrammar) { set { prefs.liveGrammar = it } }
             Heading("Suggestions")
             Toggle(Icon.KEYBOARD, "App compatibility", "Allow local suggestions, grammar and glide in regular text boxes that suppress predictions. Excludes passwords, detected codes and addresses.", prefs.compatibleFields) { set { prefs.compatibleFields = it } }
             Toggle(Icon.SPARK, "Suggest words", "Up to three, above the keys.", value = prefs.suggestions) { set { prefs.suggestions = it } }
@@ -402,6 +402,11 @@ fun SettingsActivity.TypingPage(part: Int) {
             Toggle(Icon.KEYBOARD, "Device haptics", "Use the phone’s keyboard feedback. Turn off for custom strength.", prefs.systemHaptics && prefs.vibration > 0) {
                 set { prefs.systemHaptics = it; if (it && prefs.vibration == 0) prefs.vibration = 65 }
             }
+            if (android.os.Build.VERSION.SDK_INT >= 29 && prefs.systemHaptics && prefs.vibration > 0)
+                Toggle(Icon.KEYBOARD, "Crisp click", "Use a firmer tap tuned for your phone’s vibration motor.", prefs.crispClick) {
+                    set { prefs.crispClick = it }
+                    if (it) feedback.previewClick()
+                }
             if (!prefs.systemHaptics || prefs.vibration == 0) Slide("Vibration strength", prefs.vibration, 0..100, "%") {
                 prefs.systemHaptics = false
                 prefs.vibration = it

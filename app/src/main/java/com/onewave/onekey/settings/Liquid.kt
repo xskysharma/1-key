@@ -167,16 +167,15 @@ private fun Switch(on: Boolean) {
 @Composable
 fun Toggle(icon: Icon, title: String, detail: String = "", value: Boolean, mark: String = "", onChange: (Boolean) -> Unit) {
     val source = remember { MutableInteractionSource() }
-    val fill by animateColorAsState(if (value) c(glass.fill) else c(glass.specialKey), label = "tile")
+    val ink by animateColorAsState(if (value) c(glass.accent) else c(glass.hint), label = "icon")
     Row(
         Modifier.layoutId("wide").fillMaxWidth().liquid(19)
             .toggleable(value, source, null, role = Role.Switch, onValueChange = onChange)
             .heightIn(min = 66.dp).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).background(fill), Alignment.Center) {
-            val ink = c(if (value) glass.onFill else glass.text)
-            if (mark.isEmpty()) Glyph(icon, ink, 20) else Text(mark, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Box(Modifier.size(30.dp), Alignment.Center) {
+            if (mark.isEmpty()) Glyph(icon, ink, 23) else Text(mark, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(title, color = c(glass.text), fontSize = 16.sp, fontWeight = FontWeight.Medium, lineHeight = 21.sp)
