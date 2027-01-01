@@ -31,7 +31,7 @@ class ClipboardStore(private val context: Context, private val prefs: Prefs) {
 
     /** Text copied within the last minute, offered in the top bar. */
     fun justCopied() = if (!prefs.clipboard || prefs.incognito) null else
-        clips.maxByOrNull { it.time }?.takeIf { System.currentTimeMillis() - it.time in 0L until 60_000L }
+        clips.maxByOrNull { it.time }?.takeIf { !com.onewave.onekey.ime.Sensitive.code(it.text) && System.currentTimeMillis() - it.time in 0L until 60_000L }
 
     private fun keep() {
         if (!prefs.clipboard || prefs.incognito) return
@@ -40,6 +40,7 @@ class ClipboardStore(private val context: Context, private val prefs: Prefs) {
         val key = if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE"
         if (extras?.getBoolean(key) == true || clip.itemCount == 0) return
         val text = clip.getItemAt(0).text?.toString()?.take(MAX_LENGTH)?.takeIf(String::isNotBlank) ?: return
+        if (com.onewave.onekey.ime.Sensitive.code(text)) return
         val pinned = clips.firstOrNull { it.text == text }?.pinned == true
         save((listOf(Clip(text, System.currentTimeMillis(), pinned)) + clips.filter { it.text != text }).let { list ->
             list.filter(Clip::pinned) + list.filterNot(Clip::pinned).take(MAX_CLIPS)

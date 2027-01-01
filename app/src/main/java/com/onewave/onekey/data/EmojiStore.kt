@@ -51,6 +51,14 @@ class EmojiStore(private val context: Context) {
                 for (word in words.split(' ')) hint[word] = emoji.split(' ')
             }
         }
+        for ((words, faces) in listOf(
+            "haha hahaha lol hasi hasna mazak" to "😂 🤣", "pyaar pyar love dil jaan" to "❤️ 😍",
+            "thanks thank shukriya dhanyavaad dhanyavad namaste" to "🙏 😊",
+            "badhiya mast zabardast awesome badiya" to "🔥 👌", "haan theek thik okay" to "👍 ✅",
+            "birthday janamdin mubarak" to "🎂 🎉", "sorry maaf udaas" to "🥺 🙏",
+            "bhalo valo khushi ভালো" to "😊 😄", "bhalobashi ভালোবাসি" to "❤️ 🥰",
+            "dhonnobad ধন্যবাদ" to "🙏 😊",
+        )) for (word in words.split(' ')) hint.putIfAbsent(word, faces.split(' '))
         byText = found.flatMap { listOf(it) + it.tones }.associateBy(Emoji::text)
         all = found
     }
