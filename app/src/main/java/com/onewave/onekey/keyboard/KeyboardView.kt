@@ -361,7 +361,6 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 // A second thumb landing types the first key, so fast typing keeps its order.
                 val previous = active
-                if (previous?.gliding == true) return true
                 removeCallbacks(stickFrame)
                 fingers.clear()
                 active = null
@@ -374,9 +373,11 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
                 move(finger, e.getX(p), e.getY(p))
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
-                val finger = fingers.remove(e.getPointerId(i)) ?: return true
+                val finger = fingers[e.getPointerId(i)] ?: return true
+                if (finger.gliding || finger.choosing || finger.onStick && !finger.pushing ||
+                    (glideEnabled && finger.key.kind == Kind.TEXT && !finger.done)) move(finger, e.getX(i), e.getY(i))
+                fingers.remove(e.getPointerId(i))
                 active = null
-                if (finger.gliding || finger.choosing || finger.onStick && !finger.pushing) move(finger, e.getX(i), e.getY(i))
                 finish(finger)
                 invalidate()
             }
@@ -555,7 +556,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
             val dx = abs(x - finger.x)
             val dy = y - finger.y
             val pullingMark = flick && finger.key.hint.isNotEmpty() && dx < board.keyWidth * 0.5f && dy in 0f..rowHeight * 1.6f
-            val far = !pullingMark && hypot(dx, dy) > board.keyWidth * 0.92f
+            val far = !pullingMark && hypot(dx, dy) > board.keyWidth * (if (n >= 6) 0.78f else 0.92f)
             if (glideEnabled && letter && far && fingers.size == 1 && board.keyAt(x, y) !== finger.key) {
                 finger.gliding = true
                 popup.hide()

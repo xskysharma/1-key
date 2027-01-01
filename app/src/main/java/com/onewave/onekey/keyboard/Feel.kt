@@ -51,9 +51,22 @@ class Feel(context: Context, private val prefs: Prefs) {
         light?.let { runCatching { vibrator.vibrate(it) } }
     }
 
+    private val click = if (Build.VERSION.SDK_INT >= 29)
+        VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK) else null
+    private val touch = android.media.AudioAttributes.Builder()
+        .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+
+    @Suppress("DEPRECATION")
+    fun previewClick(): Boolean {
+        val effect = click ?: return false
+        return runCatching { vibrator.vibrate(effect, touch) }.isSuccess
+    }
+
     fun press(kind: Kind, view: android.view.View? = null) {
         if (prefs.systemHaptics && view != null) {
-            if (prefs.vibration > 0) view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+            if (prefs.vibration > 0 && !(prefs.crispClick && previewClick()))
+                view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
         } else preview()
         sound(kind)
     }

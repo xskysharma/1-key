@@ -139,6 +139,11 @@ data class KeyboardTheme(
                 text = ink, hint = mix(ink, deep, 0.3f), edge = 0xCCFFFFFF.toInt(),
                 glowLeft = Colours.withAlpha(bright, 80), glowRight = Colours.withAlpha(glow, 60),
             ).readable()
+            if (name == "Royal") return dark.copy(
+                backdrop = rgb(0x171719), key = rgb(0x56565A), specialKey = rgb(0x2C2C30),
+                pressedKey = rgb(0x67759A), hint = rgb(0xE0E0E8), edge = 0x10FFFFFF,
+                glowLeft = 0, glowRight = 0, accent = rgb(0xCDDAFF),
+            ).readable() to light
             return dark to light
         }
 
