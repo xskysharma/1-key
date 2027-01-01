@@ -51,8 +51,14 @@ class Feel(context: Context, private val prefs: Prefs) {
         light?.let { runCatching { vibrator.vibrate(it) } }
     }
 
-    fun press(kind: Kind) {
-        preview()
+    fun press(kind: Kind, view: android.view.View? = null) {
+        if (prefs.systemHaptics && view != null) {
+            if (prefs.vibration > 0) view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+        } else preview()
+        sound(kind)
+    }
+
+    fun sound(kind: Kind) {
         if (prefs.sound) audio.playSoundEffect(
             when (kind) {
                 Kind.DELETE -> AudioManager.FX_KEYPRESS_DELETE
@@ -64,7 +70,11 @@ class Feel(context: Context, private val prefs: Prefs) {
         )
     }
 
-    fun hold() {
+    fun hold(view: android.view.View? = null) {
+        if (prefs.systemHaptics && view != null) {
+            if (prefs.vibration > 0) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            return
+        }
         prepare()
         firm?.let { runCatching { vibrator.vibrate(it) } }
     }

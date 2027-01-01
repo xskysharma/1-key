@@ -21,18 +21,20 @@ class Stick {
     private var horizontal = true
     private var direction = 0
     private var wait = 0f
+    private var repeating = false
 
     fun reset() {
         leanX = 0f
         leanY = 0f
         direction = 0
+        repeating = false
         wait = 0f
     }
 
     /** What a finger that landed on the stick means, [dx] and [dy] from where it landed. */
-    fun decide(dx: Float, dy: Float, time: Long): Touch = when {
+    fun decide(dx: Float, dy: Float, time: Long, centred: Boolean = false): Touch = when {
         hypot(dx, dy) < PUSH -> Touch.UNDECIDED
-        time < RACE && hypot(dx, dy) > FAR -> Touch.GLIDE
+        !centred && time < RACE && hypot(dx, dy) > FAR -> Touch.GLIDE
         else -> Touch.STICK
     }
 
@@ -61,13 +63,19 @@ class Stick {
         if (changed) {
             horizontal = nextHorizontal
             direction = next
+            repeating = false
             wait = PAUSE
             count = direction
         } else {
+            // Update the repeat interval immediately when pressure changes, without
+            // shortening the initial single-step pause or accumulating a burst.
+            val interval = 1000f / if (horizontal) rate(push, 4f, 42f) else rate(push, 2f, 13f)
+            if (repeating) wait = minOf(wait, interval)
             wait -= passed.coerceIn(0f, 50f)
             while (wait <= 0f) {
                 count += direction
-                wait += 1000f / if (horizontal) rate(push, 4f, 42f) else rate(push, 2f, 13f)
+                repeating = true
+                wait += interval
             }
         }
         return if (horizontal) count to 0 else 0 to count

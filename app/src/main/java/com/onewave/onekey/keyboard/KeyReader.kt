@@ -39,6 +39,7 @@ class KeyReader(private val view: KeyboardView, private val press: (Key) -> Unit
         Kind.SYMBOLS -> "Numbers and symbols"
         Kind.MORE_SYMBOLS -> "More symbols"
         Kind.LETTERS -> "Letters"
+        Kind.NUMPAD -> "Number pad"
     }
 
     private companion object {

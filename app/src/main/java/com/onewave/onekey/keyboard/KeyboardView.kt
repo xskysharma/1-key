@@ -49,6 +49,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         var choosing = false
         /** It landed on the cursor stick, and may still turn out to be a tap. */
         var onStick = false
+        var centred = false
         var pushing = false
     }
 
@@ -77,6 +78,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         }
     var letterScale = 1f
     var animateKeys = true
+        set(value) { field = value; popup.motion = value }
     var glideEnabled = true
     var preview = true
     var showTrail = true
@@ -250,10 +252,15 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
                     write(canvas, key.hint, r - 6.5f * density, t + 8 * density, 10f, r - l)
                 }
             }
-            Kind.SPACE -> Unit // TalkBack still announces the language through KeyReader.
+            Kind.SPACE -> if (r - l > 65 * density) write(canvas, spaceLabel, x, key.centreY, 12f, r - l)
+            Kind.NUMPAD -> {
+                val dy = board.rowHeight * 0.14f
+                write(canvas, "1 2", x, key.centreY - dy, 11.5f, r - l)
+                write(canvas, "3 4", x, key.centreY + dy, 11.5f, r - l)
+            }
             Kind.ENTER -> drawIcon(canvas, key)
             Kind.SYMBOLS -> write(canvas, "?123", x, key.centreY, 15f, r - l)
-            Kind.MORE_SYMBOLS -> write(canvas, "#+=", x, key.centreY, 15f, r - l)
+            Kind.MORE_SYMBOLS -> write(canvas, "=\\<", x, key.centreY, 15f, r - l)
             Kind.LETTERS -> write(canvas, "abc", x, key.centreY, 15f, r - l)
             Kind.SHIFT, Kind.DELETE, Kind.EMOJI -> drawIcon(canvas, key)
         }
@@ -369,7 +376,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                 val finger = fingers.remove(e.getPointerId(i)) ?: return true
                 active = null
-                if (finger.gliding) move(finger, e.getX(i), e.getY(i))
+                if (finger.gliding || finger.choosing || finger.onStick && !finger.pushing) move(finger, e.getX(i), e.getY(i))
                 finish(finger)
                 invalidate()
             }
@@ -383,7 +390,11 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         val finger = Finger(key, x, y)
         finger.path += x
         finger.path += y
-        stickAt?.let { (sx, sy) -> finger.onStick = stickOn && fingers.isEmpty() && key.kind == Kind.TEXT && hypot(x - sx, y - sy) <= Stick.GRIP * density }
+        stickAt?.let { (sx, sy) ->
+            val distance = hypot(x - sx, y - sy) / density
+            finger.onStick = stickOn && fingers.isEmpty() && key.kind == Kind.TEXT && distance <= Stick.GRIP
+            finger.centred = finger.onStick && distance <= 4.5f
+        }
         active = finger
         fingers[id] = finger
         listener.onPress(key.kind, held = false)
@@ -471,9 +482,11 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     private fun move(finger: Finger, x: Float, y: Float) {
         if (finger.onStick) {
             val (dx, dy) = (x - finger.x) / density to (y - finger.y) / density
-            finger.path += x
-            finger.path += y
-            when (stick.decide(dx, dy, SystemClock.uptimeMillis() - finger.since)) {
+            if (!finger.pushing || SystemClock.uptimeMillis() - finger.since < Stick.RACE) {
+                finger.path += x
+                finger.path += y
+            }
+            when (stick.decide(dx, dy, SystemClock.uptimeMillis() - finger.since, finger.centred)) {
                 Stick.Touch.STICK -> if (!finger.pushing) grab(finger)
                 Stick.Touch.GLIDE -> if (glideEnabled) {
                     // It was a word after all, so take back the one step that was made.
@@ -481,6 +494,8 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
                     finger.pushing = false
                     finger.onStick = false
                     finger.done = false
+                    finger.path.removeAt(finger.path.lastIndex)
+                    finger.path.removeAt(finger.path.lastIndex)
                     stick.reset()
                 } else if (!finger.pushing) grab(finger)
                 Stick.Touch.UNDECIDED -> Unit
@@ -536,7 +551,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         finger.path += x
         finger.path += y
         if (!finger.gliding) {
-            val letter = finger.key.text.singleOrNull()?.isWordPart() == true
+            val letter = finger.key.text.any { it.isWordPart() }
             val dx = abs(x - finger.x)
             val dy = y - finger.y
             val pullingMark = flick && finger.key.hint.isNotEmpty() && dx < board.keyWidth * 0.5f && dy in 0f..rowHeight * 1.6f

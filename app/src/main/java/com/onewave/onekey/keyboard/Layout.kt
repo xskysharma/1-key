@@ -1,6 +1,6 @@
 package com.onewave.onekey.keyboard
 
-enum class Kind { TEXT, SHIFT, DELETE, SPACE, ENTER, EMOJI, SYMBOLS, MORE_SYMBOLS, LETTERS }
+enum class Kind { TEXT, SHIFT, DELETE, SPACE, ENTER, EMOJI, SYMBOLS, MORE_SYMBOLS, LETTERS, NUMPAD }
 
 /** A key with its place on the board. Positions are filled in by [Board.place]. */
 class Key(
@@ -61,7 +61,7 @@ class Language(
     val english: String get() = if (code == "en-hi") "Hindi in English letters" else locale.getDisplayLanguage(java.util.Locale.ENGLISH)
     /** Can it write passwords and web addresses? */
     val webReady = latin && code !in setOf("zh", "ja")
-    val letters = (this.rows.flatten() + second.values).joinToString("").toSet().joinToString("")
+    val letters = (this.rows.flatten() + second.values + (if (!latin) this.accents.values else emptyList())).joinToString("").toSet().joinToString("")
 
     /** What a key gives with Shift. Turkish i becomes İ, and Hindi keys show their second letter. */
     fun upper(text: String) = second[text] ?: if (cased) text.uppercase(locale) else text
@@ -231,18 +231,25 @@ class Board(val rows: List<List<Key>>) {
                 second.split(' ').map { Key(Kind.TEXT, it) },
                 listOf(Key(switch, weight = 1.5f)) +
                     third.split(' ').map { Key(Kind.TEXT, it) } + Key(Kind.DELETE, weight = 1.5f),
-                bottomRow(Kind.LETTERS),
+                listOf(Key(Kind.LETTERS, weight = 1.5f),
+                    Key(Kind.TEXT, if (switch == Kind.MORE_SYMBOLS) "," else "<"),
+                    Key(Kind.NUMPAD), Key(Kind.SPACE, weight = 4f),
+                    Key(Kind.TEXT, if (switch == Kind.MORE_SYMBOLS) "." else ">"),
+                    Key(Kind.ENTER, weight = 1.5f)),
             ),
         )
 
-        fun symbols() = symbols("1 2 3 4 5 6 7 8 9 0", "@ # ₹ % & - + ( )", "* \" ' : ; ! ?", Kind.MORE_SYMBOLS)
-        fun moreSymbols() = symbols("~ ` | • √ π ÷ × ¶ ∆", "£ € $ ¢ ^ ° = { }", "\\ / _ < > [ ]", Kind.SYMBOLS)
-        fun numbers() = Board(
+        fun symbols() = symbols("1 2 3 4 5 6 7 8 9 0", "@ # ₹ _ & - + ( ) /", "* \" ' : ; ! ?", Kind.MORE_SYMBOLS)
+        fun moreSymbols() = symbols("~ \u0060 | • √ π ÷ × § Δ", "£ € $ ¢ ^ ° = { } \\", "% © ® ™ ✓ [ ]", Kind.SYMBOLS)
+        fun numbers(manual: Boolean = false, phone: Boolean = false) = Board(
             listOf(
-                listOf("1", "2", "3", "-").map { Key(Kind.TEXT, it, weight = 2.5f) },
-                listOf("4", "5", "6", "+").map { Key(Kind.TEXT, it, weight = 2.5f) },
+                listOf("1", "2", "3", if (phone) "+" else "-").map { Key(Kind.TEXT, it, weight = 2.5f) },
+                listOf("4", "5", "6", if (phone) "#" else "+").map { Key(Kind.TEXT, it, weight = 2.5f) },
                 listOf("7", "8", "9").map { Key(Kind.TEXT, it, weight = 2.5f) } + Key(Kind.DELETE, weight = 2.5f),
-                listOf("*", "0", ".").map { Key(Kind.TEXT, it, weight = 2.5f) } + Key(Kind.ENTER, weight = 2.5f),
+                listOf(if (manual) Key(Kind.LETTERS, weight = 2.5f) else Key(Kind.TEXT, if (phone) "*" else ",", weight = 2.5f),
+                    Key(Kind.TEXT, "0", weight = 2.5f),
+                    if (phone) Key(Kind.SPACE, weight = 2.5f) else Key(Kind.TEXT, ".", weight = 2.5f),
+                    Key(Kind.ENTER, weight = 2.5f)),
             ),
         )
     }

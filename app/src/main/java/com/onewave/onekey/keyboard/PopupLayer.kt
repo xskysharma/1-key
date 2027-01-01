@@ -22,9 +22,13 @@ class PopupLayer(context: Context) : View(context) {
     private var options: List<String> = emptyList()
     private var cell = 0f
     private var selected = 0
+    var motion = true
     private val dismiss = Runnable { hide() }
     fun release() {
-        if (options.size == 1) postDelayed(dismiss, 48L) else hide()
+        if (options.size != 1 || !motion || !android.animation.ValueAnimator.areAnimatorsEnabled()) return hide()
+        animate().cancel()
+        animate().alpha(0f).scaleX(0.92f).scaleY(0.92f).setStartDelay(24).setDuration(62).start()
+        postDelayed(dismiss, 95L)
     }
 
     init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
@@ -32,6 +36,10 @@ class PopupLayer(context: Context) : View(context) {
     /** [key] is in this view's coordinates. */
     fun show(key: RectF, choices: List<String>) {
         removeCallbacks(dismiss)
+        animate().cancel()
+        alpha = 1f
+        scaleX = 1f
+        scaleY = 1f
         options = choices
         selected = 0
         cell = (if (choices.size == 1) (key.width() * 1.48f).coerceIn(44 * density, 58 * density) else maxOf(key.width() * 0.98f, 40 * density)).coerceAtMost((width - 12 * density) / choices.size)
@@ -40,6 +48,13 @@ class PopupLayer(context: Context) : View(context) {
         val height = if (choices.size == 1) cell else (key.height() * 0.95f).coerceIn(44 * density, 58 * density)
         val top = maxOf(2 * density, key.top + 4 * density - height)
         box.set(left, top, left + total, top + height)
+        if (motion && choices.size == 1 && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            pivotX = box.centerX()
+            pivotY = box.bottom
+            scaleX = 0.84f
+            scaleY = 0.84f
+            animate().setStartDelay(0).setDuration(65).setInterpolator(android.view.animation.DecelerateInterpolator()).scaleX(1f).scaleY(1f).start()
+        }
         invalidate()
     }
 
@@ -54,6 +69,7 @@ class PopupLayer(context: Context) : View(context) {
     fun hide() {
         removeCallbacks(dismiss)
         if (options.isEmpty()) return
+        animate().cancel()
         options = emptyList()
         invalidate()
     }
