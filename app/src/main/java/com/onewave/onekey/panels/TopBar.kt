@@ -53,15 +53,15 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     private val dualRail = toolbar == "standard"
     private val menu = ui.iconButton(Icon.TOOLS, "Tools") { actions.onToolsPanel(!open) }
     private val language = ui.iconButton(Icon.GLOBE, "Switch language", 20) { actions.onTool(Tool.LANGUAGE) }
-    private val writing = if (dualRail) ui.iconButton(Icon.VOICE_WAVE, "Dictation", 21, ui.theme.onFill,
-        ui.glass(20, ui.theme.fill, edge = false)) { actions.onTool(Tool.VOICE) }
+    private val writing = if (dualRail) ui.iconButton(Icon.VOICE_WAVE, "Dictation", 21, ui.theme.solidBack,
+        ui.glass(24, ui.theme.text, edge = false)) { actions.onTool(Tool.VOICE) }
         else ui.iconButton(Icon.SPARK, "Writing tools", 21) { actions.onTool(Tool.WRITE) }
     /** Always available below the candidate strip in the standard layout. */
     val quickRail = LinearLayout(ui.context).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(ui.px(6), ui.px(1), ui.px(6), ui.px(3))
         for (tool in listOf(Tool.GRAMMAR, Tool.GIF, Tool.SEARCH, Tool.WRITE, Tool.TRANSLATE)) {
-            addView(ui.iconButton(tool.icon, tool.label, 21, background = ui.glass(12, ui.theme.specialKey)) {
+            addView(ui.iconButton(tool.icon, tool.label, 21, background = ui.glass(24, ui.theme.specialKey, edge = false)) {
                 actions.onTool(tool)
             }.sized(0, MATCH, 1f, ui.px(2)))
         }
@@ -123,7 +123,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     private val labels = List(3) {
         ui.oneLine(ui.text("", 16)).apply {
             typeface = android.graphics.Typeface.DEFAULT
-            includeFontPadding = false
+            includeFontPadding = true
             paint.isUnderlineText = false
             gravity = Gravity.CENTER
             background = ui.glass(12, 0, edge = false)
