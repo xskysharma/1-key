@@ -39,7 +39,7 @@ internal fun correctionEligible(word: String): Boolean =
 
 
 internal object Sensitive {
-    private val label = Regex("""(?i)(?:\botp\b|one[ _-]?time|pass[ _-]?(?:word|code)|\bpin\b|(?:verification|login|security|auth|sms|confirmation|2fa)[ _-]?(?:code|pin)|\bcvv\b|\bcvc\b|totp|otp(?:input|code|field))""")
+    private val label = Regex("""(?i)(?:ओटीपी|सत्यापन कोड|ওটিপি|যাচাইকরণ কোড|验证码|驗證碼|確認コード|인증번호|رمز التحقق|código de verificación|code de vérification|bestätigungscode|\botp\b|one[ _-]?time|pass[ _-]?(?:word|code)|\bpin\b|(?:verification|login|security|auth|sms|confirmation|2fa)[ _-]?(?:code|pin)|\bcvv\b|\bcvc\b|totp|otp(?:input|code|field))""")
     private val digits = Regex("""(?<!\p{Nd})\p{Nd}(?:[ -]?\p{Nd}){3,7}(?!\p{Nd})""")
     fun field(hint: String) = label.containsMatchIn(hint.replace('_', ' '))
     fun code(text: String): Boolean {
@@ -176,5 +176,23 @@ internal fun sentenceStart(prefix: CharSequence?): Boolean {
     val separated = i < prefix.lastIndex
     while (i >= 0 && prefix[i] in "\"'”’)]}»") i--
     if (i < 0) return false
-    return prefix[i] in "!?।॥…。！？" || prefix[i] == '.' && (separated || i == 0 || !prefix[i-1].isDigit())
+    return prefix[i] in "!?।॥…。！？۔؟" || prefix[i] == '.' && (separated || i == 0 || !prefix[i-1].isDigit())
+}
+
+/** Apply literal whole phrases once so replacements cannot trigger each other. */
+internal object VoiceSpellings {
+    fun apply(text: String, rules: String): String {
+        if (rules.isBlank() || text.isBlank()) return text
+        val words = sortedMapOf<String, String>(String.CASE_INSENSITIVE_ORDER)
+        rules.take(1500).split(',', '\n').forEach {
+            val key = it.substringBefore('=').trim()
+            val value = it.substringAfter('=', "").trim()
+            if (key.length in 1..80 && value.length in 1..100) words[key] = value
+        }
+        if (words.isEmpty()) return text
+        val alternatives = words.keys.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }
+        val token = "[\\p{L}\\p{N}\\p{M}_]"
+        return Regex("(?<!$token)(?:$alternatives)(?!$token)", RegexOption.IGNORE_CASE)
+            .replace(text) { words[it.value] ?: it.value }
+    }
 }

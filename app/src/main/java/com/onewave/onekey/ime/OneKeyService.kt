@@ -65,7 +65,6 @@ import com.onewave.onekey.panels.editPanel
 import com.onewave.onekey.panels.emojiResults
 import com.onewave.onekey.panels.sized
 import com.onewave.onekey.panels.toolsPanel
-import com.onewave.onekey.net.Updater
 import com.onewave.onekey.settings.Prefs
 import com.onewave.onekey.settings.SettingsActivity
 import com.onewave.onekey.settings.currentTheme
@@ -145,7 +144,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     /** True while the phone waits for its first unlock after a restart. */
     private var locked = false
     private var clipboardEditor = false
-    private fun clipboardAllowed() = clipboardEditor && !locked && !private && !literal && !editorMode.numeric && !prefs.incognito &&
+    private fun clipboardAllowed() = clipboardEditor && inner == null && currentInputConnection != null && !locked && !private && !literal && !editorMode.numeric && !prefs.incognito &&
         (currentInputEditorInfo?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0
 
     private fun openStores() {
@@ -310,11 +309,15 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
 
     override fun onStartInput(info: EditorInfo, restarting: Boolean) {
         clipboardEditor = false
+        session++
+        translation++
         super.onStartInput(info, restarting)
     }
 
     override fun onFinishInput() {
         clipboardEditor = false
+        session++
+        translation++
         super.onFinishInput()
     }
 
@@ -417,10 +420,6 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         }
         // The theme and every other choice may have changed in settings.
         prefs.languageList().let { if (language.code != prefs.language && prefs.language in it) setLanguage(prefs.language) }
-        if (!locked && !private && prefs.updateChecks && System.currentTimeMillis() - prefs.lastUpdateCheck > DAY && System.currentTimeMillis() - prefs.lastUpdateAttempt > 900_000L) {
-            prefs.lastUpdateAttempt = System.currentTimeMillis()
-            worker(downloads) { if (runCatching { Updater(applicationContext).check() }.getOrNull() != null) main.post { toast("A new version of 1-key is ready in settings") } }
-        }
     }
 
     private var lastOffered = 0L
@@ -428,6 +427,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
 
     override fun onFinishInputView(finishingInput: Boolean) {
         clipboardEditor = false
+        session++
         super.onFinishInputView(finishingInput)
         closeVoice()
         closeInner(restore = false)
@@ -709,6 +709,14 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         val before = "$previousWords $word".trim()
         val script = if (!private && inner == null) prefs.romanTarget else ""
         val (shifted, caps) = view.shifted to view.capsLock
+        // Stabilise the ends of a stroke only inside a letter's confident centre.
+        val board = view.board
+        if (path.size >= 4) for (i in intArrayOf(0, path.size - 2)) {
+            val key = board.touchAt(path[i], path[i + 1]) ?: continue
+            if (key.kind == Kind.TEXT && key.text.any { it.isWordPart() }) {
+                com.onewave.onekey.keyboard.SwipeIntent.anchor(path, i, key.centreX, key.centreY, board.keyWidth, board.rowHeight)
+            }
+        }
         val token = glides.start()
         request++
         deck?.bar?.showWords(emptyList(), emptyList())
@@ -745,7 +753,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         // In Hindi and Bengali each key stands for two letters, and a tap or glide can mean either.
         if (board.keyWidth <= 0 || board.rowHeight <= 0) return
         val letters = board.rows.flatten().filter { it.kind == Kind.TEXT }.flatMap { key ->
-            val alternatives = if (language.cased) "" else language.upper(key.text) + language.accents[key.text.singleOrNull()].orEmpty()
+            val alternatives = (if (language.cased) "" else language.upper(key.text)) +
+                language.accents[key.text.singleOrNull()].orEmpty()
             (key.text + alternatives).filter { it.isWordPart() }.map { key to it.toString() }
         }.sortedBy { it.first.text != it.second }.distinctBy { it.second }
         if (letters.size < 10) return
@@ -909,7 +918,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         if (expected != null && expected != token) return false
         val selected = choice ?: SnippetRules.key(token)
         if (choice != null && SnippetRules.matches(shortcuts.all(), token).none { it.key == selected }) return false
-        val body = shortcuts.expand(selected) ?: return false
+        val body = SnippetRules.render(shortcuts.expand(selected) ?: return false)
         val ic = input ?: return false
         if (ic.getTextBeforeCursor(token.length, 0)?.toString() != token) return false
         // A Space expansion separates the next word, except where the saved ending is whitespace.
@@ -958,7 +967,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             }
             return
         }
-        if (prefs.snippetSuggestions) {
+        if (prefs.snippetSuggestions && !private && inner == null && !prefs.incognito &&
+            SnippetRules.mightMatch(shortcuts.all(), word.toString())) {
             val token = snippetToken()
             val matches = token?.let { SnippetRules.matches(shortcuts.all(), it) }.orEmpty()
             if (token != null && matches.isNotEmpty()) {
@@ -1351,10 +1361,15 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         leavePanel()
         if (piece == null || private) return toast("Write something in Hinglish first")
         val context = applicationContext
+        val owner = session
+        val connection = currentInputConnection ?: return
         helper.execute {
             val hindi = piece.text.any { it in '\u0900'..'\u097F' }
             val new = runCatching { if (hindi) Roman.write(piece.text) else hindiScript(context).convert(piece.text) }.getOrNull()
-            main.post { if (new == null || !replace(piece, piece.text, new)) toast("The text could not be changed") }
+            main.post {
+                if (owner != session || connection !== currentInputConnection || private || locked) return@post
+                if (new == null || !replace(piece, piece.text, new)) toast("The text could not be changed")
+            }
         }
     }
 
@@ -1471,8 +1486,11 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         deck.bar.open = false
         deck.showKeys()
         lateinit var bar: TranslateBar
+        val owner = session
+        fun active() = owner == session && currentInputConnection === outer && !locked && translating != null && bar.isAttachedToWindow
 
         fun fail(problem: Throwable, again: () -> Unit) {
+            val failedAt = translation
             if (problem !is NeedsDownload) return bar.say((problem as? NetError)?.message ?: "The translation did not work.", "Try again", again)
             val size = (problem.bytes / 1_000_000).coerceAtLeast(1)
             bar.say("Private translation needs a one-time download of $size MB. It then works without internet.", "Download") {
@@ -1480,19 +1498,20 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 worker(downloads) {
                     var shown = -1
                     val outcome = runCatching { translator.models.download(problem.pairs) { p -> if (p != shown) { shown = p; main.post { bar.say("Downloading\u2026 $p%") } } } }
-                    main.post { outcome.onSuccess { bar.say(null); again() }.onFailure { fail(it, again) } }
+                    main.post { if (failedAt != translation || !active()) return@post; outcome.onSuccess { bar.say(null); again() }.onFailure { fail(it, again) } }
                 }
             }
         }
 
         fun run(text: String, from: String, to: String, show: (String) -> Unit) {
             val ticket = ++translation
+            if (Sensitive.code(text)) return bar.say("Translation paused for a possible private code.")
             worker(helper) {
                 if (ticket != translation) return@worker
                 val outcome = runCatching { translator.translate(text, from, to) }
                 main.post {
-                    if (ticket != translation || translating == null) return@post
-                    outcome.onSuccess { bar.say(null); show(it) }.onFailure { fail(it) { run(text, from, to, show) } }
+                    if (ticket != translation || !active()) return@post
+                    outcome.onSuccess { bar.say(null); show(it) }.onFailure { fail(it) { if (ticket == translation && active()) run(text, from, to, show) } }
                 }
             }
         }
@@ -1619,6 +1638,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         var code = prefs.voiceLanguage.takeIf(codes::contains) ?: codes.firstOrNull { it == language.code } ?: codes.first()
         fun name(c: String) = Tongues.name(c)
 
+        var discard: (() -> Unit)? = null
         fun begin() {
             if (voicePanel !== panel || password || locked) return
             val ic = currentInputConnection ?: return
@@ -1637,13 +1657,19 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             var transcript = ""
             var latest = ""
             fun valid() = generation == voiceGeneration && started == session && panel.isAttachedToWindow &&
-                ic === currentInputConnection && !password
+                ic === currentInputConnection && !private && !locked
             fun format(text: String, finished: Boolean): String {
                 var value = if (prefs.tidySpeech) Speech.tidy(text) else text
                 if (spokenCode == "en") value = Writing.speech(value, prefs.speechCommands,
                     prefs.automaticSpeechPunctuation, finished, sentenceStart(prefix))
                 else if (spokenCode == "en-hi") value = Roman.write(value)
-                return value
+                return if (finished && !prefs.incognito) VoiceSpellings.apply(value, prefs.voiceVocabulary) else value
+            }
+            discard = {
+                if (valid() && latest.isNotEmpty()) {
+                    val expected = gap + latest
+                    if (ic.getTextBeforeCursor(expected.length, 0)?.toString() == expected) ic.setComposingText("", 1)
+                }
             }
             panel.state("Listening…", "Speak ${if (spokenCode == "en-hi") "Hindi or Hinglish" else name(spokenCode)}. Tap to stop.", true)
             val accepted = Voice.listen(speech, voices.silence, voices.spoken(spokenCode), object : Voice.Listener {
@@ -1663,6 +1689,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 override fun onEnd(problem: String?) {
                     main.post {
                         if (!valid()) return@post
+                        discard = null
                         val final = format(transcript, problem == null)
                         if (final != latest) ic.setComposingText(if (final.isEmpty()) "" else gap + final, 1)
                         ic.finishComposingText()
@@ -1685,7 +1712,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 main.post { outcome.onSuccess { panel.state("Ready", "Tap to speak ${name(wanted)}.", false) }.onFailure { panel.state("Not downloaded", it.message.orEmpty(), false) } }
             }
         }
-        panel = VoicePanel(deck.ui, ::tap, { feel.press(Kind.DELETE); delete() }, { currentInputConnection?.commitText(" ", 1) }, { onKey(Kind.ENTER) }, ::leavePanel, compact = true)
+        panel = VoicePanel(deck.ui, ::tap, { feel.press(Kind.DELETE); delete() }, { currentInputConnection?.commitText(" ", 1) }, { onKey(Kind.ENTER) }, { discard?.invoke(); leavePanel() }, compact = true)
         fun chips() { panel.languages(codes.take(4), code, ::name) { picked -> closeVoice(clearPanel = false); code = picked; prefs.voiceLanguage = picked; chips(); main.postDelayed({ begin() }, 250) } }
         chips()
         deck.bar.open = false
@@ -1917,23 +1944,47 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         val canRemember = !private && !prefs.incognito
         val deck = deck ?: return
         val results = FrameLayout(this)
-        fun show(query: String) {
-            val found = if (query.isBlank()) {
-                ((if (canRemember) prefs.recentEmoji else "").split(' ').mapNotNull(emoji::find) + emoji.all.take(24)).distinct()
-            } else emoji.search(query)
+        val rows = when {
+            resources.configuration.screenHeightDp < 500 -> 1
+            resources.configuration.screenHeightDp < 720 -> 2
+            else -> 3
+        }
+        var generation = 0
+        fun render(found: List<com.onewave.onekey.data.Emoji>, revision: Int, owner: Int) {
+            if (revision != generation || owner != session || inner == null) return
             results.removeAllViews()
             if (found.isEmpty()) results.addView(deck.ui.text("No matching emoji", 13, deck.ui.theme.hint).apply {
                 gravity = android.view.Gravity.CENTER
             }, MATCH, MATCH)
-            else results.addView(emojiResults(deck.ui, emoji, found) { e ->
+            else results.addView(emojiResults(deck.ui, emoji, found, rows) { e ->
+                if (owner != session || revision != generation || inner == null) return@emojiResults
                 if (canRemember && !prefs.incognito) EmojiPanel.remember(prefs, e.text)
                 closeInner()
                 currentInputConnection?.commitText(e.text, 1)
                 leavePanel()
             }, MATCH, MATCH)
         }
-        results.layoutParams = android.widget.LinearLayout.LayoutParams(MATCH, deck.ui.px(98))
-        openInner("Search emoji", results, ::show) { closeInner(); openEmoji() }
+        var pendingSearch: Runnable? = null
+        fun show(query: String) {
+            val owner = session
+            val revision = ++generation
+            pendingSearch?.let { main.removeCallbacks(it) }
+            if (query.isBlank()) {
+                val found =
+                ((if (canRemember) prefs.recentEmoji else "").split(' ').mapNotNull(emoji::find) + emoji.all.take(24)).distinct()
+                render(found, revision, owner)
+                return
+            }
+            pendingSearch = Runnable {
+                if (owner != session || revision != generation) return@Runnable
+                worker(helper) {
+                    val found = emoji.search(query)
+                    main.post { render(found, revision, owner) }
+                }
+            }.also { main.postDelayed(it, 45L) }
+        }
+        results.layoutParams = android.widget.LinearLayout.LayoutParams(MATCH, deck.ui.px(rows * 48 + 2))
+        openInner("Search emoji & symbols", results, ::show) { closeInner(); openEmoji() }
         show("")
     }
 
@@ -2036,11 +2087,10 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             running?.let { s -> s.worker.execute { s.engine?.clearLearning(); s.reader?.clear() } }
         }
 
-        private const val DAY = 86_400_000L
         private const val MAX_PIECE = 6000
         private val TOOLS = Tool.entries.toList()
         private val SPACE_AFTER = setOf(".", ",", "!", "?", ";", ":", "।", "۔", "،", "؟", "؛")
         private val ENDS_WORD = setOf(".", ",", "!", "?", ":", ";", ")", "।", "۔", "،", "؟", "؛")
-        private val ENDS_SENTENCE = setOf(".", "!", "?", "।", "۔", "؟")
+        private val ENDS_SENTENCE = setOf(".", "!", "?", "।", "॥", "۔", "؟", "…", "。", "！", "？")
     }
 }

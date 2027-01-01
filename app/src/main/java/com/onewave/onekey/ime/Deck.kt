@@ -68,7 +68,7 @@ class Deck(
         card.addView(fieldSlot.sized(MATCH, WRAP))
         card.addView(faces.sized(MATCH, ui.px(42)))
         card.addView(bar.sized(MATCH, ui.px(45)))
-        card.addView(bar.quickRail.sized(MATCH, ui.px(40)))
+        card.addView(bar.quickRail.sized(MATCH, ui.px(44)))
         card.addView(Body().apply {
             addView(keysRow, MATCH, WRAP)
             addView(panelSlot, MATCH, MATCH)
@@ -91,6 +91,10 @@ class Deck(
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         // The popup layer copies the size of everything else and never adds to it.
+        if (floating && MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED) {
+            val available = MeasureSpec.getSize(widthSpec)
+            if (available > 0) card.layoutParams.width = minOf(available * 82 / 100, ui.px(420))
+        }
         popup.visibility = View.GONE
         super.onMeasure(widthSpec, heightSpec)
         popup.visibility = View.VISIBLE
@@ -111,8 +115,8 @@ class Deck(
         }
         val width = resources.displayMetrics.widthPixels
         when (prefs.mode) {
-            "left" -> { keysRow.addView(keys.sized(0, WRAP, 1f)); keysRow.addView(rail.sized(width * 17 / 100, MATCH)) }
-            "right" -> { keysRow.addView(rail.sized(width * 17 / 100, MATCH)); keysRow.addView(keys.sized(0, WRAP, 1f)) }
+            "left" -> { keysRow.addView(keys.sized(0, WRAP, 83f)); keysRow.addView(rail.sized(0, MATCH, 17f)) }
+            "right" -> { keysRow.addView(rail.sized(0, MATCH, 17f)); keysRow.addView(keys.sized(0, WRAP, 83f)) }
             else -> keysRow.addView(keys.sized(MATCH, WRAP))
         }
         if (floating) {
@@ -228,7 +232,7 @@ class Deck(
         override fun onMeasure(widthSpec: Int, heightSpec: Int) {
             measureChildWithMargins(keysRow, widthSpec, 0, heightSpec, 0)
             val extra = if (panelOpen) {
-                (if (bar.visibility == View.GONE) ui.px(45) else 0) + (if (prefs.toolbar == "standard") ui.px(40) else 0)
+                (if (bar.visibility == View.GONE) ui.px(45) else 0) + (if (prefs.toolbar == "standard") ui.px(44) else 0)
             } else 0
             setMeasuredDimension(MeasureSpec.getSize(widthSpec), keysRow.measuredHeight + extra)
             panelSlot.measure(MeasureSpec.makeMeasureSpec(measuredWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(measuredHeight, MeasureSpec.EXACTLY))
