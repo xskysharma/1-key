@@ -856,7 +856,10 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
 
     // Top bar and panels ------------------------------------------------------
 
-    override fun onPress(kind: Kind, held: Boolean) = if (held) feel.hold() else feel.press(kind)
+    override fun onPress(kind: Kind, held: Boolean) {
+        deck?.bar?.collapse()
+        if (held) feel.hold() else feel.press(kind)
+    }
 
     override fun onHold(kind: Kind) {
         if (kind == Kind.SPACE) nextLanguage() else input?.commitText("\n", 1)
