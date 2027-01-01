@@ -88,3 +88,37 @@ internal object ChatWords {
             ?: if (prefix.length >= 2) common.firstOrNull { it.startsWith(prefix) && it != prefix } else null
     }
 }
+
+/** Main thread only. A suggestion may be superseded, a typed gesture may not. */
+internal class GlideQueue {
+    private val waiting = ArrayDeque<() -> Unit>()
+    private var serial = 0L
+    var pending = false
+        private set
+
+    fun defer(action: () -> Unit) { waiting.addLast(action) }
+    fun start(): Long { pending = true; return ++serial }
+    fun cancel() { serial++; pending = false; waiting.clear() }
+    fun finish(token: Long, insert: () -> Unit) {
+        if (token != serial || !pending) return
+        pending = false
+        try { insert() } finally {
+            while (!pending && waiting.isNotEmpty()) waiting.removeFirst().invoke()
+        }
+    }
+}
+
+internal fun sentenceStart(prefix: CharSequence?): Boolean {
+    if (prefix == null) return false
+    if (prefix.isEmpty()) return true
+    var i = prefix.lastIndex
+    while (i >= 0 && prefix[i].isWhitespace()) {
+        if (prefix[i] == '\n') return true
+        i--
+    }
+    if (i < 0) return false
+    val separated = i < prefix.lastIndex
+    while (i >= 0 && prefix[i] in "\"'”’)]}»") i--
+    if (i < 0) return false
+    return prefix[i] in "!?।॥…。！？" || prefix[i] == '.' && (separated || i == 0 || !prefix[i-1].isDigit())
+}

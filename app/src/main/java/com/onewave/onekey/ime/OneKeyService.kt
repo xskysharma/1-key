@@ -79,6 +79,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
 
     private var language = Language.all.first()
     @Volatile private var engine: TypingEngine? = null
+    @Volatile private var loadedCode: String? = null
 
     private lateinit var prefs: Prefs
     private lateinit var feel: Feel
@@ -136,7 +137,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         running = this
         openStores()
         val first = language
-        worker.execute { loadEngine(first); runCatching { emoji.load() }; main.post { showFaces() } }
+        worker.execute { loadEngine(first); main.post { if (keys != null && word.isNotEmpty() && !glided) refresh() }; runCatching { emoji.load() }; main.post { showFaces() } }
     }
 
     /** True while the phone waits for its first unlock after a restart. */
@@ -201,6 +202,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     private fun loadEngine(language: Language) {
+        loadedCode = null
         if (language.code == "zh" || language.code == "ja") {
             val fresh = Readings(readAsset("dict/${language.code}-read.txt"), japanese = language.code == "ja")
             if (!locked) learned(language).takeIf(File::exists)?.let { runCatching { fresh.restore(it.readText()) } }
@@ -226,6 +228,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         learned(language).takeIf(File::exists)?.let { fresh.restoreLearning(it.readText()) }
         engine.also { engine = fresh }?.close()
         placed = null
+        loadedCode = language.code
     }
 
     private fun readAsset(name: String): String =
@@ -310,7 +313,10 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     private fun fieldBoard() = if (inner == null && editorMode.numeric) Board.numbers(phone = editorMode.type == InputType.TYPE_CLASS_PHONE)
         else typing.board(password || prefs.numberRow, keyChoice())
 
+    private val glides = GlideQueue()
+
     private fun resetEditing() {
+        glides.cancel()
         session++
         main.removeCallbacks(offerBack)
         main.removeCallbacks(check)
@@ -414,6 +420,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         super.onUpdateSelection(oldStart, oldEnd, newStart, newEnd, composingStart, composingEnd)
         if (inner != null) return
         selected = newStart >= 0 && newStart != newEnd
+        if (selected || newStart < oldStart || newStart > oldStart + 1) lastSpace = 0L
         // The user moved the cursor out of the word being typed.
         if (word.isNotEmpty() && (newStart != composingEnd || newEnd != composingEnd)) {
             currentInputConnection?.finishComposingText()
@@ -425,6 +432,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onDestroy() {
+        glides.cancel()
         running = null
         clipboard.stop()
         // If the keyboard is still open, Android closes it here, which saves what was learned.
@@ -444,6 +452,13 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     private var spaceNext = false
 
     override fun onText(text: String) {
+        val x = keys?.tapX ?: Float.NaN
+        val y = keys?.tapY ?: Float.NaN
+        if (glides.pending) return glides.defer { typeText(text, x, y) }
+        typeText(text, x, y)
+    }
+
+    private fun typeText(text: String, x: Float, y: Float) {
         val ic = input ?: return
         undo = null
         removed = ""
@@ -464,11 +479,12 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             if (view?.capsLock == false) view.shifted = false
             return refresh()
         }
+        val afterSpace = lastSpace != 0L && !selected
         lastSpace = 0
         if (partOfWord && !private) {
             // A tap after a glided word starts the next word, unless it is an apostrophe.
             if (glided && word.isNotEmpty() && out != "'") { commitWord(correct = false); ic.commitText(" ", 1); if (view != null && !view.capsLock) view.shifted = false }
-            else if (word.isEmpty()) resumeWord(ic)
+            else if (!afterSpace && word.isEmpty()) resumeWord(ic)
         }
         if (spaceNext && !private && out[0].isWordPart() && ic.getTextBeforeCursor(1, 0)?.toString() in SPACE_AFTER) ic.commitText(" ", 1)
         spaceNext = prefs.autoSpace && !private && out in SPACE_AFTER && ic.getTextBeforeCursor(1, 0)?.lastOrNull()?.isWordPart() == true
@@ -486,10 +502,12 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             }
             if (joined != null) { word.setLength(0); word.append(joined) } else word.append(out)
             // Every letter keeps its tap, or none does.
-            if (joined == null && out.length == 1 && view != null && !view.tapX.isNaN()) { taps += view.tapX; taps += view.tapY } else taps += Float.NaN
+            if (joined == null && out.length == 1 && !x.isNaN()) { taps += x; taps += y } else taps += Float.NaN
             ic.composePlain(word)
         }
-        if (view?.capsLock == false) view.shifted = false
+        if (view?.capsLock == false) {
+            if (out in ENDS_SENTENCE) updateShift() else view.shifted = false
+        }
         refresh()
     }
 
@@ -516,6 +534,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onKey(kind: Kind) {
+        if (glides.pending) return glides.defer { onKey(kind) }
         val ic = input ?: return
         val view = keys ?: return
         spaceNext = false
@@ -527,6 +546,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         when (kind) {
             Kind.SPACE -> {
                 val now = SystemClock.uptimeMillis()
+                val ordinary = word.isNotEmpty() && (currentInputEditorInfo?.inputType ?: 0) and (InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_CAP_WORDS) == 0
                 val quick = prefs.doubleSpace && !private && word.isEmpty() && lastSpace > 0 && now - lastSpace < 600
                 val before = if (quick) ic.getTextBeforeCursor(2, 0)?.toString().orEmpty() else ""
                 if (before.length == 2 && (before[0].isWordPart() || before[0].isDigit()) && before[1] == ' ') {
@@ -540,7 +560,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                     undo = corrected?.let { it.first to it.second + " " }
                     lastSpace = now
                 }
-                updateShift()
+                if (ordinary && !view.capsLock) view.shifted = false else updateShift()
                 checkSoon()
             }
             Kind.DELETE -> delete()
@@ -576,6 +596,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     private fun delete() {
+        lastSpace = 0L
         val ic = input ?: return
         firstGone = ""
         undo?.let { (typed, replaced) ->
@@ -609,6 +630,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onMoveCursor(steps: Int) {
+        if (glides.pending) return glides.defer { onMoveCursor(steps) }
         if (word.isNotEmpty()) commitWord(correct = false)
         undo = null
         spaceNext = false
@@ -620,6 +642,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     private var stickDown = 0
 
     override fun onStick(right: Int, down: Int) {
+        if (glides.pending) return glides.defer { onStick(right, down) }
         if (right == 0 && down == 0) { stickRight = 0; stickDown = 0; return }
         if (word.isNotEmpty()) commitWord(correct = false)
         undo = null
@@ -651,24 +674,38 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onGlide(path: FloatArray) {
+        if (glides.pending) return glides.defer { onGlide(path) }
         val view = keys ?: return
+        // A swipe during cold start or language loading waits behind the dictionary load.
+        if (loadedCode != language.code) {
+            val token = glides.start()
+            worker.execute {
+                main.post { glides.finish(token) { if (loadedCode == language.code) onGlide(path) } }
+            }
+            return
+        }
         val current = engine ?: return
         placeKeys(view)
         // The word that is still open is settled by this glide, so it comes before it.
         val before = "$previousWords $word".trim()
         val script = if (!private && inner == null) prefs.romanTarget else ""
         val (shifted, caps) = view.shifted to view.capsLock
-        val ticket = ++request
+        val token = glides.start()
+        request++
+        deck?.bar?.showWords(emptyList(), emptyList())
         val editor = session
         val layout = language
         worker.execute {
-            if (current !== engine) return@execute
-            val ranked = current.glide(before, path)
-            val converted = ranked.firstOrNull()?.let { romanChoice(script, it.lowercase()) }
-            val found = if (converted == null) ranked else listOf(converted) + ranked
+            val found = runCatching {
+                val ranked = if (current === engine) current.glide(before, path) else emptyList()
+                val converted = ranked.firstOrNull()?.let { romanChoice(script, it.lowercase()) }
+                if (converted == null) ranked else listOf(converted) + ranked
+            }.getOrDefault(emptyList())
             main.post {
-                if (ticket == request && editor == session && layout === language && current === engine && found.isNotEmpty()) {
-                    insertGlide(found, shifted, caps)
+                glides.finish(token) {
+                    if (editor == session && layout === language && current === engine) {
+                        if (found.isNotEmpty()) insertGlide(found, shifted, caps) else refresh()
+                    }
                 }
             }
         }
@@ -703,8 +740,9 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         val ic = input ?: return
         prepared = null
         if (address) { ic.commitText(found.first(), 1); return }
+        val prior = word.lastOrNull()
         commitWord(correct = false)
-        val before = ic.getTextBeforeCursor(1, 0)
+        val before = prior?.toString() ?: ic.getTextBeforeCursor(1, 0)
         if (!before.isNullOrEmpty() && !before[0].isWhitespace() && before[0] !in "([{\"'") ic.commitText(" ", 1)
         val styled = found.map { if (caps && language.cased) language.upper(it) else if (shifted) language.title(it) else it }
         word.append(styled.first())
@@ -756,7 +794,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     private fun checkSentence() {
-        if (private || inner != null || word.isNotEmpty() || deck?.bar?.open != false) return
+        if (private || glides.pending || inner != null || word.isNotEmpty() || deck?.bar?.open != false) return
         val before = currentInputConnection?.getTextBeforeCursor(400, 0)?.toString() ?: return
         // Whole sentences only, starting after an earlier full stop when the text was cut.
         val from = if (before.length < 400) 0 else before.indexOfFirst { it in ".!?\n" } + 1
@@ -774,12 +812,9 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             main.post {
                 if (ticket != request || private || inner != null || old == skippedFix) return@post
                 deck?.bar?.showFix(label.take(48)) {
-                    val ic = currentInputConnection ?: return@showFix
-                    if (ic.getTextBeforeCursor(old.length, 0)?.toString() == old) {
-                        ic.beginBatchEdit()
-                        ic.deleteSurroundingText(old.length, 0)
-                        ic.commitText(new, 1)
-                        ic.endBatchEdit()
+                    if (ticket != request || private || inner != null || glides.pending) return@showFix
+                    if (replace(Piece(old, false, -1), old, new)) {
+                        updateShift()
                         // Delete straight afterwards brings the old text back.
                         undo = old to new
                         skippedFix = old
@@ -835,7 +870,10 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         val view = keys ?: return
         if (view.capsLock) return
         val type = if (inner != null) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES else currentInputEditorInfo?.inputType ?: 0
-        view.shifted = typing.cased && prefs.autocapital && !private && word.isEmpty() && type != 0 && (input?.getCursorCapsMode(type) ?: 0) != 0
+        view.shifted = typing.cased && prefs.autocapital && !private && word.isEmpty() && type != 0 &&
+            (if (type and (InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_CAP_WORDS) != 0)
+                (input?.getCursorCapsMode(type) ?: 0) != 0
+            else sentenceStart(input?.getTextBeforeCursor(48, 0)))
     }
 
     // Suggestions -----------------------------------------------------------
@@ -853,7 +891,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             return
         }
         val current = engine
-        if (private || current == null) return showWords(emptyList())
+        if (private || current == null || loadedCode != language.code) return showWords(emptyList())
         val typed = word.toString()
         val before = previousWords
         val lang = language
@@ -891,7 +929,13 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 (listOfNotNull(extra, latin) + normal).distinct().take(3)
             main.post {
                 if (ticket != request) return@post
-                val display = if (typed.isEmpty()) found else found.map { matchCase(typed, it) }
+                val display = when {
+                    typed.isNotEmpty() -> found.map { matchCase(typed, it) }
+                    !lang.cased -> found
+                    keys?.capsLock == true -> found.map { lang.upper(it) }
+                    keys?.shifted == true -> found.map { lang.title(it) }
+                    else -> found
+                }
                 showWords(if (typed.isNotEmpty() && display.isEmpty()) listOf(typed) else display)
             }
         }
@@ -929,6 +973,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onHold(kind: Kind) {
+        if (glides.pending) return glides.defer { onHold(kind) }
         if (kind == Kind.SPACE) { if (inner == null && !editorMode.numeric) openLanguages() } else {
             commitWord(correct = false)
             input?.commitText("\n", 1)
@@ -966,6 +1011,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     private fun setLanguage(code: String, target: String = "") {
+        glides.cancel()
         prefs.romanTarget = target
         if (code !in prefs.languageList()) prefs.languages = (prefs.languageList() + code).joinToString(",")
         commitWord(correct = false)
@@ -996,6 +1042,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onDeleteWord() {
+        if (glides.pending) return glides.defer { onDeleteWord() }
         val ic = input ?: return
         undo = null
         if (removed.isEmpty()) removed = firstGone
@@ -1026,6 +1073,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onEmoji(emoji: String) {
+        if (glides.pending) return glides.defer { onEmoji(emoji) }
         // Typing "pizza" and tapping its emoji keeps the word and adds the emoji.
         if (word.isNotEmpty()) { commitWord(correct = false); input?.commitText(" ", 1) }
         input?.commitText(emoji, 1)
@@ -1035,6 +1083,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onPaste(text: String) {
+        if (glides.pending) return glides.defer { onPaste(text) }
         offeredAt = 0
         commitWord(correct = false)
         input?.commitText(text, 1)
@@ -1078,6 +1127,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     private fun allowed(tool: Tool) = !(password || editorMode.numeric) || tool in listOf(Tool.LANGUAGE, Tool.SETTINGS, Tool.THEME, Tool.RESIZE)
 
     override fun onTool(tool: Tool) {
+        if (glides.pending) return glides.defer { onTool(tool) }
         if (!allowed(tool)) return
         val deck = deck ?: return
         commitWord(correct = false)
@@ -1140,11 +1190,15 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 return false
             } finally { ic.endBatchEdit() }
         }
-        if (piece.selected && ic.getSelectedText(0)?.toString() == old) return ic.commitText(new, 1)
+        if (piece.selected && old == piece.text) return ic.getSelectedText(0)?.toString() == old && ic.commitText(new, 1)
+        if (piece.selected && ic.getSelectedText(0)?.isNotEmpty() == true) return false
         val now = ic.getExtractedText(ExtractedTextRequest().apply { hintMaxChars = MAX_PIECE }, 0) ?: return false
         val text = now.text?.toString() ?: return false
         // After a fix the selection is gone, so look just before the cursor.
-        val at = if (text == old) 0 else (now.selectionEnd - old.length).takeIf { it >= 0 && text.startsWith(old, it) } ?: return false
+        val at = if (!piece.selected) {
+            if (text != old || now.startOffset != piece.start) return false
+            0
+        } else (now.selectionEnd - old.length).takeIf { it >= 0 && text.startsWith(old, it) } ?: return false
         ic.beginBatchEdit()
         val done = ic.setSelection(now.startOffset + at, now.startOffset + at + old.length) && ic.commitText(new, 1)
         ic.endBatchEdit()
@@ -1154,13 +1208,22 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     private fun openGrammar() {
         val deck = deck ?: return
         val piece = if (private) null else readPiece()
+        val owner = session
         var fixed = ""
         lateinit var panel: GrammarPanel
         fun failed() = panel.message("Nothing was changed", "The text has changed since it was checked. Please check it again.")
         panel = GrammarPanel(deck.ui, {
-            if (piece != null && replace(piece, piece.text, fixed)) panel.applied() else failed()
+            if (owner == session && piece != null && replace(piece, piece.text, fixed)) {
+                previousWords = readPreviousWords()
+                updateShift()
+                panel.applied()
+            } else failed()
         }, {
-            if (piece != null && replace(piece, fixed, piece.text)) leavePanel() else failed()
+            if (owner == session && piece != null && replace(piece, fixed, piece.text)) {
+                previousWords = readPreviousWords()
+                updateShift()
+                leavePanel()
+            } else failed()
         }, ::leavePanel)
         deck.bar.open = true
         deck.bar.current = Tool.GRAMMAR
@@ -1172,6 +1235,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             val result = runCatching { Grammar.fix(context, piece.text) }.getOrNull()
             val changes = result?.let { Change.between(piece.text, it.text) }
             main.post {
+                if (owner != session) return@post
                 when {
                     result == null || changes == null -> panel.message("Something went wrong", "The text could not be checked. Nothing was changed.")
                     result.text == piece.text -> panel.message("Looks good", "No mistakes found. Everything is checked on your phone.")
