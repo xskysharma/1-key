@@ -9,6 +9,36 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TypingRulesTest {
+    @Test fun instantEnglishDoesNotWaitForPredictor() {
+        val fix = com.onewave.onekey.ime.InstantEnglish
+        assertEquals("ma'am", fix.fix("en", "maam"))
+        assertEquals("Ma'am", fix.fix("en-hi", "Maam"))
+        assertNull(fix.fix("vi", "maam"))
+        assertNull(fix.fix("en", "MAAM"))
+        assertNull(fix.fix("en", "cant"))
+    }
+
+    @Test fun stalePredictionsAreReplacedAndYieldToOtherWork() {
+        val queue = java.util.ArrayDeque<Runnable>()
+        val work = com.onewave.onekey.ime.LatestWork { queue.add(it) }
+        val happened = mutableListOf<String>()
+        work.submit { happened.add("obsolete") }
+        work.submit { happened.add("latest"); work.submit { happened.add("next") } }
+        queue.add(Runnable { happened.add("glide") })
+        while (queue.isNotEmpty()) queue.remove().run()
+        assertEquals(listOf("latest", "glide", "next"), happened)
+        work.submit { happened.add("private") }; work.clear()
+        queue.remove().run()
+        assertFalse(happened.contains("private"))
+    }
+
+    @Test fun markdownPreservesSelectionAndCaret() {
+        val bold = com.onewave.onekey.ime.Markdown.BOLD
+        assertEquals("**hello**", bold.format("hello").before)
+        assertEquals("**", bold.format("").after)
+        assertEquals("1. a\n2. b", com.onewave.onekey.ime.Markdown.NUMBERED.format("a\nb").before)
+    }
+
     @Test fun textPasswordsStayLiteral() {
         for (variation in listOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
             InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)) {

@@ -72,6 +72,7 @@ import java.io.File
 
 class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plain, TopBar.Actions {
     private val worker = steadyWorker("typing")
+    private val predictions = LatestWork(worker)
     /** Slower jobs such as grammar and translation, so typing never waits for them. */
     private val helper = steadyWorker("helper")
     private val downloads = steadyWorker("downloads")
@@ -338,6 +339,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     private val glides = GlideQueue()
 
     private fun resetEditing() {
+        predictions.clear()
         glides.cancel()
         session++
         main.removeCallbacks(offerBack)
@@ -351,6 +353,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         lastSpace = 0L
         lastShift = 0L
         offered = emptyList()
+        visibleSuggestions = emptyList()
         deck?.bar?.showWords(emptyList(), emptyList())
     }
 
@@ -454,6 +457,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onDestroy() {
+        predictions.clear()
         closeVoice()
         glides.cancel()
         running = null
@@ -511,7 +515,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             else if (!afterSpace && word.isEmpty()) resumeWord(ic)
         }
         if (spaceNext && !private && out[0].isWordPart() && ic.getTextBeforeCursor(1, 0)?.toString() in SPACE_AFTER) ic.commitText(" ", 1)
-        spaceNext = prefs.autoSpace && !private && out in SPACE_AFTER && ic.getTextBeforeCursor(1, 0)?.lastOrNull()?.isWordPart() == true
+        spaceNext = !private && out in SPACE_AFTER && prefs.autoSpace && ic.getTextBeforeCursor(1, 0)?.lastOrNull()?.isWordPart() == true
         if (private || !partOfWord) {
             // Punctuation settles the word. Correcting here as well keeps "teh," tidy.
             if (word.isNotEmpty()) commitWord(correct = !private && out in ENDS_WORD)
@@ -717,6 +721,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 com.onewave.onekey.keyboard.SwipeIntent.anchor(path, i, key.centreX, key.centreY, board.keyWidth, board.rowHeight)
             }
         }
+        predictions.clear()
         val token = glides.start()
         request++
         deck?.bar?.showWords(emptyList(), emptyList())
@@ -797,7 +802,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         val fix = when {
             !eligible -> null
             !prefs.autocorrect -> null
-            typed == "i" && language.code.startsWith("en") -> "I"
+            InstantEnglish.fix(language.code, typed) != null -> InstantEnglish.fix(language.code, typed)
             else -> prepared?.forWord(request, typed)?.let { matchCase(typed, it) }
         }?.takeIf { it != typed }
         keptWord = ""
@@ -981,8 +986,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         reading?.let { sounds ->
             val typed = word.toString()
             if (typed.isEmpty()) return showWords(emptyList())
-            worker.execute {
-                if (ticket != request) return@execute
+            predictions.submit {
+                if (ticket != request) return@submit
                 val found = sounds.candidates(typed)
                 main.post { if (ticket == request) { offered = found; deck?.bar?.showMany(found.map { it.text }) } }
             }
@@ -996,25 +1001,34 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         val suggest = prefs.suggestions && (typed.isNotEmpty() || prefs.nextWords)
         val target = if (inner == null && lang.code == "en-hi") prefs.romanTarget else ""
         val correct = target.isEmpty() && prefs.autocorrect && !fragment && !glided && typed != keptWord && correctionEligible(typed)
+        val instantFix = if (correct) InstantEnglish.fix(lang.code, typed) else null
         if (!suggest) showWords(emptyList())
+        else if (instantFix != null) showWords(listOf(typed, instantFix).distinct())
+        else {
+            // Never leave a previous word's clickable choices visible while this request is pending.
+            val matching = if (typed.isEmpty()) emptyList() else
+                visibleSuggestions.filter { it.startsWith(typed, ignoreCase = true) && !it.equals(typed, true) }
+            visibleSuggestions = (listOf(typed).filter(String::isNotEmpty) + matching).take(3)
+            deck?.bar?.showWords(visibleSuggestions, emptyList())
+        }
         if (!suggest && !correct) return
         keys?.let(::placeKeys)
         val touches = taps(typed)
         val hide = prefs.hideOffensive
         val people = prefs.contacts && typed.length > 1 && !prefs.incognito
-        worker.execute {
-            if (ticket != request) return@execute
-            if (current !== engine) return@execute
+        predictions.submit {
+            if (ticket != request) return@submit
+            if (current !== engine) return@submit
             val lower = lang.lower(typed)
             // Publish the correction before ranking completions. Space never waits for JNI.
             if (correct && (!people || names.none { it.equals(typed, true) })) {
                 val fix = current.autocorrect(before, lower, touches)?.takeUnless { hide && it.lowercase() in hidden }
-                if (ticket != request) return@execute
+                if (ticket != request) return@submit
                 if (fix != null) prepared = PreparedCorrection(ticket, typed, fix)
             }
-            if (!suggest || ticket != request) return@execute
+            if (!suggest || ticket != request) return@submit
             val usual = current.suggest(before, lower, touches).filterNot { hide && it.lowercase() in hidden }
-            if (ticket != request) return@execute
+            if (ticket != request) return@submit
             val named = if (people) names.firstOrNull { it.length > typed.length && it.startsWith(typed, ignoreCase = true) } else null
             val normal = if (named == null || usual.any { it.equals(named, true) }) usual else usual.take(2) + named
             val extra = when {
@@ -1034,7 +1048,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                     keys?.shifted == true -> found.map { lang.title(it) }
                     else -> found
                 }
-                showWords(if (typed.isNotEmpty() && display.isEmpty()) listOf(typed) else display)
+                val suggestions = if (instantFix != null) (listOf(typed, instantFix) + display).distinct().take(3) else display
+                showWords(if (typed.isNotEmpty() && suggestions.isEmpty()) listOf(typed) else suggestions)
             }
         }
     }
@@ -1056,7 +1071,10 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         }
     }
 
+    private var visibleSuggestions = emptyList<String>()
+
     private fun showWords(words: List<String>) {
+        visibleSuggestions = words
         val last = if (word.isNotEmpty()) word.toString() else previousWords.substringAfterLast(' ')
         val faces = if (private || !prefs.emojiSuggestions || last.isEmpty()) emptyList() else emoji.suggest(last)
         deck?.bar?.showWords(words, faces.take(2))
@@ -1238,12 +1256,13 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         closeInner()
         feel.press(Kind.TEXT, keys)
         when (tool) {
-            Tool.CLIPBOARD -> { deck.bar.open = true; deck.bar.current = tool; deck.showPanel(clipboardPanel(deck.ui, clipboard, prefs) { if (clipboardAllowed()) input?.commitText(it, 1) }) }
+            Tool.CLIPBOARD -> { deck.bar.open = true; deck.bar.current = tool; deck.showPanel(clipboardPanel(deck.ui, clipboard, prefs, ::openClipboardSearch) { if (clipboardAllowed()) input?.commitText(it, 1) }) }
             Tool.UNDO, Tool.REDO -> {
                 undo = null
                 edit(if (tool == Tool.UNDO) Edit.UNDO else Edit.REDO)
                 leavePanel()
             }
+            Tool.MARKDOWN -> openMarkdown()
             Tool.EDIT -> { deck.bar.open = true; deck.bar.current = tool; deck.showPanel(editPanel(deck.ui, { selecting }, ::edit)) }
             Tool.EMOJI -> openEmoji()
             Tool.GIF -> openMedia(true)
@@ -1266,6 +1285,56 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             Tool.WRITE -> openWriting()
             Tool.MEANING -> openMeaning()
         }
+    }
+
+    /** Deliberate plain-text formatting works in Markdown-capable editors without pretending to control their UI. */
+    private fun openMarkdown() {
+        if (private || literal || locked) return toast("Markdown is unavailable in private or literal fields")
+        val deck = deck ?: return
+        val owner = session
+        val connection = currentInputConnection ?: return
+        val ui = deck.ui
+        val heading = ui.row(
+            ui.text("Markdown", 18, ui.theme.text, bold = true).sized(0, WRAP, 1f),
+            ui.iconButton(Icon.CLOSE, "Close Markdown") { leavePanel() }.sized(ui.px(44), ui.px(44))
+        )
+        val grid = ui.column()
+        fun apply(format: Markdown) {
+            if (owner != session || connection !== currentInputConnection || private || literal) return
+            val chosen = runCatching { connection.getSelectedText(0)?.toString() }.getOrNull()
+            if (selected && chosen == null) return toast("The app did not allow reading the selection")
+            val source = chosen.orEmpty()
+            if (source.length > 8000 || Sensitive.code(source)) return toast("Select a shorter, non-sensitive passage")
+            val edit = format.format(source)
+            connection.beginBatchEdit()
+            try {
+                // A second commit at cursor position 0 leaves the caret between the two markup parts.
+                if (!connection.commitText(edit.before, 1)) return toast("This editor does not support text insertion")
+                if (edit.after.isNotEmpty()) connection.commitText(edit.after, 0)
+            } finally { connection.endBatchEdit() }
+            previousWords = ""
+            undo = null
+            leavePanel()
+        }
+        for (row in Markdown.entries.chunked(3)) {
+            val bar = ui.row()
+            for (format in row) bar.addView(ui.column(
+                ui.text(format.glyph, 20, ui.theme.accent, bold = true).apply { gravity = android.view.Gravity.CENTER },
+                ui.text(format.label, 12).apply { gravity = android.view.Gravity.CENTER }
+            ).apply {
+                gravity = android.view.Gravity.CENTER
+                background = ui.glass(15, ui.theme.key, edge = true)
+                contentDescription = format.label
+                setOnClickListener { apply(format) }
+            }.sized(0, ui.px(57), 1f, ui.px(3)))
+            grid.addView(bar.sized(MATCH, WRAP))
+        }
+        val scroller = android.widget.ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(grid) }
+        deck.bar.open = true
+        deck.bar.current = Tool.MARKDOWN
+        deck.showPanel(ui.column(heading.sized(MATCH, WRAP),
+            ui.text("Select text to format, or insert at the caret.", 13, ui.theme.hint).sized(MATCH, WRAP),
+            scroller.sized(MATCH, 0, 1f)).apply { setPadding(ui.px(10), ui.px(3), ui.px(10), ui.px(6)) }, tall = true)
     }
 
     /** The selected text, or everything in the field. */
@@ -1783,9 +1852,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             .any { android.content.ClipDescription.compareMimeTypes(mime, it) }
         if (!accepts) {
             if (alive()) {
-                closeInner()
-                currentInputConnection?.commitText(face, 1)
-                leavePanel()
+                failed()
+                toast("This app does not accept " + if (animated) "GIF attachments" else "stickers")
             }
             return
         }
@@ -1814,13 +1882,13 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             val found = com.onewave.onekey.panels.Reactions.search(query)
             val strip = ui.row()
             found.forEach { face ->
-                strip.addView(ui.chip(face) {
+                strip.addView(com.onewave.onekey.panels.ReactionPreview(ui, face, animated) {
                     if (!sending) {
                         sending = true
                         val ticket = session
                         sendReaction(face, animated, { ticket == session && results.isAttachedToWindow && inner != null }, { sending = false })
                     }
-                }.apply { textSize = 29f; setPadding(0,0,0,0) }.sized(ui.px(57), ui.px(57), margin = ui.px(2)))
+                }.sized(ui.px(76), ui.px(57), margin = ui.px(2)))
             }
             results.removeAllViews()
             if (found.isEmpty()) results.addView(ui.text("No matching offline reactions", 13, ui.theme.hint).apply {
@@ -1856,7 +1924,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             ui.chip("Stickers", !animated) { if (animated) openMedia(false) }.apply { setPadding(0, 0, 0, 0) }.sized(0, ui.px(42), 1.2f, ui.px(2))
         ).sized(MATCH, ui.px(48)))
         val detail = if (accepts) "Offline $title · Tap a reaction to send"
-            else "This app accepts text only. Tap a reaction to insert its emoji."
+            else "This app does not advertise image support. Use Emoji for text reactions."
         group.addView(ui.row(
             ui.text(detail, 12, ui.theme.hint).apply { setPadding(ui.px(6), ui.px(3), ui.px(6), ui.px(5)) }.sized(0, WRAP, 1f),
             ui.iconButton(Icon.SEARCH, "Search reactions") { openMediaSearch(animated) }.sized(ui.px(44), ui.px(40))
@@ -1866,12 +1934,12 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         var sending = false
         for (row in com.onewave.onekey.panels.Reactions.faces.chunked(5)) {
             val line = ui.row()
-            for (face in row) line.addView(ui.chip(face) {
+            for (face in row) line.addView(com.onewave.onekey.panels.ReactionPreview(ui, face, animated) {
                 if (!sending) {
                     sending = true
                     sendReaction(face, animated, { started == session && group.isAttachedToWindow }, { sending = false })
                 }
-            }.apply { textSize = 26f; setPadding(0, 0, 0, 0) }.sized(0, ui.px(56), 1f, ui.px(2)))
+            }.sized(0, ui.px(62), 1f, ui.px(2)))
             grid.addView(line)
         }
         group.addView(android.widget.ScrollView(this).apply {
@@ -1905,6 +1973,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             "Grammar · Quick Fix" to Tool.GRAMMAR, "Writing · Rewrite and polish" to Tool.WRITE,
             "Translate" to Tool.TRANSLATE, "Clipboard history" to Tool.CLIPBOARD, "Dictation" to Tool.VOICE,
             "GIF reactions" to Tool.GIF, "Emoji and symbols" to Tool.EMOJI,
+            "Markdown · Bold, lists, tables and links" to Tool.MARKDOWN,
             "Create snippet · Quicklinks" to Tool.SHORTCUTS, "Keyboard colours" to Tool.THEME
         )
         val scroller = android.widget.ScrollView(this).apply {
@@ -1938,6 +2007,33 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                     .onFailure { toast("No browser is installed") }
             }
         }
+    }
+
+    private fun openClipboardSearch() {
+        if (!clipboardAllowed()) return
+        val saved = clipboard.all()
+        var owner = -1
+        val connection = currentInputConnection ?: return
+        val ui = deck?.ui ?: return
+        val results = ui.column()
+        val scroll = android.widget.ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(results) }
+        fun show(query: String) {
+            results.removeAllViews()
+            val found = saved.filter { it.text.contains(query.trim(), ignoreCase = true) }.take(20)
+            if (found.isEmpty()) results.addView(ui.text("No matching copies", 14, ui.theme.hint).sized(MATCH, ui.px(40)))
+            for (clip in found) results.addView(ui.chip((if (clip.pinned) "Pinned · " else "") + clip.text.replace('\n', ' ').take(90)) {
+                if (owner == session && connection === currentInputConnection && inner != null) {
+                    closeInner()
+                    if (clipboardAllowed() && clipboard.all().any { it.text == clip.text }) {
+                        connection.commitText(clip.text, 1)
+                        leavePanel()
+                    }
+                }
+            }.sized(MATCH, ui.px(42), margin = ui.px(2)))
+        }
+        if (openInner("Search saved copies", scroll, ::show) { closeInner(); onTool(Tool.CLIPBOARD) } == null) return
+        owner = session
+        show("")
     }
 
     private fun openEmojiSearch() {
@@ -2074,6 +2170,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     companion object {
         /** Settings run in the same app, so they can reach the keyboard directly. */
         private var running: OneKeyService? = null
+
+        fun resetTouchCalibration() { running?.touchProfile?.clear() }
 
         fun clearClipboard(context: android.content.Context) {
             val service = running

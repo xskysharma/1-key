@@ -3,6 +3,10 @@
 <p align="center">A free, open source Android keyboard for English and Hinglish, and 49 more languages.<br>By <a href="https://github.com/xskysharma">Aakash Sharma</a></p>
 <p align="center"><a href="https://github.com/xskysharma/1-key/releases/latest"><b>Download the latest APK</b></a> · Android 8 or later · No adverts, no account, no tracking</p>
 
+## 1.0.9 development candidate
+
+The latest **stable** download remains v1.0.7. This candidate improves queued predictions, explicit common English spelling corrections, glide filtering and satin key rendering; adds Markdown editing, clipboard search, additional finishes, refreshed settings navigation, and animated local GIF previews. GIF delivery requires a compatible receiving app. The local reaction catalogue is deliberately offline; it is not a third-party GIF search service. Performance, native APK contents, device compatibility, signing and upgrade checks must pass before publishing. Older screenshots below are historical.
+
 ## New in 1.0.7
 
 - Preview satin, custom and deep black themes. Keep predictions visible above a separate row of shortcuts.

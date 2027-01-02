@@ -177,9 +177,9 @@ class VoicePanel(private val ui: Ui, private val onMic: () -> Unit, onDelete: ()
         }
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             rim.shader = android.graphics.SweepGradient(w / 2f, h / 2f,
-                intArrayOf(0xff62f1de.toInt(), 0xff57c9ff.toInt(), 0xff829aff.toInt(), 0xff62f1de.toInt()), null)
+                intArrayOf(ui.theme.accent, ui.theme.text, ui.theme.fill, ui.theme.accent), null)
         }
-        private val off = IconDrawable(Icon.MIC, ui.px(30), ui.theme.text)
+        private val off = IconDrawable(Icon.ORBIT, ui.px(30), ui.theme.text)
 
         init { setOnClickListener { onMic() }; background = null }
 
@@ -190,13 +190,14 @@ class VoicePanel(private val ui: Ui, private val onMic: () -> Unit, onDelete: ()
             if (active) {
                 val motion = android.animation.ValueAnimator.areAnimatorsEnabled()
                 shown = if (motion) shown + (target.coerceIn(0f, 1f) - shown) * 0.24f else 0.35f
-                paint.color = 0xff08272f.toInt()
+                paint.color = ui.theme.fill
                 canvas.drawCircle(x, y, core, paint)
                 canvas.drawCircle(x, y, core + ui.px(2) + shown * ui.px(3), rim)
                 for (i in -2..2) {
                     val d = kotlin.math.abs(i)
                     val amplitude = ui.px(3) + (2 - d) * ui.px(2) + shown * ui.px(if (d == 1) 6 else 3)
                     val cx = x + i * ui.px(4)
+                    bars.color = ui.theme.onFill
                     canvas.drawLine(cx, y - amplitude, cx, y + amplitude, bars)
                 }
                 if (motion && kotlin.math.abs(target.coerceIn(0f, 1f) - shown) > 0.01f) postInvalidateOnAnimation()

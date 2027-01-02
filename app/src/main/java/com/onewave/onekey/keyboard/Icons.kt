@@ -20,6 +20,8 @@ enum class Icon(internal val data: String) {
     VOICE_WAVE("M4,10V14M8,7V17M12,4.5V19.5M16,8V16M20,10V14"),
     MIC("M12,4A2.75,2.75 0 0 0 9.25,6.75V11.5A2.75,2.75 0 0 0 14.75,11.5V6.75A2.75,2.75 0 0 0 12,4ZM6,11.5A6,6 0 0 0 18,11.5M12,17.5V20.5"),
     SEARCH("M10.5,10.5m-5.5,0a5.5,5.5 0 1 0 11,0a5.5,5.5 0 1 0 -11,0M14.75,14.75L19.5,19.5"),
+    ORBIT("M18.8,8.2C20.5,12.4 17.7,17.8 13.4,19.1C8.5,20.6 4.2,17.2 4.2,12.1C4.2,7.5 7.9,4.2 12.3,4.2C14,4.2 15.6,4.7 16.9,5.7M7.4,12.1A4.6,4.6 0 0 1 16.6,12.1A4.6,4.6 0 0 1 7.4,12.1M19.1,3.5V7.3M17.2,5.4H21"),
+    MARKDOWN("M3.5,6.5H20.5V17.5H3.5ZM6.5,14.5V9.5L9,12L11.5,9.5V14.5M16.5,9.5V14.5M14.5,12.7L16.5,14.7L18.5,12.7"),
     GRAMMAR("M4,17L8.5,6L13,17M5.7,13H11.3M14.5,16.5L16.8,19L21,13.5"),
     EMOJI("M12,12m-8,0a8,8 0 1 0 16,0a8,8 0 1 0 -16,0M9,9.5V10M15,9.5V10M8.2,13.8A4.4,4.4 0 0 0 15.8,13.8"),
     EDIT("M12,5V19M9.5,5H14.5M9.5,19H14.5M6.5,9L3.5,12L6.5,15M17.5,9L20.5,12L17.5,15"),
@@ -85,10 +87,10 @@ internal object SmileGlyph {
         paint.color = ink
         canvas.drawCircle(x, y, r, paint)
         paint.color = if (Colours.contrast(ink, black) >= Colours.contrast(ink, white)) black else white
-        canvas.drawCircle(x - r * 0.31f, y - r * 0.23f, r * 0.103f, paint)
-        canvas.drawCircle(x + r * 0.31f, y - r * 0.23f, r * 0.103f, paint)
+        canvas.drawCircle(x - r * 0.32f, y - r * 0.22f, r * 0.115f, paint)
+        canvas.drawCircle(x + r * 0.32f, y - r * 0.22f, r * 0.115f, paint)
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = r * 0.14f
+        paint.strokeWidth = r * 0.125f
         paint.strokeCap = Paint.Cap.ROUND
         canvas.drawArc(x-r*0.39f, y-r*0.13f, x+r*0.39f, y+r*0.44f, 25f, 130f, false, paint)
         paint.style = Paint.Style.FILL

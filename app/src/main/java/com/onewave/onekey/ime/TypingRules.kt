@@ -145,6 +145,38 @@ internal object ChatWords {
     }
 }
 
+/** At most one queued prediction and one running prediction on the typing worker.
+ * New input replaces obsolete work without delaying glide or dictionary learning tasks. */
+internal class LatestWork(private val executor: java.util.concurrent.Executor) {
+    private var next: (() -> Unit)? = null
+    private var scheduled = false
+
+    @Synchronized fun submit(action: () -> Unit) {
+        next = action
+        if (!scheduled) {
+            scheduled = true
+            enqueue()
+        }
+    }
+
+    @Synchronized fun clear() { next = null }
+
+    private fun enqueue() {
+        try { executor.execute(::runOne) }
+        catch (_: java.util.concurrent.RejectedExecutionException) { scheduled = false; next = null }
+    }
+
+    private fun runOne() {
+        val action = synchronized(this) { next.also { next = null } }
+        try { action?.invoke() } finally {
+            synchronized(this) {
+                if (next == null) scheduled = false
+                else enqueue() // yields to glide, layout and learning already queued
+            }
+        }
+    }
+}
+
 /** Main thread only. A suggestion may be superseded, a typed gesture may not. */
 internal class GlideQueue {
     private val waiting = ArrayDeque<() -> Unit>()
@@ -194,5 +226,22 @@ internal object VoiceSpellings {
         val token = "[\\p{L}\\p{N}\\p{M}_]"
         return Regex("(?<!$token)(?:$alternatives)(?!$token)", RegexOption.IGNORE_CASE)
             .replace(text) { words[it.value] ?: it.value }
+    }
+}
+
+/** A small, conservative dictionary of unambiguous spellings; never waits for JNI. */
+internal object InstantEnglish {
+    private val forms = mapOf(
+        "i" to "I", "maam" to "ma'am", "isnt" to "isn't", "arent" to "aren't",
+        "wasnt" to "wasn't", "werent" to "weren't", "doesnt" to "doesn't",
+        "didnt" to "didn't", "couldnt" to "couldn't", "wouldnt" to "wouldn't",
+        "shouldnt" to "shouldn't", "havent" to "haven't", "hasnt" to "hasn't",
+        "hadnt" to "hadn't"
+    )
+    fun fix(language: String, typed: String): String? {
+        if (!language.startsWith("en") || typed.isEmpty() ||
+            typed.drop(1).any { it.isUpperCase() }) return null
+        val fix = forms[typed.lowercase()] ?: return null
+        return if (typed.first().isUpperCase()) fix.replaceFirstChar(Char::uppercaseChar) else fix
     }
 }

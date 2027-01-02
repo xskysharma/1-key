@@ -1,3 +1,22 @@
+# 1.0.9 precision candidate (2 January 2027)
+
+**Do not publish yet.** v1.0.7 remains stable; base main c3b0d1d6aa59f576e2a87cfa481e91a02af39092 (merged PR #2). Development branch feature/1.0.9-precision. VersionName 1.0.9, versionCode 10009 because the installed 1.0.7 updater enforces tag-derived codes; 10008 would be refused. Application ID is unchanged. Do not replace the signing key; the expected SHA-256 certificate is db4724ec1cf3a9f06310dbbc737dcf33e1ab58121bdefd3fda35eb647f82e80b.
+
+## Changes in this candidate
+
+- Latest-only queued prediction calculation; stale work discarded before JNI where possible, with fairness to glide and dictionary work. The space key uses an immediate conservative English spelling table (including maam → ma'am) without waiting for a worker. Undo and private-field rules remain in force.
+- Cached opaque satin key deck; targeted press/trail feedback, final pointer samples and multi-thumb handling. Rust glide prunes expensive resampling until geometric/score filters pass; adds invalid-input/empty-candidate guards. No claim of Gboard parity or measured latency.
+- Original satin finishes, more neutral OLED palette, own orbit/Markdown icons, redesigned emoji controls/toolbar/snippet offers, settings home organisation and calibration reset.
+- Markdown insertion with caret between delimiters and selection wrapping; clipboard search revalidates the editor and entry on insertion.
+- GIF/sticker panel now decodes the real local GIF/PNG payload in a background worker, animates the GIF preview and does not silently replace unsupported attachments with emoji. Still a small offline reaction catalogue, not a licensed internet GIF search engine.
+- Vietnamese Telex repeat-w handling; added JVM regression coverage for queue behaviour, immediate spelling and Markdown.
+
+## Validation and remaining work
+
+No local Android SDK/Gradle/Rust/ADB or original production signing key is available in this session. This is source-level implementation, not a signed verified release. GitHub CI must run against this exact branch; resolve all failures. Verify actual Android native libraries, optimized APK, signing certificate, OTA metadata/checksum and a physical v1.0.7 upgrade. Run phone checklist and measure typing, glide, prediction, rendering, accessibility and memory; test English/Hinglish and the remaining languages, GIF attachments in host apps (including unsupported MIME types), and privacy. Original screenshots in README are historical and must be replaced by actual device captures, not mockups. Remaining: broader licensed GIF catalogue, larger multilingual context models, full settings backup/restore, speech accuracy improvements, device-specific tuning and release signing/publishing. Do not claim those are completed.
+
+---
+
 # 1-key v1.0.7 — Development handoff
 
 Checkpoint: 2 January 2027. Continue from the latest HEAD of `feature/1.0.7-precision`, not from main or an older local checkout.

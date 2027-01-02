@@ -80,7 +80,13 @@ object Telex {
                 // At the start of a word W stays, for "web" and names. "uw" gives ư there.
                 if (vowels == null) return if (word.isNotEmpty() && START.matches(w.letters)) word + (if (key.isUpperCase()) 'Ư' else 'ư') else word + key
                 val text = w.letters.substring(vowels)
-                val pair = text.indexOf("uo").takeIf { it >= 0 } ?: text.indexOf("ưo").takeIf { it >= 0 } ?: text.indexOf("uơ").takeIf { it >= 0 }
+                val undoPair = text.indexOf("uơ").takeIf { it >= 0 } ?: text.indexOf("ươ").takeIf { it >= 0 }
+                if (undoPair != null) {
+                    w.letters[vowels.first + undoPair] = 'u'
+                    w.letters[vowels.first + undoPair + 1] = 'o'
+                    return w.write() + key
+                }
+                val pair = text.indexOf("uo").takeIf { it >= 0 } ?: text.indexOf("ưo").takeIf { it >= 0 }
                 if (pair != null) {
                     // "thuở" keeps its plain u. With anything after it, the pair becomes ươ, as in "nước".
                     if (text != "uo" || vowels.last < w.letters.length - 1) w.letters[vowels.first + pair] = 'ư'

@@ -2,6 +2,7 @@ package com.onewave.onekey.keyboard
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -57,29 +58,32 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     }
 
     var theme = KeyboardTheme.RoyalDark
-        set(value) { field = value; edges.clear(); material.clear(); depressedMaterial.clear(); invalidate() }
+        set(value) { if (field == value) return; field = value; edges.clear(); material.clear(); depressedMaterial.clear(); surfaceDirty = true; invalidate() }
     var board: Board = Language.all.first().board(false)
         set(value) { field = value; cancelFingers(); placeKeys(); requestLayout(); invalidate(); reader?.invalidateRoot() }
     /** How a key looks with Shift, which depends on the language. */
     var upper: (String) -> String = String::uppercase
+        set(value) { field = value; surfaceDirty = true; invalidate() }
     var shifted = false
-        set(value) { field = value; invalidate() }
+        set(value) { if (field != value) { field = value; surfaceDirty = true; invalidate() } }
     var capsLock = false
-        set(value) { field = value; invalidate() }
+        set(value) { if (field != value) { field = value; surfaceDirty = true; invalidate() } }
     /** A word such as Search, or empty for the new-line arrow. */
     var enterLabel = ""
-        set(value) { field = value; invalidate() }
+        set(value) { if (field != value) { field = value; surfaceDirty = true; invalidate() } }
     var spaceLabel = ""
-        set(value) { field = value; invalidate() }
+        set(value) { if (field != value) { field = value; surfaceDirty = true; invalidate() } }
     var useBundledFont = false
         set(value) {
             if (field == value) return
             field = value
             label.typeface = if (value) Fonts.regular(context) else android.graphics.Typeface.DEFAULT
             metrics.clear()
+            surfaceDirty = true
             invalidate()
         }
     var letterScale = 1f
+        set(value) { if (field != value) { field = value; surfaceDirty = true; invalidate() } }
     var animateKeys = true
         set(value) { field = value; popup.motion = value }
     var glideEnabled = true
@@ -94,7 +98,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     /** Languages that need accents offer them before the mark in the corner. */
     var accentsFirst = false
     var borders = true
-        set(value) { field = value; invalidate() }
+        set(value) { if (field != value) { field = value; surfaceDirty = true; invalidate() } }
     var splitOnWide = true
         set(value) { if (field != value) { field = value; placeKeys(); invalidate() } }
     var holdDelay = 300L
@@ -112,6 +116,10 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     var tapY = Float.NaN
         private set
 
+    private var surfaceDirty = true
+    private var surface: Bitmap? = null
+    private var surfaceFont = 0f
+    private val surfacePaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val density = resources.displayMetrics.density
     private val grain by lazy { Satin() }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -163,6 +171,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
 
     private fun placeKeys() {
         if (width == 0) return
+        surfaceDirty = true
         edges.clear()
         material.clear()
         depressedMaterial.clear()
@@ -184,7 +193,33 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
 
     override fun onDraw(canvas: Canvas) {
         fontFactor = density * resources.configuration.fontScale.coerceIn(0.85f, 1.3f)
-        for (row in board.rows) for (key in row) drawKey(canvas, key)
+        // Cache only opaque satin keys, so compositing never doubles glass translucency.
+        // A tap or glide then redraws the changed key(s), cursor and trace, not the entire deck.
+        val opaque = theme.satin && borders && Colours.alpha(theme.key) == 255 &&
+            Colours.alpha(theme.specialKey) == 255 && Colours.alpha(theme.pressedKey) == 255
+        val cached = if (opaque && width > 0 && height > 0 && width.toLong() * height <= 4_000_000) {
+            var bitmap = surface
+            if (bitmap == null || bitmap.width != width || bitmap.height != height) {
+                bitmap = runCatching { Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply { density = Bitmap.DENSITY_NONE } }.getOrNull()
+                surface = bitmap
+                surfaceDirty = true
+            }
+            if (bitmap != null && (surfaceDirty || surfaceFont != fontFactor)) {
+                bitmap.eraseColor(android.graphics.Color.TRANSPARENT)
+                val base = Canvas(bitmap)
+                for (row in board.rows) for (key in row) drawKey(base, key, interactive = false)
+                surfaceDirty = false
+                surfaceFont = fontFactor
+            }
+            bitmap
+        } else { surface = null; null }
+        if (cached != null) {
+            canvas.drawBitmap(cached, 0f, 0f, surfacePaint)
+            val down = active?.takeIf { !it.gliding && (!it.done || it.key.kind == Kind.DELETE) }?.key
+            val fading = released
+            if (fading != null && fading !== down) drawKey(canvas, fading)
+            if (down != null) drawKey(canvas, down)
+        } else for (row in board.rows) for (key in row) drawKey(canvas, key)
         if (stickOn) stickAt?.let { (x, y) -> drawStick(canvas, x, y) }
         if (trailSize > 0 && showTrail) {
             paint.style = Paint.Style.STROKE
@@ -217,7 +252,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         canvas.drawCircle(cx, cy, (if (held) 8f else 4.8f) * density, paint)
     }
 
-    private fun drawKey(canvas: Canvas, key: Key) {
+    private fun drawKey(canvas: Canvas, key: Key, interactive: Boolean = true) {
         val inset = minOf(KeyGrid.inset(board.keyWidth), 3f * density)
         // Rows need more air than columns. The gaps are only drawn: a tap in one still finds its key.
         val rowGap = KeyGrid.vertical(board.rowHeight, board.rows.size == 4)
@@ -225,7 +260,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         val t = key.top + rowGap
         val r = key.right - inset
         val b = if (key.bottom == board.rows.last().first().bottom) key.bottom - rowGap * (if (board.rows.size == 4) 0.76f else 0.2f) else key.bottom - rowGap
-        val pressed = active?.let { it.key === key && !it.gliding && (!it.done || key.kind == Kind.DELETE) } == true
+        val pressed = interactive && (active?.let { it.key === key && !it.gliding && (!it.done || key.kind == Kind.DELETE) } == true)
         val special = when (key.kind) {
             Kind.EMOJI, Kind.SPACE -> false
             Kind.TEXT -> key.top == board.rows.last().first().top && board.rows.last().any { it.kind == Kind.SPACE }
@@ -257,7 +292,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
             paint.shader = null
             if (theme.satin && !pressed) grain.draw(canvas, l, t, r, b, radius)
         }
-        if (key === released && !pressed) {
+        if (interactive && key === released && !pressed) {
             val left = 1f - (SystemClock.uptimeMillis() - releasedAt) / 70f
             if (left > 0f) {
                 paint.color = Colours.withAlpha(theme.pressedKey, (200 * left * left).toInt())
@@ -409,7 +444,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
                     // Capture any final batched motion from the previous contact before settling it.
                     val previousId = fingers.entries.firstOrNull { it.value === previous }?.key
                     val p = previousId?.let(e::findPointerIndex) ?: -1
-                    if (p >= 0 && p != i && (previous.gliding || glideEnabled && previous.key.kind == Kind.TEXT)) {
+                    if (p >= 0 && p != i && (previous.gliding || glideEnabled && previous.key.kind == Kind.TEXT && previous.path.size >= 4)) {
                         for (h in 0 until e.historySize) move(previous, e.getHistoricalX(p, h), e.getHistoricalY(p, h))
                         move(previous, e.getX(p), e.getY(p))
                     }
@@ -427,7 +462,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                 val finger = fingers[e.getPointerId(i)] ?: return true
-                if (finger.gliding || finger.choosing || finger.onStick && !finger.pushing ||
+                if (finger.gliding || finger.choosing || finger.key.kind == Kind.SPACE && swipeCursor || finger.key.kind == Kind.DELETE && swipeDelete || finger.onStick && !finger.pushing ||
                     (glideEnabled && finger.key.kind == Kind.TEXT && !finger.done)) {
                     for (h in 0 until e.historySize) move(finger, e.getHistoricalX(i, h), e.getHistoricalY(i, h))
                     move(finger, e.getX(i), e.getY(i), final = true)
@@ -602,7 +637,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
             }
             return
         }
-        if (finger.done || finger.key.kind != Kind.TEXT) return
+        if (finger.done || finger.key.kind != Kind.TEXT || !glideEnabled && !flick) return
         val n = finger.path.size
         val sampleDistance = hypot(x - finger.lastSampleX, y - finger.lastSampleY)
         if (sampleDistance < (if (final) 0.1f else 1.5f) * density) return
@@ -709,6 +744,8 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     }
 
     override fun onDetachedFromWindow() {
+        surface = null
+        surfaceDirty = true
         cancelFingers()
         super.onDetachedFromWindow()
     }

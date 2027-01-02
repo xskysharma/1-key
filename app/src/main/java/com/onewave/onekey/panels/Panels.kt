@@ -60,7 +60,7 @@ fun toolsPanel(ui: Ui, tools: List<Tool>, active: Set<Tool>, onTool: (Tool) -> U
 
 class Holder(view: View) : RecyclerView.ViewHolder(view)
 
-fun clipboardPanel(ui: Ui, store: ClipboardStore, prefs: Prefs, onPaste: (String) -> Unit): View {
+fun clipboardPanel(ui: Ui, store: ClipboardStore, prefs: Prefs, onSearch: () -> Unit, onPaste: (String) -> Unit): View {
     val list = RecyclerView(ui.context)
     val empty = ui.text("", 15, ui.theme.hint).apply { gravity = Gravity.CENTER; setPadding(ui.px(32), 0, ui.px(32), 0) }
     var clips = store.all()
@@ -96,6 +96,7 @@ fun clipboardPanel(ui: Ui, store: ClipboardStore, prefs: Prefs, onPaste: (String
     val keep = if (prefs.clipboardHours == 1) "1 hour" else "${prefs.clipboardHours} hours"
     val header = ui.row(
         ui.text("Kept for $keep, only on this phone", 13, ui.theme.hint).apply { setPadding(ui.px(14), 0, 0, 0) }.sized(0, WRAP, 1f),
+        ui.iconButton(Icon.SEARCH, "Search clipboard", 20, onClick = onSearch).sized(ui.px(44), ui.px(42)),
         ui.chip("Clear") { store.clearUnpinned(); refresh() }.sized(WRAP, ui.px(34)).also { (it.layoutParams as LinearLayout.LayoutParams).marginEnd = ui.px(4) },
     )
     refresh()
@@ -217,16 +218,17 @@ class EmojiPanel(
             ui.iconButton(Icon.SEARCH, "Search emoji", 19) { onSearch() }.sized(ui.px(32), MATCH),
             ui.oneLine(ui.text("Search emoji & symbols", 14)).sized(0, WRAP, 1f)
         ).apply {
-            background = ui.glass(24, ui.theme.key, false)
+            background = ui.glass(15, ui.theme.key, true)
             setOnClickListener { onSearch() }
         }
         for ((name, icon) in groups) {
             if (name !in starts) continue
             val tab = ui.iconButton(icon, name, 20, ui.theme.hint) { manager.scrollToPositionWithOffset(starts.getValue(name), 0); post(::mark) }
             tabs[name] = tab
-            strip.addView(tab.sized(ui.px(40), ui.px(40)))
+            tab.isFocusable = true
+            strip.addView(tab.sized(ui.px(44), ui.px(40)))
         }
-        val delete = ui.iconButton(Icon.DELETE, "Delete", 22) { onDelete() }.apply { repeatWhileHeld(onDelete) }
+        val delete = ui.iconButton(Icon.BIN, "Delete previous character", 22, background = ui.glass(15, ui.theme.specialKey, edge = true)) { onDelete() }.apply { repeatWhileHeld(onDelete) }
         addView(ui.column(
             ui.row(
                 ui.iconButton(Icon.BACK, "Back to typing", 22, background = ui.glass(22, ui.theme.key, false)) { onLetters() }.sized(ui.px(40), ui.px(40)),
@@ -310,7 +312,7 @@ class EmojiPanel(
             tab.tag = true
             tab.isSelected = name == current
             if (tab.isSelected) tab.post { if (tab.isSelected) tab.requestRectangleOnScreen(android.graphics.Rect(0, 0, tab.width, tab.height), false) }
-            tab.background = ui.glass(18, if (tab.isSelected) ui.theme.fill else 0, edge = false)
+            tab.background = ui.glass(13, if (tab.isSelected) ui.theme.fill else 0, edge = tab.isSelected)
             tab.setImageDrawable(IconDrawable(groups.getValue(name), ui.px(20), if (tab.isSelected) ui.theme.onFill else ui.theme.text))
         }
     }
@@ -417,7 +419,12 @@ class EmojiCell(private val ui: Ui) : View(ui.context) {
     private var more = false
     private var text = ""
 
-    init { background = ui.glass(12, 0, edge = false); isFocusable = true }
+    init {
+        val ripple = android.content.res.ColorStateList.valueOf(com.onewave.onekey.keyboard.Colours.withAlpha(ui.theme.accent, 65))
+        background = android.graphics.drawable.RippleDrawable(ripple, null,
+            android.graphics.drawable.GradientDrawable().apply { cornerRadius = ui.density * 12; setColor(-1) })
+        isFocusable = true
+    }
 
     fun show(bitmap: android.graphics.Bitmap?, name: String, hasTones: Boolean) {
         picture = bitmap

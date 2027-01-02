@@ -19,13 +19,14 @@ enum class Tool(val label: String, val icon: Icon) {
     TRANSLATE("Translate", Icon.TRANSLATE),
     GRAMMAR("Fix grammar", Icon.GRAMMAR),
     VOICE("Voice typing", Icon.MIC),
-    SEARCH("Search", Icon.SEARCH),
+    SEARCH("Search actions", Icon.ORBIT),
     MEANING("Meaning", Icon.BOOK),
     WRITE("Writing tools", Icon.SPARK),
     LANGUAGE("Languages", Icon.GLOBE),
     EMOJI("Emoji", Icon.EMOJI),
     GIF("GIF reactions", Icon.GIF),
     EDIT("Edit text", Icon.EDIT),
+    MARKDOWN("Markdown", Icon.MARKDOWN),
     UNDO("Undo", Icon.UNDO),
     REDO("Redo", Icon.REDO),
     THEME("Themes", Icon.THEME),
@@ -60,14 +61,15 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     val quickRail = LinearLayout(ui.context).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(ui.px(6), ui.px(1), ui.px(6), ui.px(3))
-        for (tool in listOf(Tool.GRAMMAR, Tool.GIF, Tool.SEARCH, Tool.WRITE, Tool.TRANSLATE)) {
-            addView(ui.iconButton(tool.icon, tool.label, 21, background = ui.glass(24, ui.theme.specialKey, edge = false)) {
+        for (tool in listOf(Tool.GRAMMAR, Tool.GIF, Tool.SEARCH, Tool.WRITE, Tool.MARKDOWN, Tool.TRANSLATE)) {
+            addView(ui.iconButton(tool.icon, tool.label, 21, background = ui.glass(15, ui.theme.specialKey, edge = true)) {
                 actions.onTool(tool)
             }.sized(0, MATCH, 1f, ui.px(2)))
         }
         addOnLayoutChangeListener { _, l, _, r, _, _, _, _, _ ->
-            val showTranslate = r - l >= ui.px(310)
-            getChildAt(childCount - 1)?.visibility = if (showTranslate) View.VISIBLE else View.GONE
+            val room = r - l
+            getChildAt(childCount - 1)?.visibility = if (room >= ui.px(365)) View.VISIBLE else View.GONE
+            getChildAt(childCount - 2)?.visibility = if (room >= ui.px(285)) View.VISIBLE else View.GONE
         }
         visibility = if (dualRail) View.VISIBLE else View.GONE
     }
@@ -108,7 +110,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     private fun pill() = ui.oneLine(ui.text("", 14)).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(ui.px(14), 0, ui.px(14), 0)
-        background = ui.glass(18)
+        background = ui.glass(16, ui.theme.specialKey, edge = true)
         compoundDrawablePadding = ui.px(8)
         setCompoundDrawablesWithIntrinsicBounds(IconDrawable(Icon.PASTE, ui.px(18), ui.theme.accent), null, null, null)
     }
@@ -219,7 +221,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         }
         faces.forEach { words.addView(it.sized(ui.px(42), MATCH)) }
         val shortcuts = when (toolbar) {
-            "edit" -> listOf(Tool.UNDO, Tool.REDO, Tool.CLIPBOARD, Tool.EDIT, Tool.GRAMMAR, Tool.SETTINGS)
+            "edit" -> listOf(Tool.UNDO, Tool.REDO, Tool.CLIPBOARD, Tool.EDIT, Tool.MARKDOWN, Tool.SETTINGS)
             "compact" -> listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.VOICE, Tool.SETTINGS)
             else -> listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.WRITE, Tool.VOICE, Tool.SETTINGS)
         }
@@ -258,6 +260,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         for (i in 0 until choices.childCount) (choices.getChildAt(i) as TextView).apply {
             visibility = if (i < found.size) View.VISIBLE else View.GONE
             text = found.getOrElse(i) { "" }
+            background = if (snippet) ui.glass(15, ui.theme.specialKey, edge = true) else ui.glass(12, 0, edge = false)
             textSize = if (snippet) 15f else 19f
             maxWidth = if (snippet) ui.px(215) else Int.MAX_VALUE
             setOnClickListener { if (i in found.indices) onPick(i) }
@@ -265,7 +268,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     }
 
     fun showSnippets(found: List<Pair<String, String>>, onPick: (String) -> Unit) {
-        showMany(found.map { (trigger, preview) -> "$trigger  ·  $preview" }, snippet = true) { index ->
+        showMany(found.map { (trigger, preview) -> "↳ $trigger  ·  $preview" }, snippet = true) { index ->
             onPick(found[index].first)
         }
     }
@@ -327,6 +330,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         }
         paste.maxWidth = Int.MAX_VALUE
         paste.setCompoundDrawablesWithIntrinsicBounds(IconDrawable(icon, ui.px(18), ui.theme.accent), null, null, null)
+        paste.background = ui.glass(15, ui.theme.specialKey, edge = true)
         paste.text = text
         paste.contentDescription = spoken
         paste.setOnClickListener { onTap() }
