@@ -444,7 +444,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
                     // Capture any final batched motion from the previous contact before settling it.
                     val previousId = fingers.entries.firstOrNull { it.value === previous }?.key
                     val p = previousId?.let(e::findPointerIndex) ?: -1
-                    if (p >= 0 && p != i && (previous.gliding || glideEnabled && previous.key.kind == Kind.TEXT && previous.path.size >= 4)) {
+                    if (p >= 0 && p != i && previous.gliding) {
                         for (h in 0 until e.historySize) move(previous, e.getHistoricalX(p, h), e.getHistoricalY(p, h))
                         move(previous, e.getX(p), e.getY(p))
                     }

@@ -129,6 +129,25 @@ impl Glide {
         own: &[(String, Vec<char>, f32)],
         count: usize,
     ) -> Vec<String> {
+        let found = self.decode_pass(centres, path, key_width, row_height, &likely, own, count, END_REACH);
+        // A fast stroke can overshoot the first/last key. Retry only when the
+        // conservative decoder found no credible word, with the same shape gate.
+        if count > 0 && found.is_empty() && path.len() >= 4 {
+            self.decode_pass(centres, path, key_width, row_height, &likely, own, count, 1.75)
+        } else { found }
+    }
+
+    fn decode_pass(
+        &self,
+        centres: &HashMap<char, Point>,
+        path: &[Point],
+        key_width: f32,
+        row_height: f32,
+        likely: impl Fn(usize) -> f32,
+        own: &[(String, Vec<char>, f32)],
+        count: usize,
+        reach: f32,
+    ) -> Vec<String> {
         if count == 0 || path.len() < 2 || !key_width.is_finite() || !row_height.is_finite() || key_width <= 0.0 || row_height <= 0.0 || path.iter().any(|p| !p.0.is_finite() || !p.1.is_finite()) {
             return Vec::new();
         }
@@ -144,7 +163,7 @@ impl Glide {
         let near = |p: Point| -> Vec<(char, f32)> {
             let mut nearby: Vec<_> = keys.iter()
                 .map(|(&c, &k)| (c, distance(k, p)))
-                .filter(|&(_, d)| d <= END_REACH)
+                .filter(|&(_, d)| d <= reach)
                 .collect();
             nearby.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
             nearby

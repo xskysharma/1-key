@@ -187,11 +187,11 @@ fn dearest(len: usize) -> f32 {
 
 /// The best words, cheapest first, without the typed word itself. `own` lists
 /// words of the user that are in no dictionary, with their costs.
-pub fn guesses(dict: &Dict, keys: &Keys, next: &Next, own: &[(Vec<char>, f32)], typed: &[char], touches: &[Point], count: usize) -> Vec<Guess> {
+pub fn guesses(dict: &Dict, keys: &Keys, next: &Next, own: &[(Vec<char>, f32)], typed: &[char], touches: &[Point], bonus: impl Fn(usize) -> f32, count: usize) -> Vec<Guess> {
     if typed.len() < 2 || typed.len() > MAX_LEN || count == 0 {
         return Vec::new();
     }
-    let taps: Vec<Tap> = typed.iter().enumerate().map(|(i, &c)| Tap::new(keys, c, touches.get(i).copied().filter(|_| touches.len() == typed.len()))).collect();
+    let taps: Vec<Tap> = typed.iter().enumerate().map(|(i, &c)| Tap::new(keys, c, touches.get(i).copied().filter(|p| touches.len() == typed.len() && p.0.is_finite() && p.1.is_finite()))).collect();
     let (letters, most, dearest) = (dict.mask(typed), changes(typed.len()), dearest(typed.len()));
     let mut hits: Vec<(f32, f32, usize)> = Vec::new();
     let add = |hits: &mut Vec<(f32, f32, usize)>, hit: (f32, f32, usize)| {
@@ -211,7 +211,7 @@ pub fn guesses(dict: &Dict, keys: &Keys, next: &Next, own: &[(Vec<char>, f32)], 
                 if (letters & !other).count_ones().max((other & !letters).count_ones()) > most || dict.word(rank) == typed {
                     continue;
                 }
-                let likely = next.cost(rank);
+                let likely = next.cost(rank) - bonus(rank);
                 let mut room = dearest;
                 if let Some(best) = hits.first() {
                     // Anything this far behind the best has no chance.

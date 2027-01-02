@@ -592,8 +592,14 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 else -> null
             }
             if (joined != null) { word.setLength(0); word.append(joined) } else word.append(out)
-            // Every letter keeps its tap, or none does.
-            if (joined == null && out.length == 1 && !x.isNaN()) { taps += x; taps += y } else taps += Float.NaN
+            // Keep known geometry even if a neighbouring character came from
+            // a long press or restored text. Script transforms invalidate it.
+            if (joined != null) {
+                taps.clear()
+                repeat(word.length * 2) { taps += Float.NaN }
+            } else if (out.length == 1 && x.isFinite() && y.isFinite()) {
+                taps += x; taps += y
+            } else repeat(out.length * 2) { taps += Float.NaN }
             ic.composePlain(word)
         }
         if (view?.capsLock == false) {
@@ -620,7 +626,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         }
         if (cursor < before.length || !ic.setComposingRegion(cursor - before.length, cursor)) { fragment = true; return }
         word.append(before)
-        taps += Float.NaN
+        repeat(before.length * 2) { taps += Float.NaN }
         previousWords = readPreviousWords().split(' ').filter(String::isNotEmpty).dropLast(1).joinToString(" ")
     }
 
@@ -699,8 +705,16 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             if (korean) firstGone = ""
             // One press takes back a glided word, because it came in one go.
             if (glided) { ic.setComposingText("", 1); ic.finishComposingText(); firstGone = ""; dropWord(); updateShift(); return }
-            if (taps.size == word.length * 2) repeat(2) { taps.removeAt(taps.size - 1) } else taps += Float.NaN
-            (reading?.shorter(word.toString()) ?: if (korean) Hangul.back(word.toString()) else null)?.let { word.setLength(0); word.append(it) } ?: word.setLength(word.offsetByCodePoints(word.length, -1))
+            val originalLength = word.length
+            val transformed = reading?.shorter(word.toString()) ?: if (korean) Hangul.back(word.toString()) else null
+            if (transformed != null) { word.setLength(0); word.append(transformed) }
+            else word.setLength(word.offsetByCodePoints(word.length, -1))
+            if (transformed == null && taps.size == originalLength * 2) {
+                repeat((originalLength - word.length) * 2) { taps.removeAt(taps.lastIndex) }
+            } else {
+                taps.clear()
+                repeat(word.length * 2) { taps += Float.NaN }
+            }
             ic.composePlain(shown())
         } else if (!ic.getSelectedText(0).isNullOrEmpty()) {
             ic.commitText("", 1)
@@ -833,7 +847,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         worker.execute { if (engine === current) current.placeKeys(names, centres, width, height) }
     }
 
-    private fun taps(typed: String) = if (taps.size == typed.length * 2 && taps.none(Float::isNaN)) taps.toFloatArray() else FloatArray(0)
+    private fun taps(typed: String) = if (taps.size == typed.length * 2 && taps.any(Float::isFinite)) taps.toFloatArray() else FloatArray(0)
 
     private fun insertGlide(found: List<String>, shifted: Boolean, caps: Boolean) {
         val ic = input ?: return
@@ -1083,14 +1097,15 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             if (ticket != request) return@submit
             if (current !== engine) return@submit
             val lower = lang.lower(typed)
-            // Publish the correction before ranking completions. Space never waits for JNI.
-            if (correct && (!people || names.none { it.equals(typed, true) })) {
-                val fix = current.autocorrect(before, lower, touches)?.takeUnless { hide && it.lowercase() in hidden }
-                if (ticket != request) return@submit
-                if (fix != null) prepared = PreparedCorrection(ticket, typed, fix)
-            }
+            // One native scan produces both answers. Never block the main thread
+            // or allow stale input to become an automatic correction.
+            val mayCorrect = correct && instantFix == null && (!people || names.none { it.equals(typed, true) })
+            val result = current.analyze(before, lower, touches, mayCorrect, if (suggest) 3 else 0)
+            if (ticket != request) return@submit
+            val fix = result.correction?.takeUnless { hide && it.lowercase() in hidden }
+            if (fix != null) prepared = PreparedCorrection(ticket, typed, fix)
             if (!suggest || ticket != request) return@submit
-            val usual = current.suggest(before, lower, touches).filterNot { hide && it.lowercase() in hidden }
+            val usual = result.words.filterNot { hide && it.lowercase() in hidden }
             if (ticket != request) return@submit
             val named = if (people) names.firstOrNull { it.length > typed.length && it.startsWith(typed, ignoreCase = true) } else null
             val normal = if (named == null || usual.any { it.equals(named, true) }) usual else usual.take(2) + named
@@ -1337,6 +1352,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 keys?.adaptiveTouch = prefs.adaptiveTouch && !noLearning && !locked
                 toast(if (prefs.incognito) "Incognito is on. Nothing you type or copy is remembered." else "Incognito is off.")
                 leavePanel()
+                renderKeyboardUpdate()
+                if (!prefs.incognito) scheduleKeyboardUpdate()
             }
             Tool.THEME, Tool.SETTINGS, Tool.SHORTCUTS -> openSettings(tool)
             Tool.RESIZE -> openResize()

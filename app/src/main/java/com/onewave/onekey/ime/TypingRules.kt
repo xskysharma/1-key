@@ -236,7 +236,14 @@ internal object InstantEnglish {
         "wasnt" to "wasn't", "werent" to "weren't", "doesnt" to "doesn't",
         "didnt" to "didn't", "couldnt" to "couldn't", "wouldnt" to "wouldn't",
         "shouldnt" to "shouldn't", "havent" to "haven't", "hasnt" to "hasn't",
-        "hadnt" to "hadn't"
+        "hadnt" to "hadn't", "dont" to "don't",
+        "teh" to "the", "thsi" to "this", "taht" to "that", "jsut" to "just",
+        "keybaord" to "keyboard", "keyborad" to "keyboard", "recieve" to "receive",
+        "recieved" to "received", "becuase" to "because", "becasue" to "because",
+        "tomorow" to "tomorrow", "tommorow" to "tomorrow", "tommorrow" to "tomorrow",
+        "thnaks" to "thanks", "tahnks" to "thanks", "freind" to "friend",
+        "adn" to "and", "definately" to "definitely", "definatly" to "definitely",
+        "diffrent" to "different", "langauge" to "language", "sugestion" to "suggestion"
     )
     fun fix(language: String, typed: String): String? {
         if (!language.startsWith("en") || typed.isEmpty() ||

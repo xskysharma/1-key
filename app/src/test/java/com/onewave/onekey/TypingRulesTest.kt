@@ -45,6 +45,11 @@ class TypingRulesTest {
         assertNull(fix.fix("vi", "maam"))
         assertNull(fix.fix("en", "MAAM"))
         assertNull(fix.fix("en", "cant"))
+        assertEquals("the", fix.fix("en", "teh"))
+        assertEquals("Keyboard", fix.fix("en", "Keybaord"))
+        assertEquals("don't", fix.fix("en", "dont"))
+        assertEquals("tomorrow", fix.fix("en", "tommorow"))
+        assertNull(fix.fix("hi", "teh"))
     }
 
     @Test fun stalePredictionsAreReplacedAndYieldToOtherWork() {

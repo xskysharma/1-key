@@ -91,7 +91,8 @@ impl Engine {
     }
 
     /// The words this person uses that change the odds: by place, and those in no list.
-    fn habits(&self, context: &str) -> (HashMap<usize, f32>, Vec<(Vec<char>, f32)>) {
+    fn habits(&self, previous: &str) -> (HashMap<usize, f32>, Vec<(Vec<char>, f32)>) {
+        let context = previous.split_whitespace().last().unwrap_or("");
         let (mut listed, mut own) = (HashMap::new(), Vec::new());
         for (word, times) in self.predictor.habits() {
             let habit = self.predictor.habit(context, word);
@@ -99,6 +100,13 @@ impl Engine {
                 Some(rank) => drop(listed.insert(rank, habit)),
                 None if times >= HABIT => own.push((word.chars().collect(), 11.0 - habit)),
                 None => {}
+            }
+        }
+        // Apply context and personal vocabulary before pruning, not after the
+        // best alternatives have already been discarded.
+        for word in self.predictor.expected(previous) {
+            if let Some(rank) = self.dict.rank(word) {
+                *listed.entry(rank).or_default() += self.predictor.expected_bonus(previous, word);
             }
         }
         (listed, own)
@@ -109,8 +117,8 @@ impl Engine {
     pub fn meanings(&self, previous: &str, typed: &str, touches: &[Point], count: usize) -> Vec<Guess> {
         let typed: Vec<char> = typed.to_lowercase().chars().collect();
         let next = self.sentence.after(previous);
-        let context = previous.to_lowercase().split_whitespace().last().unwrap_or("").to_owned();
-        let (listed, own) = self.habits(&context);
+        let previous_folded = previous.to_lowercase();
+        let (listed, own) = self.habits(&previous_folded);
         let touches: Vec<Point> = touches.iter().map(|t| (t.0 / self.size.0, t.1 / self.size.1)).collect();
         // Word lists made from real writing hold these slips too, always far down. The right word
         // has to be an everyday one. Other languages mix in some English, but never this much "the".
@@ -118,10 +126,8 @@ impl Engine {
         if let Some((word, rank)) = famous::famous(&text).filter(|_| self.dict.rank("the").is_some_and(|r| r < 100) && self.dict.rank(&text).is_none_or(|r| r > 12_000)).and_then(|w| Some((w, self.dict.rank(w.split(' ').last()?).filter(|&r| r < 20_000)?))) {
             return vec![Guess { cost: 0.0, slip: 0.0, word: word.to_owned(), rank }];
         }
-        let mut found = meant::guesses(&self.dict, &self.keys, &next, &own, &typed, &touches, count + 4);
-        for guess in &mut found {
-            guess.cost -= listed.get(&guess.rank).copied().unwrap_or(0.0);
-        }
+        let mut found = meant::guesses(&self.dict, &self.keys, &next, &own, &typed, &touches,
+            |rank| listed.get(&rank).copied().unwrap_or(0.0), count + 4);
         let mut two = self.two_words(previous, &typed, &touches);
         // Exact letters of a usual pair beat a rarer word with a letter changed.
         if let Some(guess) = two.as_mut().filter(|g| self.belongs_together(&text, &g.word)) {
@@ -155,7 +161,7 @@ impl Engine {
                 } else {
                     // Only a tap on the lowest letters can have been meant for Space.
                     match (self.keys.row(typed[i]), touches.get(i)) {
-                        (Some(row), Some(touch)) if row == lowest && touches.len() == typed.len() => {
+                        (Some(row), Some(touch)) if row == lowest && touches.len() == typed.len() && touch.0.is_finite() && touch.1.is_finite() => {
                             meant::SPACE_HIT + 6.0 * (lowest + 0.35 - touch.1).max(0.0)
                         }
                         _ => continue,
@@ -195,7 +201,7 @@ impl Engine {
             return false;
         }
         let known = self.dict.rank(&typed);
-        let kept = known.map(|rank| self.sentence.after(previous).cost(rank) - self.predictor.habit(&context, &typed));
+        let kept = known.map(|rank| self.sentence.after(previous).cost(rank) - self.predictor.habit(&context, &typed) - self.predictor.expected_bonus(&previous.to_lowercase(), &typed));
         meant::sure(found, typed.chars().count(), &self.sentence.after(previous), known, kept)
     }
 
@@ -209,8 +215,27 @@ impl Engine {
             && first < 1000 && second < 1000 && self.sentence.after(a).cost(second) < 5.3
     }
 
-    /// Words for the suggestion strip: completions, then likely corrections.
-    pub fn suggest(&self, previous: &str, typed: &str, touches: &[Point], count: usize) -> Vec<String> {
+    /// Rank once for both the suggestion strip and the replacement on Space.
+    /// This is the hot path of a tap; it avoids two full dictionary searches.
+    pub fn analyze(&self, previous: &str, typed: &str, touches: &[Point], want_fix: bool, count: usize) -> (Option<String>, Vec<String>) {
+        let can_fix = want_fix && !typed.is_empty() &&
+            !typed.chars().skip(1).any(char::is_uppercase) &&
+            (self.careful || !self.dict.rank(typed).is_some_and(|rank| rank < 1000));
+        let found = if !typed.is_empty() && (count > 0 || can_fix && !self.careful) {
+            self.meanings(previous, typed, touches, count.max(6))
+        } else { Vec::new() };
+        let fix = if !can_fix { None } else if self.careful {
+            self.dict.careful(typed)
+        } else {
+            self.correction_from(previous, typed, &found[..found.len().min(6)])
+        };
+        let suggestions = if count == 0 { Vec::new() } else {
+            self.suggestions_from(previous, typed, &found[..found.len().min(count.max(2))], count)
+        };
+        (fix, suggestions)
+    }
+
+    fn suggestions_from(&self, previous: &str, typed: &str, found: &[Guess], count: usize) -> Vec<String> {
         let next = self.sentence.after(previous);
         let mut out = self.predictor.complete(previous, typed, |rank| next.cost(rank), count);
         if typed.is_empty() {
@@ -222,18 +247,14 @@ impl Engine {
             }
             return out;
         }
-        let found = self.meanings(previous, typed, touches, count.max(2));
         let known = self.dict.knows(typed) || self.dict.sounds_right(typed);
-        // "hel" is an unfinished word, not a slip for "hell", so completions decide.
-        let clear = found.first().filter(|g| self.is_slip(previous, typed, &found) && !g.word.starts_with(&typed.to_lowercase()));
+        let clear = found.first().filter(|g| self.is_slip(previous, typed, found) && !g.word.starts_with(&typed.to_lowercase()));
         if let Some(best) = clear {
             out.retain(|w| *w != best.word);
-            // A word the sentence expects still comes before a spelling fix.
             let expected = out.first().is_some_and(|w| self.predictor.expects(previous, w));
             out.insert(usize::from(expected), best.word.clone());
         }
-        // One place is always kept for another meaning of the same taps.
-        if let Some(other) = found.iter().find(|g| !out.iter().take(count - 1).any(|w| *w == g.word)) {
+        if let Some(other) = found.iter().find(|g| !out.iter().take(count.saturating_sub(1)).any(|w| *w == g.word)) {
             if (!known || other.slip < 3.0) && out.len() >= count && count > 1 {
                 out.truncate(count - 1);
                 out.push(other.word.clone());
@@ -241,40 +262,33 @@ impl Engine {
         }
         for guess in found {
             if out.len() < count && !out.contains(&guess.word) {
-                out.push(guess.word);
+                out.push(guess.word.clone());
             }
         }
         out.truncate(count);
         out
     }
 
-    /// The word to insert on Space, or None when the typing should be kept.
-    pub fn autocorrect(&self, previous: &str, typed: &str, touches: &[Point]) -> Option<String> {
-        if self.careful {
-            return self.dict.careful(typed);
-        }
-        // Mixed capitals usually mean a name, brand or acronym.
-        if typed.chars().skip(1).any(char::is_uppercase) {
-            return None;
-        }
-        if self.dict.rank(typed).is_some_and(|rank| rank < 1000) {
-            return None;
-        }
-        let found = self.meanings(previous, typed, touches, 6);
-        if !self.is_slip(previous, typed, &found) {
-            return None;
-        }
+    fn correction_from(&self, previous: &str, typed: &str, found: &[Guess]) -> Option<String> {
+        if !self.is_slip(previous, typed, found) { return None; }
         let word = &found.first()?.word;
-        // For an unfinished word, only finish it when the likeliest word is the same.
         let next = self.sentence.after(previous);
         let unfinished = word.starts_with(&typed.to_lowercase());
         (!unfinished || self.predictor.complete(previous, typed, |rank| next.cost(rank), 1).first() == Some(word)).then(|| word.clone())
     }
 
+    pub fn suggest(&self, previous: &str, typed: &str, touches: &[Point], count: usize) -> Vec<String> {
+        self.analyze(previous, typed, touches, false, count).1
+    }
+
+    pub fn autocorrect(&self, previous: &str, typed: &str, touches: &[Point]) -> Option<String> {
+        self.analyze(previous, typed, touches, true, 0).0
+    }
+
     pub fn glide(&self, previous: &str, path: &[Point]) -> Vec<String> {
         let next = self.sentence.after(previous);
-        let context = previous.to_lowercase().split_whitespace().last().unwrap_or("").to_owned();
-        let (listed, own) = self.habits(&context);
+        let previous_folded = previous.to_lowercase();
+        let (listed, own) = self.habits(&previous_folded);
         let own: Vec<_> = own
             .into_iter()
             .filter_map(|(word, cost)| Some((word.iter().collect(), glide::keys_of(word.iter().copied(), |c| key_of(&self.letters, c))?, cost)))
@@ -373,6 +387,19 @@ mod android {
         let (previous, typed) = (text(&mut env, &previous), text(&mut env, &typed));
         let touches = points(&mut env, &touches);
         let out = with(handle, |e| e.suggest(&previous, &typed, &touches, count.clamp(0, 12) as usize).join("\n"));
+        reply(&mut env, out)
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_com_onewave_onekey_engine_Native_analyze(
+        mut env: JNIEnv, _: JClass, handle: jlong, previous: JString, typed: JString, touches: JFloatArray, correct: jboolean, count: jint,
+    ) -> jstring {
+        let (previous, typed) = (text(&mut env, &previous), text(&mut env, &typed));
+        let touches = points(&mut env, &touches);
+        let out = with(handle, |e| {
+            let (fix, words) = e.analyze(&previous, &typed, &touches, correct != 0, count.clamp(0, 12) as usize);
+            format!("{}\n{}", fix.unwrap_or_default(), words.join("\n"))
+        });
         reply(&mut env, out)
     }
 
