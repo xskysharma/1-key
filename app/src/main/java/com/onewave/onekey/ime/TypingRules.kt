@@ -233,7 +233,14 @@ internal object VoiceSpellings {
 /** A small, conservative dictionary of unambiguous spellings; never waits for JNI. */
 internal object InstantEnglish {
     private val forms = mapOf(
-        "i" to "I", "maam" to "ma'am", "isnt" to "isn't", "arent" to "aren't",
+        "i" to "I", "whats" to "what's", "wheres" to "where's", "whens" to "when's",
+        "whos" to "who's", "hows" to "how's", "whys" to "why's", "thats" to "that's",
+        "theres" to "there's", "heres" to "here's", "youre" to "you're", "theyre" to "they're",
+        "youve" to "you've", "weve" to "we've", "theyve" to "they've", "ive" to "I've",
+        "youll" to "you'll", "theyll" to "they'll", "im" to "I'm",
+        "mustnt" to "mustn't", "neednt" to "needn't", "couldve" to "could've",
+        "wouldve" to "would've", "shouldve" to "should've", "mightve" to "might've",
+        "maam" to "ma'am", "isnt" to "isn't", "arent" to "aren't",
         "wasnt" to "wasn't", "werent" to "weren't", "doesnt" to "doesn't",
         "didnt" to "didn't", "couldnt" to "couldn't", "wouldnt" to "wouldn't",
         "shouldnt" to "shouldn't", "havent" to "haven't", "hasnt" to "hasn't",
@@ -246,6 +253,30 @@ internal object InstantEnglish {
         "adn" to "and", "definately" to "definitely", "definatly" to "definitely",
         "diffrent" to "different", "langauge" to "language", "sugestion" to "suggestion"
     )
+    private val commonChat = setOf("whats", "maam", "dont", "doesnt", "isnt", "didnt", "thats", "youre")
+    private val ambiguous = setOf("im", "ive", "whos", "heres", "theres", "adn", "i")
+    fun safe(language: String, typed: String): Boolean {
+        val key = typed.lowercase()
+        if (key !in forms || key in ambiguous && !(key == "i" && language == "en")) return false
+        if (language == "en-hi" && key !in commonChat) return false
+        return language.startsWith("en") && (typed.first().isLowerCase() || forms.getValue(key).contains(39.toChar()))
+    }
+    private val optional = mapOf("cant" to "can't", "wont" to "won't", "its" to "it's",
+        "lets" to "let's", "were" to "we're", "well" to "we'll", "ill" to "I'll", "id" to "I'd",
+        "shell" to "she'll", "hell" to "he'll", "wed" to "we'd", "shed" to "she'd")
+    fun suggest(language: String, typed: String): String? {
+        if (!language.startsWith("en") || typed.drop(1).any(Char::isUpperCase)) return null
+        return fix(language, typed) ?: optional[typed.lowercase()]?.let {
+            if (typed.first().isUpperCase()) it.replaceFirstChar(Char::uppercaseChar) else it
+        }
+    }
+    fun protect(language: String, typed: String) = language.startsWith("en") &&
+        (typed.lowercase() in optional || typed.equals("so", true))
+
+    private val token = Regex("""(?<![\w'’@/.-])[a-zA-Z]+(?![\w'’@/-]|\.[a-zA-Z])""")
+    fun proofread(text: String): String = if (text.contains("://") || text.contains('@') || text.contains(96.toChar())) text
+        else token.replace(text) { fix("en", it.value) ?: it.value }
+
     fun fix(language: String, typed: String): String? {
         if (!language.startsWith("en") || typed.isEmpty() ||
             typed.drop(1).any { it.isUpperCase() }) return null
@@ -279,5 +310,30 @@ internal class TranslationPreview {
         if (!runCatching { write(text) }.getOrDefault(false)) return false
         clear()
         return true
+    }
+}
+
+
+/** Per recording, used only on the main thread. Keep at most one queued translation. */
+internal class TranslationQueue {
+    data class Item(val text: String, val final: Boolean)
+    private var active = false
+    private var ended = false
+    private var pending: Item? = null
+
+    fun offer(text: String, final: Boolean): Item? {
+        if (ended || text.isBlank()) return null
+        ended = final
+        val item = Item(text, final)
+        if (active) { pending = item; return null }
+        active = true
+        return item
+    }
+
+    fun complete(): Item? {
+        val next = pending
+        pending = null
+        active = next != null
+        return next
     }
 }

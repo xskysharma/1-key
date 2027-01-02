@@ -37,9 +37,14 @@ class Deck(
     val ui = Ui(context, theme)
     private val popup = PopupLayer(context).also { it.theme = theme; it.motion = prefs.animations }
     val keys = KeyboardView(context, popup, keysListener).also { it.theme = theme }
-    val bar = TopBar(ui, emoji, barActions, prefs.toolbar)
+    val bar = TopBar(ui, emoji, barActions, prefs)
     private val updateSlot = FrameLayout(context).apply { visibility = View.GONE }
     private var shownUpdate: String? = null
+    private val selectionSlot = FrameLayout(context)
+    fun selection(view: View?) {
+        selectionSlot.removeAllViews()
+        if (view != null) selectionSlot.addView(view, MATCH, ui.px(46))
+    }
     private val fieldSlot = FrameLayout(context)
     private val store = emoji
     private val onFace: (String) -> Unit = barActions::onEmoji
@@ -68,6 +73,7 @@ class Deck(
         clipChildren = false
         card.background = GlassBackground(theme, context)
         card.addView(updateSlot.sized(MATCH, WRAP))
+        card.addView(selectionSlot.sized(MATCH, WRAP))
         card.addView(fieldSlot.sized(MATCH, WRAP))
         card.addView(faces.sized(MATCH, ui.px(42)))
         card.addView(bar.sized(MATCH, ui.px(45)))
@@ -183,6 +189,7 @@ class Deck(
         panelSlot.animate().cancel()
         panelSlot.alpha = 1f
         panelSlot.translationY = 0f
+        selection(null)
         bar.panelShowing(true)
         bar.visibility = if (tall) View.GONE else View.VISIBLE
         panelSlot.removeAllViews()
@@ -246,7 +253,8 @@ class Deck(
     }
 
     fun showField(view: View?, replaceCandidates: Boolean = false) {
-        bar.fieldShowing(view != null && !replaceCandidates)
+        if (view != null) selection(null)
+        bar.fieldShowing(view != null)
         if (!panelOpen) bar.visibility = if (view != null && replaceCandidates) View.GONE else View.VISIBLE
         fieldSlot.removeAllViews()
         view?.let { fieldSlot.addView(it, MATCH, WRAP) }
@@ -257,7 +265,7 @@ class Deck(
         override fun onMeasure(widthSpec: Int, heightSpec: Int) {
             measureChildWithMargins(keysRow, widthSpec, 0, heightSpec, 0)
             val extra = if (panelOpen) {
-                (if (bar.visibility == View.GONE) ui.px(45) else 0) + (if (prefs.toolbar == "standard") ui.px(44) else 0)
+                (if (bar.visibility == View.GONE) ui.px(45) else 0) + (if (prefs.toolbar == "standard" && !bar.folded) ui.px(44) else 0)
             } else 0
             setMeasuredDimension(MeasureSpec.getSize(widthSpec), keysRow.measuredHeight + extra)
             panelSlot.measure(MeasureSpec.makeMeasureSpec(measuredWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(measuredHeight, MeasureSpec.EXACTLY))
