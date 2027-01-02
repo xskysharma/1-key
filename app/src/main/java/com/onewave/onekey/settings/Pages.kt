@@ -446,9 +446,12 @@ fun SettingsActivity.TypingPage(part: Int, onEditSnippet: () -> Unit = {}) {
             Line(Icon.EDIT, "Reset touch calibration", "Forget the current session’s finger offsets.", { OneKeyService.resetTouchCalibration(); say("Touch calibration reset") })
             Toggle(Icon.SHORTCUT, "Glide typing", "Slide from letter to letter.", prefs.glide) { set { prefs.glide = it } }
             if (prefs.glide) Toggle(Icon.SPARK, "Glide trail", "Shows your finger's path.", value = prefs.glideTrail) { set { prefs.glideTrail = it } }
-            Toggle(Icon.DELETE, "Swipe on Delete", "Removes whole words.", prefs.glideDelete) { set { prefs.glideDelete = it } }
+            Toggle(Icon.DELETE, "Swipe on Delete", "Drag left to count words, then release to delete. Slide back to cancel. Swipe right on Delete within eight seconds to undo.", prefs.glideDelete) { set { prefs.glideDelete = it } }
             Heading("Cursor control")
-            Toggle(Icon.EDIT, "TrackPoint", "Show the cursor dot between G, H and B. Hold and slide to move. Return to the centre to stop.", prefs.stick) { set { prefs.stick = it } }
+            Toggle(Icon.EDIT, "TrackPoint", "Show a cursor dot on the keyboard. Hold and slide to move. Return to the centre to stop.", prefs.stick) { set { prefs.stick = it } }
+            if (prefs.stick) Choice(listOf("shift" to "Above Shift", "centre" to "Centre", "delete" to "Above Delete"), prefs.stickPosition) {
+                set { prefs.stickPosition = it }
+            }
             Toggle(Icon.EDIT, "Slide on Space", "Moves the cursor.", prefs.glideCursor) { set { prefs.glideCursor = it } }
             Toggle(Icon.DOWN, "Flick for symbols", "Pull down on a marked key. Turning this on also shows the symbols.", prefs.flickSymbols) { set { prefs.flickSymbols = it; if (it) prefs.holdSymbols = true } }
             Heading("Key feedback")
@@ -640,6 +643,27 @@ fun SettingsActivity.ToolsPage(part: Int) {
         }, Modifier.padding(12.dp), c(glass.hint), fontSize = 14.sp, lineHeight = 20.sp)
         if (prefs.toolbar == "standard") Tiles {
             Toggle(Icon.TOOLS, "Show shortcut row", "Keep suggestions visible while saving space.", !prefs.toolbarFolded) { set { prefs.toolbarFolded = !it } }
+        }
+        for (rail in if (prefs.toolbar == "standard") listOf("quick", "standard") else listOf(prefs.toolbar)) {
+            Heading(if (rail == "quick") "Shortcut order" else "Toolbar order")
+            val tools = com.onewave.onekey.panels.orderedTools(prefs.toolOrder, rail)
+            fun saveOrder(names: String) {
+                val rest = prefs.toolOrder.split(";").filter { it.isNotEmpty() && !it.startsWith("$rail=") }
+                set { prefs.toolOrder = (rest + "$rail=$names").joinToString(";") }
+            }
+            tools.forEachIndexed { index, tool ->
+                fun move(to: Int) {
+                    val next = tools.toMutableList()
+                    next.add(to, next.removeAt(index))
+                    saveOrder(next.joinToString(",") { it.name })
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(tool.label, Modifier.weight(1f), c(glass.hint), fontSize = 15.sp)
+                    Action("↑", Modifier.width(52.dp), main = false, enabled = index > 0) { move(index - 1) }
+                    Action("↓", Modifier.width(52.dp), main = false, enabled = index < tools.lastIndex) { move(index + 1) }
+                }
+            }
+            Action("Reset order", Modifier.fillMaxWidth(), main = false) { saveOrder("") }
         }
         Heading("Clipboard")
         Tiles {
