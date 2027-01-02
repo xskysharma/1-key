@@ -289,6 +289,10 @@ fun SettingsActivity.LookPage(part: Int) {
 @Composable
 private fun SettingsActivity.EmojiSettings() {
     fun set(change: () -> Unit) { change(); changes++ }
+    Heading("GIF search")
+    Tiles {
+        Toggle(Icon.GIF, "Search GifSnap online", "Only submitted searches leave this device. Incognito keeps search offline.", prefs.onlineGifs) { set { prefs.onlineGifs = it } }
+    }
     Heading("Emoji appearance")
     val store = remember { com.onewave.onekey.data.EmojiStore(applicationContext) }
     var ready by remember { mutableStateOf(false) }
@@ -419,6 +423,8 @@ fun SettingsActivity.TypingPage(part: Int, onEditSnippet: () -> Unit = {}) {
         }
         1 -> Tiles {
             Toggle(Icon.CHECK, "Correct mistakes", "Press Delete to undo the last correction.", prefs.autocorrect) { set { prefs.autocorrect = it } }
+            if (prefs.autocorrect) Toggle(Icon.CHECK, "Conservative correction", "Only fix common mistakes automatically. Review other predictions with a tap.", prefs.cautiousTyping) { set { prefs.cautiousTyping = it } }
+            Toggle(Icon.MARKDOWN, "Format selected text", "Show five shortcuts when you select text in an editable field.", prefs.selectionTools) { set { prefs.selectionTools = it } }
             Toggle(Icon.GRAMMAR, "Grammar fixes", "Review suggested changes before replacing your text.", prefs.liveGrammar) { set { prefs.liveGrammar = it } }
             Heading("Suggestions")
             Toggle(Icon.KEYBOARD, "App compatibility", "Allow local suggestions, grammar and glide in regular text boxes that suppress predictions. Excludes passwords, detected codes and addresses.", prefs.compatibleFields) { set { prefs.compatibleFields = it } }
@@ -588,6 +594,11 @@ fun SettingsActivity.ToolsPage(part: Int) {
     } }
     }
     if (part == 2) {
+    Heading("Dictation and translation")
+    Tiles {
+        Toggle(Icon.EDIT, "Review before inserting", "Edit, expand and insert a draft with the arrow. Voice translations always open for review.", prefs.reviewVoice) { set { prefs.reviewVoice = it } }
+        Line(Icon.TRANSLATE, "Offline translation", "Pick a voice and destination in the microphone panel. Download each language once on supported phones.")
+    }
     val voices = remember { VoiceModels(applicationContext) }
     var vocabulary by remember { mutableStateOf(prefs.voiceVocabulary) }
     Tiles {
@@ -625,15 +636,26 @@ fun SettingsActivity.ToolsPage(part: Int) {
         Text(when (prefs.toolbar) {
             "edit" -> "Undo, redo, clipboard, text editing, Markdown and settings. Undo and redo depend on the app."
             "compact" -> "Clipboard, translation, voice and settings with larger tap targets."
-            else -> "Predictions and dictation above a dedicated grammar, GIF, search, writing and translation toolbar (on wider screens). More tools in the menu."
+            else -> "Tap the arrow beside dictation to hide or show shortcuts. All tools remain available from the menu."
         }, Modifier.padding(12.dp), c(glass.hint), fontSize = 14.sp, lineHeight = 20.sp)
+        if (prefs.toolbar == "standard") Tiles {
+            Toggle(Icon.TOOLS, "Show shortcut row", "Keep suggestions visible while saving space.", !prefs.toolbarFolded) { set { prefs.toolbarFolded = !it } }
+        }
         Heading("Clipboard")
         Tiles {
             Toggle(Icon.CLIPBOARD, "Keep what I copy", "Only while typing in an eligible field; sensitive copies are skipped.", prefs.clipboard) { set { prefs.clipboard = it } }
         }
         if (prefs.clipboard) {
-            Heading("Forget copies after")
-            Choice(listOf("1" to "1 hour", "24" to "1 day", "168" to "1 week"), prefs.clipboardHours.toString()) { set { prefs.clipboardHours = it.toInt() } }
+            Heading("Keep unpinned copies for")
+            val durations = com.onewave.onekey.data.ClipboardRetention.choices.entries.toList()
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (pair in durations.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((hours, name) in pair) Action(name, Modifier.weight(1f), main = prefs.clipboardHours == hours) {
+                        set { prefs.clipboardHours = hours }
+                    }
+                }
+            }
+            Text("Up to 40 recent copies. Pinned items stay until removed. Shorter periods can clear older items.", Modifier.padding(12.dp), c(glass.hint), fontSize = 13.sp)
         }
         var clearClipboard by remember { mutableStateOf(false) }
         Card { Line(Icon.BIN, "Clear clipboard history", "Deletes all saved copies, including pins.", { clearClipboard = true }) }

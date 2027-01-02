@@ -221,9 +221,9 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer(80)
     val shape = RoundedCornerShape(24.dp)
     val row = (34 * prefs.height / 100f).dp
-    val railHeight = if (prefs.toolbar == "standard") 65.dp else 32.dp
+    val railHeight = if (prefs.toolbar == "standard" && !prefs.toolbarFolded) 65.dp else 32.dp
     val language = Language.find(prefs.language)
-    val standard = prefs.toolbar == "standard"
+    val standard = prefs.toolbar == "standard" && !prefs.toolbarFolded
     Box(
         modifier.fillMaxWidth().height(row * board.rows.size + railHeight + 16.dp).clip(shape).background(c(theme.solidBack)).clearAndSetSemantics {}
             .drawBehind {
@@ -251,7 +251,7 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
                     val railGap = 5.dp.toPx()
                     val count = if (size.width / density >= 310) 5 else 4
                     val slot = (size.width - (count + 1) * railGap) / count
-                    listOf(Icon.GRAMMAR, Icon.GIF, Icon.SEARCH, Icon.SPARK, Icon.TRANSLATE).take(if (size.width / density >= 310) 5 else 4).forEachIndexed { i, ic ->
+                    listOf(Icon.GRAMMAR, Icon.GIF, Icon.SEARCH, Icon.SPARK, Icon.MARKDOWN).take(if (size.width / density >= 310) 5 else 4).forEachIndexed { i, ic ->
                         val at = Offset(railGap + i * (slot + railGap), 35.dp.toPx())
                         val room = Size(slot, 26.dp.toPx())
                         drawRoundRect(c(theme.specialKey), at, room, CornerRadius(12.dp.toPx()))
