@@ -54,7 +54,7 @@ class ClipboardStore(
     private fun scheduleExpiry() {
         main.removeCallbacks(expire)
         if (!started) return
-        val next = clips.filterNot(Clip::pinned).minOfOrNull { it.time + prefs.clipboardHours.coerceIn(1, 168) * 3_600_000L } ?: return
+        val next = clips.filterNot(Clip::pinned).minOfOrNull { ClipboardRetention.expires(it.time, prefs.clipboardHours) } ?: return
         main.postDelayed(expire, (next - System.currentTimeMillis() + 1).coerceIn(1, 60_000L))
     }
 
@@ -123,16 +123,24 @@ class ClipboardStore(
 
 /** Pure retention policy, tested without Android storage. */
 internal object ClipboardRetention {
+    val choices = linkedMapOf(1 to "1 hour", 24 to "1 day", 168 to "1 week", 720 to "1 month",
+        1440 to "2 months", 4320 to "6 months", 8760 to "1 year", 17520 to "24 months")
+    private val months = mapOf(720 to 1L, 1440 to 2L, 4320 to 6L, 8760 to 12L, 17520 to 24L)
+    fun expires(time: Long, hours: Int): Long {
+        val count = months[hours] ?: return time + hours.coerceIn(1, 168) * 3_600_000L
+        return java.time.Instant.ofEpochMilli(time).atZone(java.time.ZoneOffset.UTC)
+            .plusMonths(count).toInstant().toEpochMilli()
+    }
+
     const val MAX_PINNED = 40
     const val MAX_RECENT = 40
 
     fun retain(items: List<Clip>, now: Long, hours: Int): List<Clip> {
-        val oldest = now - hours.coerceIn(1, 168) * 3_600_000L
-        val sorted = items.asSequence().filter { it.time in 0L..now && (it.pinned || it.time > oldest) }
+        val sorted = items.asSequence().filter { it.time in 0L..now && (it.pinned || expires(it.time, hours) > now) }
             .sortedByDescending(Clip::time).distinctBy(Clip::text)
             .filterNot { com.onewave.onekey.ime.Sensitive.code(it.text) }.toList()
         return sorted.filter(Clip::pinned).take(MAX_PINNED) +
-            sorted.filter { !it.pinned && it.time in oldest..now }.take(MAX_RECENT)
+            sorted.filterNot(Clip::pinned).take(MAX_RECENT)
     }
 }
 
