@@ -19,6 +19,7 @@ import com.onewave.onekey.keyboard.IconDrawable
 class TranslateBar(
     private val ui: Ui, val field: InnerField, private val onPick: (from: Boolean) -> Unit, onSwap: () -> Unit, onClose: () -> Unit, onDone: () -> Unit,
 ) : LinearLayout(ui.context) {
+    private val done = ui.iconButton(Icon.CHECK, "Translate text", 22, ui.theme.accent, onClick = onDone)
     private val from = chip(true)
     private val to = chip(false)
     private val result = ui.text("", 16).apply { setPadding(ui.px(14), ui.px(8), ui.px(8), ui.px(8)); maxLines = 5; movementMethod = android.text.method.ScrollingMovementMethod() }
@@ -37,7 +38,7 @@ class TranslateBar(
         addView(ui.row(
             ui.iconButton(Icon.BACK, "Close translation", onClick = onClose).sized(ui.px(42), ui.px(40)),
             from.sized(0, ui.px(38), 1f), ui.iconButton(Icon.SWAP, "Swap languages", 20, onClick = onSwap).sized(ui.px(44), ui.px(40)), to.sized(0, ui.px(38), 1f),
-            ui.iconButton(Icon.CHECK, "Finish", 22, ui.theme.accent, onClick = onDone).sized(ui.px(42), ui.px(40)),
+            done.sized(ui.px(42), ui.px(40)),
         ))
         addView(field.sized(MATCH, WRAP, margin = ui.px(3)))
         addView(extra.sized(MATCH, WRAP, margin = ui.px(3)))
@@ -48,6 +49,10 @@ class TranslateBar(
         to.text = Tongues.name(toCode)
         from.contentDescription = "Translate from ${from.text}"
         to.contentDescription = "Translate to ${to.text}"
+    }
+
+    fun ready(value: Boolean) {
+        done.contentDescription = if (value) "Insert translation" else "Translate text"
     }
 
     /** A message or a translation to read, with an optional button. */
@@ -177,9 +182,9 @@ class VoicePanel(private val ui: Ui, private val onMic: () -> Unit, onDelete: ()
         }
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             rim.shader = android.graphics.SweepGradient(w / 2f, h / 2f,
-                intArrayOf(0xff62f1de.toInt(), 0xff57c9ff.toInt(), 0xff829aff.toInt(), 0xff62f1de.toInt()), null)
+                intArrayOf(ui.theme.accent, ui.theme.text, ui.theme.fill, ui.theme.accent), null)
         }
-        private val off = IconDrawable(Icon.MIC, ui.px(30), ui.theme.text)
+        private val off = IconDrawable(Icon.ORBIT, ui.px(30), ui.theme.text)
 
         init { setOnClickListener { onMic() }; background = null }
 
@@ -190,13 +195,14 @@ class VoicePanel(private val ui: Ui, private val onMic: () -> Unit, onDelete: ()
             if (active) {
                 val motion = android.animation.ValueAnimator.areAnimatorsEnabled()
                 shown = if (motion) shown + (target.coerceIn(0f, 1f) - shown) * 0.24f else 0.35f
-                paint.color = 0xff08272f.toInt()
+                paint.color = ui.theme.fill
                 canvas.drawCircle(x, y, core, paint)
                 canvas.drawCircle(x, y, core + ui.px(2) + shown * ui.px(3), rim)
                 for (i in -2..2) {
                     val d = kotlin.math.abs(i)
                     val amplitude = ui.px(3) + (2 - d) * ui.px(2) + shown * ui.px(if (d == 1) 6 else 3)
                     val cx = x + i * ui.px(4)
+                    bars.color = ui.theme.onFill
                     canvas.drawLine(cx, y - amplitude, cx, y + amplitude, bars)
                 }
                 if (motion && kotlin.math.abs(target.coerceIn(0f, 1f) - shown) > 0.01f) postInvalidateOnAnimation()

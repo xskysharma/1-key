@@ -25,11 +25,11 @@ internal object Reactions {
         if (words.isEmpty()) return faces
         return faces.filterIndexed { i, face -> words.any { part -> searchable[i].split(' ').any { it.startsWith(part) } || face.contains(part) } }
     }
-    @Synchronized fun create(context: Context, face: String, animated: Boolean): android.net.Uri {
+    @Synchronized fun file(context: Context, face: String, animated: Boolean): File {
         val id = faces.indexOf(face)
         require(id >= 0)
         val dir = File(context.cacheDir, "reactions").apply { mkdirs() }
-        val file = File(dir, "$id." + if (animated) "gif" else "png")
+        val file = File(dir, "v2-$id." + if (animated) "gif" else "png")
         if (!file.isFile) {
             val temp = File(dir, "render.tmp")
             val size = 144
@@ -50,10 +50,13 @@ internal object Reactions {
                     }
                 } else { draw(0); check(image.compress(Bitmap.CompressFormat.PNG, 100, out)) }
             }
+            image.recycle()
             check(temp.renameTo(file))
         }
-        return FileProvider.getUriForFile(context, context.packageName + ".reactions", file)
+        return file
     }
+    fun create(context: Context, face: String, animated: Boolean): android.net.Uri =
+        FileProvider.getUriForFile(context, context.packageName + ".reactions", file(context, face, animated))
 }
 
 // Small offline loops. Reset the GIF dictionary before code widths grow past nine bits.
@@ -90,5 +93,77 @@ internal object ReactionGif {
             out.write(0)
         }
         out.write(59)
+    }
+}
+
+/** Decode and animate the exact cached GIF that will be committed to the receiving app.
+ * The generation work is off the UI thread; detach cancels work, invalidation and decode callbacks.
+ */
+@Suppress("DEPRECATION")
+internal class ReactionPreview(private val ui: Ui, private val face: String, private val animated: Boolean,
+                               private val cachedFile: File? = null, click: () -> Unit) : android.view.View(ui.context) {
+    private var movie: android.graphics.Movie? = null
+    private var picture: Bitmap? = null
+    private var generation = 0
+    private var task: java.util.concurrent.Future<*>? = null
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        color = ui.theme.text; textAlign = Paint.Align.CENTER; textSize = ui.px(28).toFloat()
+    }
+    init {
+        contentDescription = "$face " + if (animated) "animated GIF" else "sticker"
+        background = ui.glass(14, ui.theme.key)
+        isFocusable = true
+        setLayerType(LAYER_TYPE_SOFTWARE, null)
+        setOnClickListener { performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); click() }
+    }
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        val revision = ++generation
+        val context = context.applicationContext
+        task = executor.submit {
+            if (Thread.currentThread().isInterrupted) return@submit
+            val file = runCatching { (cachedFile ?: Reactions.file(context, face, animated)) }.getOrNull() ?: return@submit
+            val loop = if (animated) android.graphics.Movie.decodeFile(file.path) else null
+            val image = if (animated) null else android.graphics.BitmapFactory.decodeFile(file.path)
+            post {
+                if (revision == generation && isAttachedToWindow) {
+                    movie = loop
+                    picture = image
+                    invalidate()
+                } else image?.recycle()
+            }
+        }
+    }
+    override fun onDetachedFromWindow() {
+        generation++
+        task?.cancel(true)
+        task = null
+        movie = null
+        picture = null
+        super.onDetachedFromWindow()
+    }
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val loop = movie
+        val image = picture
+        if (loop == null && image == null) {
+            canvas.drawText(if (cachedFile != null) "GIF" else face, width / 2f, height / 2f - (paint.ascent() + paint.descent()) / 2, paint)
+            return
+        }
+        val w = (loop?.width() ?: image!!.width).coerceAtLeast(1)
+        val h = (loop?.height() ?: image!!.height).coerceAtLeast(1)
+        val scale = minOf((width - ui.px(8)).coerceAtLeast(1).toFloat() / w, (height - ui.px(8)).coerceAtLeast(1).toFloat() / h)
+        val save = canvas.save()
+        canvas.translate((width - w * scale) / 2, (height - h * scale) / 2)
+        canvas.scale(scale, scale)
+        if (loop != null) {
+            loop.setTime((android.os.SystemClock.uptimeMillis() % loop.duration().coerceAtLeast(1)).toInt())
+            loop.draw(canvas, 0f, 0f)
+            if (isShown && isAttachedToWindow) postInvalidateDelayed(65)
+        } else if (image != null) canvas.drawBitmap(image, null, android.graphics.Rect(0, 0, w, h), paint)
+        canvas.restoreToCount(save)
+    }
+    companion object {
+        private val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
     }
 }

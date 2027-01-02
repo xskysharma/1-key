@@ -1,3 +1,40 @@
+# 1.0.9 precision candidate (2 January 2027)
+
+**Do not publish yet.** v1.0.7 remains stable; base main c3b0d1d6aa59f576e2a87cfa481e91a02af39092 (merged PR #2). Development branch feature/1.0.9-precision. VersionName 1.0.9, versionCode 10009 because the installed 1.0.7 updater enforces tag-derived codes; 10008 would be refused. Application ID is unchanged. Do not replace the signing key; the expected SHA-256 certificate is db4724ec1cf3a9f06310dbbc737dcf33e1ab58121bdefd3fda35eb647f82e80b.
+
+## Changes in this candidate
+
+- Latest-only queued prediction calculation; stale work discarded before JNI where possible, with fairness to glide and dictionary work. The space key uses an immediate conservative English spelling table (including maam → ma'am) without waiting for a worker. Undo and private-field rules remain in force.
+- Cached opaque satin key deck; targeted press/trail feedback, final pointer samples and multi-thumb handling. Rust glide prunes expensive resampling until geometric/score filters pass; adds invalid-input/empty-candidate guards. No claim of Gboard parity or measured latency.
+- Original satin finishes, more neutral OLED palette, own orbit/Markdown icons, redesigned emoji controls/toolbar/snippet offers, settings home organisation and calibration reset.
+- Markdown insertion with caret between delimiters and selection wrapping; clipboard search revalidates the editor and entry on insertion.
+- GIF/sticker panel now decodes the real local GIF/PNG payload in a background worker, animates the GIF preview, and offers Android Share when the host cannot accept image MIME types. Explicit opt-in Wikimedia Commons search uses only the submitted term, restricts results to CC0/public-domain GIFs, validates HTTPS host, file size, frame count and dimensions, and includes a source link. No media search from private/literal fields. Live service/device validation still required.
+- Automatic in-keyboard update banner checks the official stable release asynchronously every 15 minutes while in an eligible editor, defers to an idle moment, supports a one-day version-specific snooze, opens verified download/install UI only on user action, and never auto-installs. This works after installing v1.0.9; older versions cannot gain new code remotely.
+- Fixed translation ownership (capture session after attaching the inner editor) and Done waits for the latest result before clearing text. Original locally synthesized keypress sounds are preloaded off the typing thread, with system fallback and silent-mode respect.
+- Initial 1.0.9 commit compiled Kotlin and ran 68 JVM tests, with 67 passing and one OLED contrast test failure. The next commit fixes compositing of translucent key colours before applying OLED contrast. Re-run full suite on final commit; no results claimed in advance.
+- Vietnamese Telex repeat-w handling; added JVM regression coverage for queue behaviour, immediate spelling and Markdown.
+
+## Second precision pass (2 January 2027)
+
+- One JNI prediction call produces both correction and strip choices, eliminating the duplicate weighted dictionary search on each keystroke. Existing suggestion/autocorrect entry points remain available.
+- Context phrases and personal vocabulary now influence ranking before pruning; completion uses a bounded top-k buffer, and longer-context phrase order affects rankings. Glide retries narrowly missed endpoints only when the first pass has no credible result, retaining the shape constraint.
+- Preserve valid touch coordinates even around replaced, long-pressed or restored characters, discard undefined coordinates individually, and avoid interpreting a rolling two-thumb tap as a new glide. Expanded conservative immediate English corrections.
+- Added Rust regression cases for combined inference, partial taps, ambiguous glide shape, and Indic completions, plus JVM regression cases. These require a new CI run; results from earlier revision are not evidence for this revision.
+- Original owner-provided PKCS12 backup now verified locally against the pinned production fingerprint. The old properties file's alias does not exist; the owner-specified alias 1 is valid. No key or password has been committed or uploaded by the release process. Sign only the exact new CI artifact after all tests pass; never copy signing material into GitHub. Physical testing and signed release remain outstanding.
+
+## Translation compatibility pass
+
+- Explicit translation works in normal text editors that request no keyboard suggestions, while passwords, numeric, address and OTP fields remain blocked. Incognito and no-personalised-learning editors use only the selected offline route, never online fallback.
+- Translation drafts and results stay inside the keyboard; no provisional composing writes to the receiving editor. Insert uses one explicit commitText, retains the draft on rejection, and offers deliberate copy where privacy permits. Selection translation checks the original selection before replacing; selected-text model download and repair are now reachable without switching to Settings.
+- Offline model downloads verify the pinned compressed size and SHA-256, serialize concurrently initiated downloads, check nonempty files, and expose repair for broken models. Native service binding failure and empty translator responses no longer clear a translation draft. Online providers require an explicit Translate action; settings keys/coverage and network availability still apply.
+- JVM tests added for no-suggestions fields, sensitive field exclusion, stale language/draft/provider results and failed or duplicate insertion. Run all CI jobs for this new revision. Actual cross-host (WhatsApp, Messages, X, Discord, Telegram, browser/WebView and Notes), offline model, connected phone, and upgrade QA remain mandatory; no claim of success in every app yet.
+
+## Validation and remaining work
+
+No local Android SDK/Gradle/Rust/ADB is available. The owner-provided original signing backup was validated locally as noted above. This is source-level implementation, not a signed verified release. GitHub CI must run against this exact branch; resolve all failures. Verify actual Android native libraries, optimized APK, signing certificate, OTA metadata/checksum and a physical v1.0.7 upgrade. Run phone checklist and measure typing, glide, prediction, rendering, accessibility and memory; test English/Hinglish and the remaining languages, GIF attachments in host apps (including unsupported MIME types), and privacy. Original screenshots in README are historical and must be replaced by actual device captures, not mockups. Remaining: live open GIF library testing and optional broader media catalogues, larger multilingual context models, full settings backup/restore, speech accuracy improvements, device-specific tuning and release signing/publishing. Do not claim those are completed.
+
+---
+
 # 1-key v1.0.7 — Development handoff
 
 Checkpoint: 2 January 2027. Continue from the latest HEAD of `feature/1.0.7-precision`, not from main or an older local checkout.

@@ -20,7 +20,7 @@ internal object SettingsIndex {
         Target(3,0,"Translation","Choose a translation service and languages","translate translation cloud offline service"),
         Target(3,1,"Offline models","Download translation languages","offline models download storage languages"),
         Target(3,2,"Dictation","Speech formatting, punctuation and voice models","voice microphone dictation speech punctuation offline audio"),
-        Target(3,3,"Toolbar & clipboard","Quick actions, clipboard and browser assistant","toolbar clipboard history copy paste assistant ai rewrite quick actions meaning"),
+        Target(3,3,"Toolbar & clipboard","Quick actions, clipboard and browser assistant","toolbar clipboard history copy paste assistant ai rewrite quick actions meaning markdown formatting bold italic checklist table"),
         Target(3,4,"Android integration","Selected text, sharesheet, launcher and Quick Settings","android integration writing selected text share system native quick settings shortcuts tile"),
         Target(4,0,"About & updates","Version, source code, privacy and feedback","about version update ota software download upgrade licence feedback privacy report")
     )

@@ -110,6 +110,29 @@ fun SettingsActivity.HomePage() {
             }
         }
     }
+    Heading("Personalise")
+    Card {
+        Line(Icon.THEME, "Appearance", "Finishes, colours and typography", onClick = { part = 0; tab = 1 })
+        Line(Icon.KEYBOARD, "Typing experience", "Corrections, predictions and gestures", onClick = { part = 1; tab = 2 })
+        Line(Icon.GLOBE, "Languages", prefs.languageList().joinToString { Language.find(it).name }, onClick = { part = 0; tab = 2 })
+        Line(Icon.EDIT, "Layout & position", "Height, one hand, floating or split", onClick = { part = 3; tab = 1 })
+        Line(Icon.EMOJI, "Emoji & GIFs", "Appearance, density and history", onClick = { part = 4; tab = 1 })
+    }
+    Heading("Work smarter")
+    Card {
+        Line(Icon.GRAMMAR, "Intelligence", "Corrections and writing suggestions", onClick = { part = 1; tab = 2 })
+        Line(Icon.MIC, "Voice typing", "Offline dictation and punctuation", onClick = { part = 2; tab = 3 })
+        Line(Icon.TRANSLATE, "Translate", Service.find(prefs.translateService).label, onClick = { part = 0; tab = 3 })
+        Line(Icon.SHORTCUT, "Productivity", "Snippets, quicklinks and templates", onClick = { part = 4; tab = 2 })
+        Line(Icon.CLIPBOARD, "Clipboard & toolbar", "History, Markdown and shortcuts", onClick = { part = 3; tab = 3 })
+        Line(Icon.OPEN, "Android integration", "Selected text, sharing and Quick Settings", onClick = { part = 4; tab = 3 })
+    }
+    Heading("Privacy and storage")
+    Card {
+        Line(Icon.LOCK, "Privacy & personal dictionary", if (prefs.incognito) "Incognito is on" else "Learning and private data", onClick = { part = 3; tab = 2 })
+        Line(Icon.DOWNLOAD, "Offline languages", "Manage downloaded translation models", onClick = { part = 1; tab = 3 })
+    }
+    Heading("Try it")
     var trial by remember { mutableStateOf("") }
     Column(Modifier.fillMaxWidth().liquid(26).padding(12.dp), Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -121,33 +144,6 @@ fun SettingsActivity.HomePage() {
         }
         LiveKeyboard()
         Field(trial, "Try typing here") { trial = it }
-    }
-    Heading("Appearance")
-    Card {
-        Line(Icon.GLOBE, "Languages", prefs.languageList().joinToString { Language.find(it).name }, onClick = { part = 0; tab = 2 })
-        Line(Icon.KEYBOARD, "Keys and layout", "${prefs.height}% height · " + if (prefs.numberRow) "Number row on" else "Number row off", onClick = { part = 2; tab = 1 })
-        Line(Icon.THEME, "Theme", if (prefs.wallpaperColours) "Wallpaper colours" else prefs.accent, onClick = { part = 0; tab = 1 })
-        Line(Icon.EMOJI, "Emoji & symbols", "Appearance, density and history", onClick = { part = 4; tab = 1 })
-    }
-    Heading("Typing experience")
-    Card {
-        Line(Icon.GRAMMAR, "Corrections and suggestions", if (prefs.autocorrect) "Auto-correction on" else "Auto-correction off", onClick = { part = 1; tab = 2 })
-        Line(Icon.SHORTCUT, "Glide typing and feedback", "Gestures, vibration and sounds", onClick = { part = 2; tab = 2 })
-        Line(Icon.EDIT, "Keyboard position", "One hand, floating or split", onClick = { part = 3; tab = 1 })
-        Line(Icon.CLIPBOARD, "Snippets & quicklinks", "Reusable text, links and replies", onClick = { part = 4; tab = 2 })
-    }
-    Heading("Writing and productivity")
-    Card {
-        Line(Icon.TOOLS, "Toolbar shortcuts", prefs.toolbar.replaceFirstChar { it.uppercase() }, onClick = { part = 3; tab = 3 })
-        Line(Icon.CLIPBOARD, "Clipboard", if (prefs.clipboard) "History on" else "History off", onClick = { part = 3; tab = 3 })
-        Line(Icon.TRANSLATE, "Translate", Service.find(prefs.translateService).label, onClick = { part = 0; tab = 3 })
-        Line(Icon.MIC, "Voice typing", "Works offline", onClick = { part = 2; tab = 3 })
-        Line(Icon.OPEN, "Android integration", "Selected text, sharing and Quick Settings", onClick = { part = 4; tab = 3 })
-    }
-    Heading("Privacy and storage")
-    Card {
-        Line(Icon.LOCK, "Personal dictionary", if (prefs.incognito) "Incognito is on" else if (prefs.learn) "Learning on this device" else "Learning off", onClick = { part = 3; tab = 2 })
-        Line(Icon.DOWNLOAD, "Offline languages", "Manage downloaded translation models", onClick = { part = 1; tab = 3 })
     }
     Heading("Quick controls")
     Tiles {
@@ -188,7 +184,7 @@ private fun SettingsActivity.Updates() {
         val found = release
         Row(Modifier.padding(12.dp, 2.dp, 12.dp, 6.dp), Arrangement.spacedBy(10.dp)) {
             OnColour(if (found != null) "See what\u2019s new" else "Check now", Modifier.weight(1f), solid = true, enabled = !busy) { if (found != null) AppUpdates.sheet = true else AppUpdates.check(applicationContext, true) }
-            OnColour(if (automatic) "Daily check on" else "Daily check off", Modifier.weight(1f), solid = false) { automatic = !automatic; prefs.updateChecks = automatic }
+            OnColour(if (automatic) "Auto check on" else "Auto check off", Modifier.weight(1f), solid = false) { automatic = !automatic; prefs.updateChecks = automatic }
         }
     }
 }
@@ -441,6 +437,7 @@ fun SettingsActivity.TypingPage(part: Int, onEditSnippet: () -> Unit = {}) {
         }
         2 -> Tiles {
             Toggle(Icon.KEYBOARD, "Adaptive touch", "Adjust nearby letter hit zones using confident taps during this session. No text saved; paused in private fields.", prefs.adaptiveTouch) { set { prefs.adaptiveTouch = it } }
+            Line(Icon.EDIT, "Reset touch calibration", "Forget the current session’s finger offsets.", { OneKeyService.resetTouchCalibration(); say("Touch calibration reset") })
             Toggle(Icon.SHORTCUT, "Glide typing", "Slide from letter to letter.", prefs.glide) { set { prefs.glide = it } }
             if (prefs.glide) Toggle(Icon.SPARK, "Glide trail", "Shows your finger's path.", value = prefs.glideTrail) { set { prefs.glideTrail = it } }
             Toggle(Icon.DELETE, "Swipe on Delete", "Removes whole words.", prefs.glideDelete) { set { prefs.glideDelete = it } }
@@ -449,7 +446,7 @@ fun SettingsActivity.TypingPage(part: Int, onEditSnippet: () -> Unit = {}) {
             Toggle(Icon.EDIT, "Slide on Space", "Moves the cursor.", prefs.glideCursor) { set { prefs.glideCursor = it } }
             Toggle(Icon.DOWN, "Flick for symbols", "Pull down on a marked key. Turning this on also shows the symbols.", prefs.flickSymbols) { set { prefs.flickSymbols = it; if (it) prefs.holdSymbols = true } }
             Heading("Key feedback")
-            Toggle(Icon.SOUND, "Key sounds", "Uses the phone’s system sound volume.", value = prefs.sound) { set { prefs.sound = it }; if (it) com.onewave.onekey.keyboard.Feel(this@TypingPage, prefs).sound(com.onewave.onekey.keyboard.Kind.TEXT) }
+            Toggle(Icon.SOUND, "Key sounds", "Local key clicks · respects silent mode and system volume.", value = prefs.sound) { set { prefs.sound = it }; if (it) com.onewave.onekey.keyboard.Feel(this@TypingPage, prefs).sound(com.onewave.onekey.keyboard.Kind.TEXT) }
             val feedback = remember { com.onewave.onekey.keyboard.Feel(this@TypingPage, prefs) }
             if (prefs.sound) Slide("Volume", prefs.volume, 5..100, "%") { prefs.volume = it; feedback.sound(com.onewave.onekey.keyboard.Kind.TEXT) }
             Toggle(Icon.KEYBOARD, "Device haptics", "Use the phone’s keyboard feedback. Turn off for custom strength.", prefs.systemHaptics && prefs.vibration > 0) {
@@ -626,7 +623,7 @@ fun SettingsActivity.ToolsPage(part: Int) {
         Heading("Toolbar shortcuts")
         Choice(listOf("standard" to "Standard", "edit" to "Editing", "compact" to "Compact"), prefs.toolbar) { set { prefs.toolbar = it } }
         Text(when (prefs.toolbar) {
-            "edit" -> "Undo, redo, clipboard, text editing, grammar and settings. Undo and redo depend on the app."
+            "edit" -> "Undo, redo, clipboard, text editing, Markdown and settings. Undo and redo depend on the app."
             "compact" -> "Clipboard, translation, voice and settings with larger tap targets."
             else -> "Predictions and dictation above a dedicated grammar, GIF, search, writing and translation toolbar (on wider screens). More tools in the menu."
         }, Modifier.padding(12.dp), c(glass.hint), fontSize = 14.sp, lineHeight = 20.sp)
@@ -751,8 +748,12 @@ internal object AppUpdates {
     var downloading by mutableStateOf(false)
     var ready by mutableStateOf<java.io.File?>(null)
     private var stop = java.util.concurrent.atomic.AtomicBoolean()
+    private val listeners = LinkedHashSet<() -> Unit>()
+    fun addListener(listener: () -> Unit) { listeners.add(listener) }
+    fun removeListener(listener: () -> Unit) { listeners.remove(listener) }
+    private fun changed() { listeners.toList().forEach { runCatching { it() } } }
 
-    fun check(app: android.content.Context, manual: Boolean) {
+    fun check(app: android.content.Context, manual: Boolean, keyboard: Boolean = false) {
         if (busy) { if (manual && release != null) sheet = true; return }
         val prefs = Prefs(app)
         val api = Updater(app)
@@ -762,9 +763,10 @@ internal object AppUpdates {
             if (release != r) { ready = null; progress = 0 }
             release = r
             status = if (ready == null) "Version " + r.version + " is available." else "Verified and ready to install."
-            sheet = manual || prefs.updateLater != r.version || now >= prefs.updateLaterUntil
+            sheet = manual || !com.onewave.onekey.ime.UpdatePrompt.snoozed(r.version, prefs.updateLater, prefs.updateLaterUntil, now)
+            changed()
         }
-        if (!manual && (now - prefs.lastUpdateAttempt in 0L until 900_000L || now - prefs.lastUpdateCheck in 0L until 86_400_000L)) {
+        if (!manual && (now - prefs.lastUpdateAttempt in 0L until 900_000L || now - prefs.lastUpdateCheck in 0L until (if (keyboard) 900_000L else 86_400_000L))) {
             if (release == null) api.cached()?.let { offer(it) }
             return
         }
@@ -777,6 +779,7 @@ internal object AppUpdates {
                 if (r != null) offer(r) else {
                     ready = null; release = null; sheet = false; progress = 0
                     status = "You have the latest version."
+                    changed()
                 }
             }.onFailure {
                 if (release == null) api.cached()?.let { offer(it) }

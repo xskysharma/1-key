@@ -5,6 +5,7 @@ import android.text.InputType
 /** Outer editor rules stay intact while search or translation has its own cursor. */
 internal data class FieldMode(val type: Int, val password: Boolean, val literal: Boolean, val noWords: Boolean) {
     val numeric get() = type == InputType.TYPE_CLASS_NUMBER || type == InputType.TYPE_CLASS_PHONE || type == InputType.TYPE_CLASS_DATETIME
+    val translationText get() = type == InputType.TYPE_CLASS_TEXT && !password && !literal
 
     companion object {
         fun from(input: Int, hint: String = "", compatible: Boolean = false): FieldMode {
@@ -145,6 +146,38 @@ internal object ChatWords {
     }
 }
 
+/** At most one queued prediction and one running prediction on the typing worker.
+ * New input replaces obsolete work without delaying glide or dictionary learning tasks. */
+internal class LatestWork(private val executor: java.util.concurrent.Executor) {
+    private var next: (() -> Unit)? = null
+    private var scheduled = false
+
+    @Synchronized fun submit(action: () -> Unit) {
+        next = action
+        if (!scheduled) {
+            scheduled = true
+            enqueue()
+        }
+    }
+
+    @Synchronized fun clear() { next = null }
+
+    private fun enqueue() {
+        try { executor.execute(::runOne) }
+        catch (_: java.util.concurrent.RejectedExecutionException) { scheduled = false; next = null }
+    }
+
+    private fun runOne() {
+        val action = synchronized(this) { next.also { next = null } }
+        try { action?.invoke() } finally {
+            synchronized(this) {
+                if (next == null) scheduled = false
+                else enqueue() // yields to glide, layout and learning already queued
+            }
+        }
+    }
+}
+
 /** Main thread only. A suggestion may be superseded, a typed gesture may not. */
 internal class GlideQueue {
     private val waiting = ArrayDeque<() -> Unit>()
@@ -194,5 +227,57 @@ internal object VoiceSpellings {
         val token = "[\\p{L}\\p{N}\\p{M}_]"
         return Regex("(?<!$token)(?:$alternatives)(?!$token)", RegexOption.IGNORE_CASE)
             .replace(text) { words[it.value] ?: it.value }
+    }
+}
+
+/** A small, conservative dictionary of unambiguous spellings; never waits for JNI. */
+internal object InstantEnglish {
+    private val forms = mapOf(
+        "i" to "I", "maam" to "ma'am", "isnt" to "isn't", "arent" to "aren't",
+        "wasnt" to "wasn't", "werent" to "weren't", "doesnt" to "doesn't",
+        "didnt" to "didn't", "couldnt" to "couldn't", "wouldnt" to "wouldn't",
+        "shouldnt" to "shouldn't", "havent" to "haven't", "hasnt" to "hasn't",
+        "hadnt" to "hadn't", "dont" to "don't",
+        "teh" to "the", "thsi" to "this", "taht" to "that", "jsut" to "just",
+        "keybaord" to "keyboard", "keyborad" to "keyboard", "recieve" to "receive",
+        "recieved" to "received", "becuase" to "because", "becasue" to "because",
+        "tomorow" to "tomorrow", "tommorow" to "tomorrow", "tommorrow" to "tomorrow",
+        "thnaks" to "thanks", "tahnks" to "thanks", "freind" to "friend",
+        "adn" to "and", "definately" to "definitely", "definatly" to "definitely",
+        "diffrent" to "different", "langauge" to "language", "sugestion" to "suggestion"
+    )
+    fun fix(language: String, typed: String): String? {
+        if (!language.startsWith("en") || typed.isEmpty() ||
+            typed.drop(1).any { it.isUpperCase() }) return null
+        val fix = forms[typed.lowercase()] ?: return null
+        return if (typed.first().isUpperCase()) fix.replaceFirstChar(Char::uppercaseChar) else fix
+    }
+}
+
+
+/** Shared snooze logic avoids repeated alerts, but a newer release is never hidden by an older snooze. */
+internal object UpdatePrompt {
+    fun snoozed(version: String, later: String, until: Long, now: Long) =
+        version == later && until > now
+}
+
+/** A translation belongs to the exact draft, language direction and provider.
+ * It must survive a rejected editor write so the user can retry or copy it. */
+internal data class TranslationRequest(val text: String, val from: String, val to: String, val service: String)
+
+internal class TranslationPreview {
+    private var ready: Pair<TranslationRequest, String>? = null
+    fun clear() { ready = null }
+    fun accept(request: TranslationRequest, value: String): Boolean {
+        if (request.text.isBlank() || value.isBlank()) return false
+        ready = request to value
+        return true
+    }
+    fun value(request: TranslationRequest): String? = ready?.takeIf { it.first == request }?.second
+    fun insert(request: TranslationRequest, write: (String) -> Boolean): Boolean {
+        val text = value(request) ?: return false
+        if (!runCatching { write(text) }.getOrDefault(false)) return false
+        clear()
+        return true
     }
 }

@@ -10,7 +10,9 @@ import com.onewave.onekey.settings.Prefs
 
 /** Key sound and vibration, tuned by the user's own strength settings. */
 class Feel(context: Context, private val prefs: Prefs) {
+    private val app = context.applicationContext
     private val audio = context.getSystemService(AudioManager::class.java)
+    init { if (prefs.sound) KeySounds.prepare(app) }
     private val vibrator: Vibrator = if (Build.VERSION.SDK_INT >= 31) {
         context.getSystemService(VibratorManager::class.java).defaultVibrator
     } else {
@@ -81,15 +83,19 @@ class Feel(context: Context, private val prefs: Prefs) {
     }
 
     fun sound(kind: Kind) {
-        if (prefs.sound) audio.playSoundEffect(
+        if (!prefs.sound || prefs.volume <= 0 || audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
+        val volume = prefs.volume.coerceIn(0, 100) / 100f
+        // Several OEMs return silence from playSoundEffect. Use local, preloaded click
+        // samples and only fall back to Android during the first asynchronous load.
+        if (KeySounds.play(app, kind, volume)) return
+        runCatching { audio.playSoundEffect(
             when (kind) {
                 Kind.DELETE -> AudioManager.FX_KEYPRESS_DELETE
                 Kind.ENTER -> AudioManager.FX_KEYPRESS_RETURN
                 Kind.SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR
                 else -> AudioManager.FX_KEYPRESS_STANDARD
-            },
-            prefs.volume / 100f,
-        )
+            }, volume)
+        }
     }
 
     fun hold(view: android.view.View? = null) {

@@ -98,8 +98,9 @@ data class KeyboardTheme(
     fun onBlack(): KeyboardTheme {
         if (!dark) return this
         return copy(backdrop = BLACK, glowLeft = 0, glowRight = 0,
-            key = Colours.over(key, rgb(0x151519)), specialKey = Colours.over(specialKey, rgb(0x181820)),
-            edge = 0x38FFFFFF, text = WHITE).readable()
+            key = Colours.over(Colours.withAlpha(Colours.over(key, solidBack), 100), rgb(0x16191E)),
+            specialKey = Colours.over(Colours.withAlpha(Colours.over(specialKey, solidBack), 100), rgb(0x202328)),
+            edge = 0x24FFFFFF, text = WHITE).readable()
     }
 
     /** Over a picture, smoked glass keys keep white text clear without greying the picture. */
@@ -187,7 +188,10 @@ data class KeyboardTheme(
             "Gold" to intArrayOf(0x292618, 0x3C3625, 0x35301E, 0xF0EBD9, 0xFFFCF4, 0xE7DDBA),
             "Lagoon" to intArrayOf(0x16272E, 0x253C44, 0x1E333C, 0xDDECF1, 0xF5FCFF, 0xC9E2EB),
             "Forest" to intArrayOf(0x1B261A, 0x2B3929, 0x243222, 0xE4EDDD, 0xFAFDF6, 0xD1E3C4),
-            "Graphite" to intArrayOf(0x202023, 0x09090B, 0x111114, 0xE6E8EB, 0xFAFAFC, 0xD4D8DD),
+            "Graphite" to intArrayOf(0x191C21, 0x282D35, 0x22262D, 0xE6E8EB, 0xFAFAFC, 0xD4D8DD),
+            "Obsidian" to intArrayOf(0x08090C, 0x15171E, 0x1E232D, 0xE1E5EE, 0xF5F7FD, 0xCDD3E2),
+            "Moonstone" to intArrayOf(0x1C222A, 0x2D3946, 0x24323F, 0xE1EBEF, 0xF7FAFD, 0xC9DCE5),
+            "Copper" to intArrayOf(0x27201E, 0x3D302D, 0x332622, 0xF1E6E1, 0xFFFAF6, 0xDFC7BA),
         )
 
         /** Each has a dark and a light version. The first is 1-key's own royal blue. */
@@ -202,6 +206,9 @@ data class KeyboardTheme(
             pair("Lagoon", rgb(0x5FD8EE), rgb(0x00697D), rgb(0x3E63DD)),
             pair("Forest", rgb(0xA3D977), rgb(0x3B6B12), rgb(0x0E8F7E)),
             pair("Graphite", rgb(0xD6DCE5), rgb(0x4A5563), rgb(0x6C7A8D)),
+            pair("Obsidian", rgb(0xB7C8FF), rgb(0x3B4F89), rgb(0x687ADC)),
+            pair("Moonstone", rgb(0xB0E0ED), rgb(0x2A6276), rgb(0x91B8DA)),
+            pair("Copper", rgb(0xFFC6A5), rgb(0x85482F), rgb(0xE5A471)),
         )
 
         /** Any hue the user likes. The contrast rule still decides how clear the glass may be. */

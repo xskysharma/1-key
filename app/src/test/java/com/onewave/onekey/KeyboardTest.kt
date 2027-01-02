@@ -75,7 +75,7 @@ class KeyboardTest {
 
     @Test
     fun textIsReadableOverAnyApp() {
-        assertEquals(10, KeyboardTheme.all.size)
+        assertEquals(13, KeyboardTheme.all.size)
         val own = (0..359 step 5).flatMap { listOf(KeyboardTheme.custom(it, true), KeyboardTheme.custom(it, false)) }
         for (theme in KeyboardTheme.all.flatMap { it.toList() } + own) {
             assertTrue("${theme.name} ${theme.dark}: ${theme.worstContrast()}", theme.worstContrast() >= 7.0)

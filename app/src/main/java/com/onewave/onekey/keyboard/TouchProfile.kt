@@ -8,6 +8,7 @@ internal class TouchProfile {
     private val offsets = HashMap<String, Offset>()
     private fun id(layout: String, b: Board, k: Key) =
         "$layout:${b.rows.size}:${b.rows.indexOfFirst { k in it }}:${k.text}"
+    fun clear() { offsets.clear() }
     private fun letter(k: Key) = k.kind == Kind.TEXT && k.text.any { it.isLetter() }
 
     fun observe(b: Board, layout: String, k: Key, x: Float, y: Float) {

@@ -69,7 +69,8 @@ impl Predictor {
 
     /// Completions of `prefix`. `likely` is the cost of a word in this sentence
     /// by its place in the list.
-    pub fn complete(&self, previous: &str, prefix: &str, likely: impl Fn(usize) -> f32, count: usize) -> Vec<String> {
+    pub fn complete<'a>(&'a self, previous: &str, prefix: &str, likely: impl Fn(usize) -> f32, count: usize) -> Vec<String> {
+        if count == 0 { return Vec::new(); }
         let (previous, prefix) = (previous.to_lowercase(), prefix.to_lowercase());
         if prefix.is_empty() {
             return self.next(&previous, count);
@@ -77,34 +78,49 @@ impl Predictor {
         let context = previous.split_whitespace().last().unwrap_or("").to_owned();
         let expected = self.phrase(&previous);
         let score = |word: &str, rank: usize| -> f32 {
-            let phrase = if expected.iter().any(|e| e == word) { 3.0 } else { 0.0 };
+            let phrase = Self::phrase_bonus(expected, word);
             phrase + self.habit(&context, word) - likely(rank)
         };
-        let mut hits: HashMap<&str, f32> = HashMap::new();
+        // A one-letter prefix may match tens of thousands of entries. Keep only
+        // the requested best few instead of building and sorting a full hash map.
+        let mut hits: Vec<(&'a str, f32)> = Vec::with_capacity(count.min(32));
+        let mut add = |word: &'a str, rank: usize| {
+            if word == prefix || hits.iter().any(|(w, _)| *w == word) { return; }
+            let cost = score(word, rank);
+            let at = hits.partition_point(|(w, n)| *n > cost || *n == cost && *w < word);
+            if at < count {
+                // All words passed here are owned by self, not by the typed prefix.
+                hits.insert(at, (word, cost));
+                hits.truncate(count);
+            }
+        };
         let start = self.sorted.partition_point(|(w, _)| w.as_str() < prefix.as_str());
         for (word, rank) in &self.sorted[start..] {
-            if !word.starts_with(&prefix) {
-                break;
-            }
-            if *word != prefix {
-                hits.insert(word, score(word, *rank));
-            }
+            if !word.starts_with(&prefix) { break; }
+            add(word, *rank);
         }
-        // Words you use that are not in the dictionary, such as names.
         let unknown = self.sorted.len().max(1000);
         for word in self.words.iter().filter(|(_, &n)| n >= 2).map(|(w, _)| w) {
-            if word.starts_with(&prefix) && *word != prefix {
-                hits.entry(word).or_insert_with(|| score(word, unknown));
-            }
+            if word.starts_with(&prefix) { add(word, unknown); }
         }
         for word in expected {
-            if word.starts_with(&prefix) && *word != prefix {
-                hits.entry(word).or_insert_with(|| score(word, unknown));
-            }
+            if word.starts_with(&prefix) { add(word, unknown); }
         }
-        let mut hits: Vec<(&str, f32)> = hits.into_iter().collect();
-        hits.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(b.0)));
-        hits.into_iter().take(count).map(|(w, _)| w.to_owned()).collect()
+        hits.into_iter().map(|(w, _)| w.to_owned()).collect()
+    }
+
+    /// The curated list is ordered by likelihood; the earlier words get more weight.
+    fn phrase_bonus(expected: &[String], word: &str) -> f32 {
+        expected.iter().position(|w| w == word)
+            .map_or(0.0, |i| 3.0 / (1.0 + 0.24 * i as f32))
+    }
+
+    pub(crate) fn expected(&self, previous: &str) -> &[String] {
+        self.phrase(previous)
+    }
+
+    pub(crate) fn expected_bonus(&self, previous: &str, word: &str) -> f32 {
+        Self::phrase_bonus(self.phrase(previous), word)
     }
 
     /// How much more often this person writes a word than others do, in nats.

@@ -9,6 +9,7 @@ internal object Native {
     @JvmStatic external fun create(words: String, phrases: String, pairs: String, letters: String, sounds: String, careful: Boolean): Long
     @JvmStatic external fun destroy(handle: Long)
     @JvmStatic external fun suggest(handle: Long, previous: String, typed: String, touches: FloatArray, count: Int): String?
+    @JvmStatic external fun analyze(handle: Long, previous: String, typed: String, touches: FloatArray, correct: Boolean, count: Int): String?
     @JvmStatic external fun autocorrect(handle: Long, previous: String, typed: String, touches: FloatArray): String?
     @JvmStatic external fun placeKeys(handle: Long, letters: String, centres: FloatArray, keyWidth: Float, rowHeight: Float)
     @JvmStatic external fun glide(handle: Long, previous: String, path: FloatArray): String?
@@ -41,6 +42,15 @@ class TypingEngine(words: String, phrases: String, pairs: String, private val le
     /** [touches] holds x and y of the tap for each typed letter, or nothing when that is not known. */
     fun suggest(previous: String, typed: String, touches: FloatArray = NONE, count: Int = 3): List<String> =
         use(emptyList()) { Native.suggest(it, into(previous), into(typed), if (korean) NONE else touches, count).toWords() }
+
+    data class Analysis(val correction: String?, val words: List<String>)
+
+    fun analyze(previous: String, typed: String, touches: FloatArray, correct: Boolean, count: Int): Analysis =
+        use(Analysis(null, emptyList())) { handle ->
+            val raw = Native.analyze(handle, into(previous), into(typed), if (korean) NONE else touches, correct, count).orEmpty()
+            Analysis(raw.substringBefore('\n').takeIf { it.isNotEmpty() && '\n' in raw }?.let(::out),
+                raw.substringAfter('\n', "").toWords())
+        }
 
     /** The replacement to insert on Space, or null to keep what was typed. */
     fun autocorrect(previous: String, typed: String, touches: FloatArray = NONE): String? =

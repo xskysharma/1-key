@@ -31,3 +31,35 @@ jobs:
           if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
           "$SDKMANAGER" --install "platforms;android-37.2" "ndk;30.0.16248370"
       - run: bash ./gradlew --no-daemon :app:testDebugUnitTest
+
+  native-release-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install SDK and targets
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
+          "$SDKMANAGER" --install "platforms;android-37.2" "ndk;30.0.16248370"
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+      - name: Build native libraries
+        run: pwsh -NoProfile -File tools/build-native.ps1 -Jobs 2
+      - name: Assemble optimized unsigned candidate
+        run: bash ./gradlew --no-daemon :app:assembleRelease
+      - name: Verify native and asset payload
+        run: |
+          python3 tools/verify-candidate.py app/build/outputs/apk/release/app-release-unsigned.apk
+          sha256sum app/build/outputs/apk/release/app-release-unsigned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: one-key-1.0.9-unsigned-candidate
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error

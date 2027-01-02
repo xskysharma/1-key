@@ -129,7 +129,26 @@ impl Glide {
         own: &[(String, Vec<char>, f32)],
         count: usize,
     ) -> Vec<String> {
-        if path.len() < 2 || key_width <= 0.0 || row_height <= 0.0 {
+        let found = self.decode_pass(centres, path, key_width, row_height, &likely, own, count, END_REACH);
+        // A fast stroke can overshoot the first/last key. Retry only when the
+        // conservative decoder found no credible word, with the same shape gate.
+        if count > 0 && found.is_empty() && path.len() >= 4 {
+            self.decode_pass(centres, path, key_width, row_height, &likely, own, count, 1.75)
+        } else { found }
+    }
+
+    fn decode_pass(
+        &self,
+        centres: &HashMap<char, Point>,
+        path: &[Point],
+        key_width: f32,
+        row_height: f32,
+        likely: impl Fn(usize) -> f32,
+        own: &[(String, Vec<char>, f32)],
+        count: usize,
+        reach: f32,
+    ) -> Vec<String> {
+        if count == 0 || path.len() < 2 || !key_width.is_finite() || !row_height.is_finite() || key_width <= 0.0 || row_height <= 0.0 || path.iter().any(|p| !p.0.is_finite() || !p.1.is_finite()) {
             return Vec::new();
         }
         let scale = |p: Point| (p.0 / key_width, p.1 / row_height * 1.2);
@@ -144,7 +163,7 @@ impl Glide {
         let near = |p: Point| -> Vec<(char, f32)> {
             let mut nearby: Vec<_> = keys.iter()
                 .map(|(&c, &k)| (c, distance(k, p)))
-                .filter(|&(_, d)| d <= END_REACH)
+                .filter(|&(_, d)| d <= reach)
                 .collect();
             nearby.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
             nearby
@@ -159,7 +178,7 @@ impl Glide {
             if route.len() != word.len() {
                 return None;
             }
-            let (ideal, ideal_length) = resample(&route)?;
+            let ideal_length: f32 = route.windows(2).map(|w| distance(w[0], w[1])).sum();
             let stretch = (ideal_length - length).abs();
             if stretch > length * 0.5 + 1.2 {
                 return None;
@@ -172,6 +191,7 @@ impl Glide {
             if cost > room {
                 return None;
             }
+            let (ideal, _) = resample(&route)?;
             let ideal = round(&ideal, 1);
             let shape: f32 = (0..SAMPLES)
                 .map(|i| {
@@ -193,7 +213,7 @@ impl Glide {
                 let gaps = first_gap * first_gap + last_gap * last_gap;
                 let group = self.ends.get(&(first, last)).map_or(&[][..], Vec::as_slice);
                 let listed = group.iter().map(|&i| (self.words[i].0.as_str(), self.words[i].1.as_slice(), None, i));
-                let added = own.iter().filter(|o| o.1[0] == first && o.1[o.1.len() - 1] == last).map(|o| (o.0.as_str(), o.1.as_slice(), Some(o.2), 0));
+                let added = own.iter().filter(|o| o.1.first() == Some(&first) && o.1.last() == Some(&last)).map(|o| (o.0.as_str(), o.1.as_slice(), Some(o.2), 0));
                 for (word, letters, cost, place) in listed.chain(added) {
                     let room = if hits.len() == count { hits[count - 1].0 } else { f32::INFINITY };
                     if let Some(cost) = look(letters, gaps, cost.unwrap_or_else(|| likely(place)), room) {

@@ -54,7 +54,7 @@ class OfflineModels(private val context: Context) {
 
     private val index: Map<String, List<Part>> by lazy {
         context.assets.open("translate/models.txt").bufferedReader().useLines { lines ->
-            lines.map { it.split('\t') }.groupBy({ it[0] }) { Part(it[1], it[2], it[3].toLong(), it[4]) }
+            lines.filter(String::isNotBlank).map { it.split('\t') }.groupBy({ it[0] }) { Part(it[1], it[2], it[3].toLong(), it[4]) }
         }
     }
     private val root = File(context.filesDir, "translate")
@@ -62,8 +62,10 @@ class OfflineModels(private val context: Context) {
     /** Is there a private model for this language in both directions? */
     fun offered(code: String) = "$code-en" in index && "en-$code" in index
     fun folder(pair: String) = File(root, pair)
-    fun has(pair: String) = index[pair]?.all { File(folder(pair), it.file).isFile } == true
-    fun size(pairs: List<String>) = pairs.filterNot(::has).sumOf { p -> index[p].orEmpty().sumOf { it.size } }
+    fun has(pair: String) = index[pair]?.let { parts -> parts.isNotEmpty() && parts.all { File(folder(pair), it.file).let { file -> file.isFile && file.length() > 0 } } } == true
+    fun size(pairs: List<String>) = pairs.distinct().sumOf { pair ->
+        index[pair].orEmpty().filterNot { File(folder(pair), it.file).let { file -> file.isFile && file.length() > 0 } }.sumOf { it.size }
+    }
     fun installed(code: String) = has("$code-en") && has("en-$code")
 
     /** The steps between two languages. Everything meets at English. */
@@ -73,24 +75,39 @@ class OfflineModels(private val context: Context) {
         else -> listOf("$from-en", "en-$to")
     }
 
-    fun download(pairs: List<String>, stopped: () -> Boolean = { false }, onProgress: (Int) -> Unit) {
-        val total = size(pairs).coerceAtLeast(1)
+    fun download(pairs: List<String>, stopped: () -> Boolean = { false }, onProgress: (Int) -> Unit) = synchronized(DOWNLOAD_LOCK) {
+        val parts = pairs.distinct().map { pair ->
+            pair to (index[pair] ?: throw NetError("This translation direction is unavailable offline."))
+        }.flatMap { (pair, files) -> files.map { File(folder(pair), it.file) to it } }
+            .filterNot { (file, _) -> file.isFile && file.length() > 0 }
+        val total = parts.sumOf { it.second.size }.coerceAtLeast(1)
         var before = 0L
-        for (pair in pairs) for (part in index[pair].orEmpty()) {
-            val file = File(folder(pair), part.file)
-            if (file.isFile) continue
-            Net.download(HOST + part.path, file, part.sha256, unzip = true, stopped) { onProgress(((before + it) * 100 / total).toInt()) }
+        for ((file, part) in parts) {
+            if (stopped()) throw NetError("Download cancelled.")
+            Net.download(HOST + part.path, file, part.sha256, unzip = true, stopped = stopped,
+                expectedBytes = part.size) { onProgress(((before + it) * 100 / total).toInt().coerceIn(0, 100)) }
             before += part.size
         }
+        onProgress(100)
     }
 
-    fun remove(code: String) {
+    /** Explicit repair only: never replace a working model in the background. */
+    fun repair(pairs: List<String>, stopped: () -> Boolean = { false }, onProgress: (Int) -> Unit) = synchronized(DOWNLOAD_LOCK) {
+        if (stopped()) throw NetError("Repair cancelled.")
+        if (pairs.any { it !in index }) throw NetError("This translation direction is unavailable offline.")
+        OfflineTranslator.close(context)
+        for (pair in pairs.distinct()) if (!folder(pair).deleteRecursively()) throw NetError("Could not remove the damaged model.")
+        download(pairs, stopped, onProgress)
+    }
+
+    fun remove(code: String) = synchronized(DOWNLOAD_LOCK) {
         OfflineTranslator.close(context)
         folder("$code-en").deleteRecursively()
         folder("en-$code").deleteRecursively()
     }
 
     private companion object {
+        val DOWNLOAD_LOCK = Any()
         const val HOST = "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/"
     }
 }
@@ -107,6 +124,7 @@ enum class Service(val id: String, val label: String, val keyPage: String) {
 
 /** Languages are missing for this translation: [pairs] add up to [bytes]. */
 class NeedsDownload(val pairs: List<String>, val bytes: Long) : Exception()
+class NeedsRepair(val pairs: List<String>) : Exception()
 
 /** Translates with whichever service the user picked. Call it away from the main thread. */
 class Translator(private val context: Context, private val prefs: Prefs) {
@@ -129,10 +147,14 @@ class Translator(private val context: Context, private val prefs: Prefs) {
             for (code in listOf(from, to)) if (code != "en" && !models.offered(code)) throw NetError("${Tongues.name(code)} needs an online service. You can choose one in settings.")
             val missing = route.filterNot(models::has)
             if (missing.isNotEmpty()) throw NeedsDownload(missing, models.size(missing))
-            return OfflineTranslator.translate(context, route.map(models::folder), text)
+            val translated = try { OfflineTranslator.translate(context, route.map(models::folder), text) }
+                catch (_: NetError) { throw NeedsRepair(route) }
+            if (translated.isBlank()) throw NeedsRepair(route)
+            return translated
         }
         val key = secrets[service.id].ifEmpty { throw NetError("Add your ${service.label} key in settings first.") }
-        return online(service, key, text, from, to)
+        return online(service, key, text, from, to).takeIf(String::isNotBlank)
+            ?: throw NetError("The translation service returned no text. Nothing was inserted.")
     }
 
     private fun online(service: Service, key: String, text: String, from: String, to: String): String = try {

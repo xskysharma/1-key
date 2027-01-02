@@ -28,6 +28,7 @@ import com.onewave.onekey.engine.Grammar
 import com.onewave.onekey.engine.Hangul
 import com.onewave.onekey.engine.Roman
 import com.onewave.onekey.engine.NeedsDownload
+import com.onewave.onekey.engine.NeedsRepair
 import com.onewave.onekey.engine.OfflineTranslator
 import com.onewave.onekey.engine.Readings
 import com.onewave.onekey.engine.Telex
@@ -72,6 +73,7 @@ import java.io.File
 
 class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plain, TopBar.Actions {
     private val worker = steadyWorker("typing")
+    private val predictions = LatestWork(worker)
     /** Slower jobs such as grammar and translation, so typing never waits for them. */
     private val helper = steadyWorker("helper")
     private val downloads = steadyWorker("downloads")
@@ -170,7 +172,10 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         undo = null
         inner = null
         onInnerEnter = null
+        translating?.let(main::removeCallbacks)
         translating = null
+        translation++
+        deck?.showField(null)
         currentInputConnection?.finishComposingText()
         deck?.bar?.open = false
         deck?.showKeys()
@@ -315,6 +320,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onFinishInput() {
+        stopKeyboardUpdates()
         clipboardEditor = false
         session++
         translation++
@@ -324,7 +330,12 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         clipboardEditor = false
         super.onStartInputView(info, restarting)
-        try { begin(info) } catch (e: Exception) { clipboardEditor = false; runCatching(::recover) }
+        try {
+            begin(info)
+            com.onewave.onekey.settings.AppUpdates.addListener(updateListener)
+            main.removeCallbacks(updatePoll)
+            main.postDelayed(updatePoll, 600L)
+        } catch (e: Exception) { clipboardEditor = false; runCatching(::recover) }
     }
 
     private var facesWanted = false
@@ -338,6 +349,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     private val glides = GlideQueue()
 
     private fun resetEditing() {
+        predictions.clear()
         glides.cancel()
         session++
         main.removeCallbacks(offerBack)
@@ -351,10 +363,12 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         lastSpace = 0L
         lastShift = 0L
         offered = emptyList()
+        visibleSuggestions = emptyList()
         deck?.bar?.showWords(emptyList(), emptyList())
     }
 
     private fun begin(info: EditorInfo) {
+        deck?.showUpdate(null)
         closeVoice()
         leaveLockedMode()
         if (look() != builtLook) {
@@ -422,10 +436,63 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         prefs.languageList().let { if (language.code != prefs.language && prefs.language in it) setLanguage(prefs.language) }
     }
 
+    private val updatePoll = Runnable { scheduleKeyboardUpdate() }
+    private val updateNotice = Runnable { renderKeyboardUpdate() }
+    private val updateListener: () -> Unit = { renderKeyboardUpdate() }
+
+    private fun updateEligible() = clipboardEditor && isInputViewShown && !locked &&
+        !editorMode.password && !editorMode.literal && !editorMode.numeric && !prefs.incognito && prefs.updateChecks &&
+        (currentInputEditorInfo?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0
+
+    private fun scheduleKeyboardUpdate() {
+        main.removeCallbacks(updatePoll)
+        if (!updateEligible()) return
+        com.onewave.onekey.settings.AppUpdates.check(applicationContext, false, keyboard = true)
+        renderKeyboardUpdate()
+        main.postDelayed(updatePoll, 900_000L)
+    }
+
+    private fun renderKeyboardUpdate() {
+        main.removeCallbacks(updateNotice)
+        val d = deck ?: return
+        val release = com.onewave.onekey.settings.AppUpdates.release
+        if (!updateEligible() || release == null || UpdatePrompt.snoozed(release.version, prefs.updateLater,
+                prefs.updateLaterUntil, System.currentTimeMillis())) {
+            d.showUpdate(null)
+            return
+        }
+        if (d.hasUpdate(release.version)) return
+        if (inner != null || d.panelOpen || voicePanel != null || glides.pending || word.isNotEmpty()) {
+            main.postDelayed(updateNotice, 1400L)
+            return
+        }
+        d.showUpdate(release.version, {
+            // The installer/download stays in Settings; no app is launched until the user taps.
+            runCatching {
+                startActivity(Intent(this, SettingsActivity::class.java).putExtra("page", "update")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+                requestHideSelf(0)
+            }.onFailure { toast("Open 1-key Settings to install the update") }
+        }, {
+            prefs.updateLater = release.version
+            prefs.updateLaterUntil = System.currentTimeMillis() + 86_400_000L
+            com.onewave.onekey.settings.AppUpdates.sheet = false
+            d.showUpdate(null)
+        })
+    }
+
+    private fun stopKeyboardUpdates() {
+        main.removeCallbacks(updatePoll)
+        main.removeCallbacks(updateNotice)
+        com.onewave.onekey.settings.AppUpdates.removeListener(updateListener)
+        deck?.showUpdate(null)
+    }
+
     private var lastOffered = 0L
     private var offeredAt = 0L
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        stopKeyboardUpdates()
         clipboardEditor = false
         session++
         super.onFinishInputView(finishingInput)
@@ -454,6 +521,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onDestroy() {
+        stopKeyboardUpdates()
+        predictions.clear()
         closeVoice()
         glides.cancel()
         running = null
@@ -466,6 +535,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         worker.shutdown()
         helper.shutdown()
         downloads.shutdownNow()
+        mediaSearchTask?.cancel(true)
+        mediaWorker.shutdownNow()
     }
 
     // Typing ----------------------------------------------------------------
@@ -511,7 +582,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             else if (!afterSpace && word.isEmpty()) resumeWord(ic)
         }
         if (spaceNext && !private && out[0].isWordPart() && ic.getTextBeforeCursor(1, 0)?.toString() in SPACE_AFTER) ic.commitText(" ", 1)
-        spaceNext = prefs.autoSpace && !private && out in SPACE_AFTER && ic.getTextBeforeCursor(1, 0)?.lastOrNull()?.isWordPart() == true
+        spaceNext = !private && out in SPACE_AFTER && prefs.autoSpace && ic.getTextBeforeCursor(1, 0)?.lastOrNull()?.isWordPart() == true
         if (private || !partOfWord) {
             // Punctuation settles the word. Correcting here as well keeps "teh," tidy.
             if (word.isNotEmpty()) commitWord(correct = !private && out in ENDS_WORD)
@@ -525,8 +596,14 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 else -> null
             }
             if (joined != null) { word.setLength(0); word.append(joined) } else word.append(out)
-            // Every letter keeps its tap, or none does.
-            if (joined == null && out.length == 1 && !x.isNaN()) { taps += x; taps += y } else taps += Float.NaN
+            // Keep known geometry even if a neighbouring character came from
+            // a long press or restored text. Script transforms invalidate it.
+            if (joined != null) {
+                taps.clear()
+                repeat(word.length * 2) { taps += Float.NaN }
+            } else if (out.length == 1 && x.isFinite() && y.isFinite()) {
+                taps += x; taps += y
+            } else repeat(out.length * 2) { taps += Float.NaN }
             ic.composePlain(word)
         }
         if (view?.capsLock == false) {
@@ -553,7 +630,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         }
         if (cursor < before.length || !ic.setComposingRegion(cursor - before.length, cursor)) { fragment = true; return }
         word.append(before)
-        taps += Float.NaN
+        repeat(before.length * 2) { taps += Float.NaN }
         previousWords = readPreviousWords().split(' ').filter(String::isNotEmpty).dropLast(1).joinToString(" ")
     }
 
@@ -632,8 +709,16 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             if (korean) firstGone = ""
             // One press takes back a glided word, because it came in one go.
             if (glided) { ic.setComposingText("", 1); ic.finishComposingText(); firstGone = ""; dropWord(); updateShift(); return }
-            if (taps.size == word.length * 2) repeat(2) { taps.removeAt(taps.size - 1) } else taps += Float.NaN
-            (reading?.shorter(word.toString()) ?: if (korean) Hangul.back(word.toString()) else null)?.let { word.setLength(0); word.append(it) } ?: word.setLength(word.offsetByCodePoints(word.length, -1))
+            val originalLength = word.length
+            val transformed = reading?.shorter(word.toString()) ?: if (korean) Hangul.back(word.toString()) else null
+            if (transformed != null) { word.setLength(0); word.append(transformed) }
+            else word.setLength(word.offsetByCodePoints(word.length, -1))
+            if (transformed == null && taps.size == originalLength * 2) {
+                repeat((originalLength - word.length) * 2) { taps.removeAt(taps.lastIndex) }
+            } else {
+                taps.clear()
+                repeat(word.length * 2) { taps += Float.NaN }
+            }
             ic.composePlain(shown())
         } else if (!ic.getSelectedText(0).isNullOrEmpty()) {
             ic.commitText("", 1)
@@ -717,6 +802,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 com.onewave.onekey.keyboard.SwipeIntent.anchor(path, i, key.centreX, key.centreY, board.keyWidth, board.rowHeight)
             }
         }
+        predictions.clear()
         val token = glides.start()
         request++
         deck?.bar?.showWords(emptyList(), emptyList())
@@ -765,7 +851,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         worker.execute { if (engine === current) current.placeKeys(names, centres, width, height) }
     }
 
-    private fun taps(typed: String) = if (taps.size == typed.length * 2 && taps.none(Float::isNaN)) taps.toFloatArray() else FloatArray(0)
+    private fun taps(typed: String) = if (taps.size == typed.length * 2 && taps.any(Float::isFinite)) taps.toFloatArray() else FloatArray(0)
 
     private fun insertGlide(found: List<String>, shifted: Boolean, caps: Boolean) {
         val ic = input ?: return
@@ -797,7 +883,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         val fix = when {
             !eligible -> null
             !prefs.autocorrect -> null
-            typed == "i" && language.code.startsWith("en") -> "I"
+            InstantEnglish.fix(language.code, typed) != null -> InstantEnglish.fix(language.code, typed)
             else -> prepared?.forWord(request, typed)?.let { matchCase(typed, it) }
         }?.takeIf { it != typed }
         keptWord = ""
@@ -981,8 +1067,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         reading?.let { sounds ->
             val typed = word.toString()
             if (typed.isEmpty()) return showWords(emptyList())
-            worker.execute {
-                if (ticket != request) return@execute
+            predictions.submit {
+                if (ticket != request) return@submit
                 val found = sounds.candidates(typed)
                 main.post { if (ticket == request) { offered = found; deck?.bar?.showMany(found.map { it.text }) } }
             }
@@ -996,25 +1082,35 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         val suggest = prefs.suggestions && (typed.isNotEmpty() || prefs.nextWords)
         val target = if (inner == null && lang.code == "en-hi") prefs.romanTarget else ""
         val correct = target.isEmpty() && prefs.autocorrect && !fragment && !glided && typed != keptWord && correctionEligible(typed)
+        val instantFix = if (correct) InstantEnglish.fix(lang.code, typed) else null
         if (!suggest) showWords(emptyList())
+        else if (instantFix != null) showWords(listOf(typed, instantFix).distinct())
+        else {
+            // Never leave a previous word's clickable choices visible while this request is pending.
+            val matching = if (typed.isEmpty()) emptyList() else
+                visibleSuggestions.filter { it.startsWith(typed, ignoreCase = true) && !it.equals(typed, true) }
+            visibleSuggestions = (listOf(typed).filter(String::isNotEmpty) + matching).take(3)
+            deck?.bar?.showWords(visibleSuggestions, emptyList())
+        }
         if (!suggest && !correct) return
         keys?.let(::placeKeys)
         val touches = taps(typed)
         val hide = prefs.hideOffensive
         val people = prefs.contacts && typed.length > 1 && !prefs.incognito
-        worker.execute {
-            if (ticket != request) return@execute
-            if (current !== engine) return@execute
+        predictions.submit {
+            if (ticket != request) return@submit
+            if (current !== engine) return@submit
             val lower = lang.lower(typed)
-            // Publish the correction before ranking completions. Space never waits for JNI.
-            if (correct && (!people || names.none { it.equals(typed, true) })) {
-                val fix = current.autocorrect(before, lower, touches)?.takeUnless { hide && it.lowercase() in hidden }
-                if (ticket != request) return@execute
-                if (fix != null) prepared = PreparedCorrection(ticket, typed, fix)
-            }
-            if (!suggest || ticket != request) return@execute
-            val usual = current.suggest(before, lower, touches).filterNot { hide && it.lowercase() in hidden }
-            if (ticket != request) return@execute
+            // One native scan produces both answers. Never block the main thread
+            // or allow stale input to become an automatic correction.
+            val mayCorrect = correct && instantFix == null && (!people || names.none { it.equals(typed, true) })
+            val result = current.analyze(before, lower, touches, mayCorrect, if (suggest) 3 else 0)
+            if (ticket != request) return@submit
+            val fix = result.correction?.takeUnless { hide && it.lowercase() in hidden }
+            if (fix != null) prepared = PreparedCorrection(ticket, typed, fix)
+            if (!suggest || ticket != request) return@submit
+            val usual = result.words.filterNot { hide && it.lowercase() in hidden }
+            if (ticket != request) return@submit
             val named = if (people) names.firstOrNull { it.length > typed.length && it.startsWith(typed, ignoreCase = true) } else null
             val normal = if (named == null || usual.any { it.equals(named, true) }) usual else usual.take(2) + named
             val extra = when {
@@ -1034,7 +1130,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                     keys?.shifted == true -> found.map { lang.title(it) }
                     else -> found
                 }
-                showWords(if (typed.isNotEmpty() && display.isEmpty()) listOf(typed) else display)
+                val suggestions = if (instantFix != null) (listOf(typed, instantFix) + display).distinct().take(3) else display
+                showWords(if (typed.isNotEmpty() && suggestions.isEmpty()) listOf(typed) else suggestions)
             }
         }
     }
@@ -1056,7 +1153,10 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         }
     }
 
+    private var visibleSuggestions = emptyList<String>()
+
     private fun showWords(words: List<String>) {
+        visibleSuggestions = words
         val last = if (word.isNotEmpty()) word.toString() else previousWords.substringAfterLast(' ')
         val faces = if (private || !prefs.emojiSuggestions || last.isEmpty()) emptyList() else emoji.suggest(last)
         deck?.bar?.showWords(words, faces.take(2))
@@ -1238,12 +1338,13 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         closeInner()
         feel.press(Kind.TEXT, keys)
         when (tool) {
-            Tool.CLIPBOARD -> { deck.bar.open = true; deck.bar.current = tool; deck.showPanel(clipboardPanel(deck.ui, clipboard, prefs) { if (clipboardAllowed()) input?.commitText(it, 1) }) }
+            Tool.CLIPBOARD -> { deck.bar.open = true; deck.bar.current = tool; deck.showPanel(clipboardPanel(deck.ui, clipboard, prefs, ::openClipboardSearch) { if (clipboardAllowed()) input?.commitText(it, 1) }) }
             Tool.UNDO, Tool.REDO -> {
                 undo = null
                 edit(if (tool == Tool.UNDO) Edit.UNDO else Edit.REDO)
                 leavePanel()
             }
+            Tool.MARKDOWN -> openMarkdown()
             Tool.EDIT -> { deck.bar.open = true; deck.bar.current = tool; deck.showPanel(editPanel(deck.ui, { selecting }, ::edit)) }
             Tool.EMOJI -> openEmoji()
             Tool.GIF -> openMedia(true)
@@ -1255,6 +1356,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 keys?.adaptiveTouch = prefs.adaptiveTouch && !noLearning && !locked
                 toast(if (prefs.incognito) "Incognito is on. Nothing you type or copy is remembered." else "Incognito is off.")
                 leavePanel()
+                renderKeyboardUpdate()
+                if (!prefs.incognito) scheduleKeyboardUpdate()
             }
             Tool.THEME, Tool.SETTINGS, Tool.SHORTCUTS -> openSettings(tool)
             Tool.RESIZE -> openResize()
@@ -1266,6 +1369,56 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             Tool.WRITE -> openWriting()
             Tool.MEANING -> openMeaning()
         }
+    }
+
+    /** Deliberate plain-text formatting works in Markdown-capable editors without pretending to control their UI. */
+    private fun openMarkdown() {
+        if (private || literal || locked) return toast("Markdown is unavailable in private or literal fields")
+        val deck = deck ?: return
+        val owner = session
+        val connection = currentInputConnection ?: return
+        val ui = deck.ui
+        val heading = ui.row(
+            ui.text("Markdown", 18, ui.theme.text, bold = true).sized(0, WRAP, 1f),
+            ui.iconButton(Icon.CLOSE, "Close Markdown") { leavePanel() }.sized(ui.px(44), ui.px(44))
+        )
+        val grid = ui.column()
+        fun apply(format: Markdown) {
+            if (owner != session || connection !== currentInputConnection || private || literal) return
+            val chosen = runCatching { connection.getSelectedText(0)?.toString() }.getOrNull()
+            if (selected && chosen == null) return toast("The app did not allow reading the selection")
+            val source = chosen.orEmpty()
+            if (source.length > 8000 || Sensitive.code(source)) return toast("Select a shorter, non-sensitive passage")
+            val edit = format.format(source)
+            connection.beginBatchEdit()
+            try {
+                // A second commit at cursor position 0 leaves the caret between the two markup parts.
+                if (!connection.commitText(edit.before, 1)) return toast("This editor does not support text insertion")
+                if (edit.after.isNotEmpty()) connection.commitText(edit.after, 0)
+            } finally { connection.endBatchEdit() }
+            previousWords = ""
+            undo = null
+            leavePanel()
+        }
+        for (row in Markdown.entries.chunked(3)) {
+            val bar = ui.row()
+            for (format in row) bar.addView(ui.column(
+                ui.text(format.glyph, 20, ui.theme.accent, bold = true).apply { gravity = android.view.Gravity.CENTER },
+                ui.text(format.label, 12).apply { gravity = android.view.Gravity.CENTER }
+            ).apply {
+                gravity = android.view.Gravity.CENTER
+                background = ui.glass(15, ui.theme.key, edge = true)
+                contentDescription = format.label
+                setOnClickListener { apply(format) }
+            }.sized(0, ui.px(57), 1f, ui.px(3)))
+            grid.addView(bar.sized(MATCH, WRAP))
+        }
+        val scroller = android.widget.ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(grid) }
+        deck.bar.open = true
+        deck.bar.current = Tool.MARKDOWN
+        deck.showPanel(ui.column(heading.sized(MATCH, WRAP),
+            ui.text("Select text to format, or insert at the caret.", 13, ui.theme.hint).sized(MATCH, WRAP),
+            scroller.sized(MATCH, 0, 1f)).apply { setPadding(ui.px(10), ui.px(3), ui.px(10), ui.px(6)) }, tall = true)
     }
 
     /** The selected text, or everything in the field. */
@@ -1287,9 +1440,9 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     /** Swap [old] for [new], but only if the field still holds what was read. */
-    private fun replace(piece: Piece, old: String, new: String): Boolean {
+    private fun replace(piece: Piece, old: String, new: String, translationEdit: Boolean = false): Boolean {
         val ic = currentInputConnection ?: return false
-        if (private) return false
+        if (private && !(translationEdit && translationAllowed())) return false
         if (piece.start < 0) {
             if (!ic.getSelectedText(0).isNullOrEmpty() || ic.getTextBeforeCursor(old.length, 0)?.toString() != old) return false
             ic.beginBatchEdit()
@@ -1443,12 +1596,14 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     private fun closeInner(restore: Boolean = true) {
+        mediaSearchTask?.cancel(true)
+        mediaSearchTask = null
         if (inner == null) return
         translation++
         dropWord()
         inner = null
         onInnerEnter = null
-        translating?.let { translating = null; main.removeCallbacks(it); currentInputConnection?.finishComposingText(); worker(helper) { OfflineTranslator.close(applicationContext) } }
+        translating?.let { translating = null; main.removeCallbacks(it); worker(helper) { OfflineTranslator.close(applicationContext) } }
         deck?.showField(null)
         resetEditing()
         if (!restore) return
@@ -1472,139 +1627,274 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
 
     private fun worker(on: java.util.concurrent.ExecutorService, job: () -> Unit) { runCatching { on.execute(job) } }
 
+    /** NO_SUGGESTIONS is common in chat/web editors and is not a password.
+     * Translation is an explicit tool, never allowed in password, address or numeric fields. */
+    private fun translationAllowed() = clipboardEditor && !locked && editorMode.translationText && currentInputConnection != null
+
+    private fun translationOnlineAllowed() = translationAllowed() && !prefs.incognito &&
+        (currentInputEditorInfo?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0
+
+    private fun translationProvider() = if (translationOnlineAllowed()) prefs.translateService else "offline"
+
+    private fun translationCopy(value: String) {
+        if (!translationOnlineAllowed() || Sensitive.code(value)) return toast("Copy is disabled in private mode")
+        runCatching {
+            val clip = android.content.ClipData.newPlainText("Translation", value)
+            if (Build.VERSION.SDK_INT >= 33) clip.description.extras = android.os.PersistableBundle().apply {
+                putBoolean("android.content.extra.IS_SENSITIVE", true)
+            }
+            getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(clip)
+                ?: throw IllegalStateException()
+        }.onSuccess { toast("Translation copied. Paste it in your app.") }.onFailure { toast("Could not copy the translation") }
+    }
+
     private fun openTranslate() {
         val deck = deck ?: return
-        if (private || editorMode.numeric || locked) return toast("Translation is unavailable in private fields")
+        if (!translationAllowed()) return toast("Translation is unavailable in this type of field")
         val outer = currentInputConnection ?: return
         val chosen = runCatching { outer.getSelectedText(0)?.toString() }.getOrNull()?.takeIf(String::isNotBlank)
         if (chosen != null) {
-            val piece = readPiece() ?: return toast("This app does not expose the selected text.")
-            return openTranslationReview(piece)
+            if (chosen.length > MAX_PIECE || Sensitive.code(chosen)) return toast("Select ordinary text up to $MAX_PIECE characters")
+            return openTranslationReview(Piece(chosen, true, 0))
         }
-        val copied = if (private || prefs.incognito) null else clipboard.justCopied()?.text
+        if (selected) return toast("This app does not expose selected text. Deselect it to compose a translation.")
+        val copied = if (translationOnlineAllowed() && !private) clipboard.justCopied()?.text else null
         closeInner()
         deck.bar.open = false
         deck.showKeys()
         lateinit var bar: TranslateBar
-        val owner = session
-        fun active() = owner == session && currentInputConnection === outer && !locked && translating != null && bar.isAttachedToWindow
+        lateinit var field: InnerField
+        val preview = TranslationPreview()
+        var owner = -1
+        var busy: TranslationRequest? = null
+        var modelDownload = false
+        fun active() = owner == session && inner === field && translationAllowed() && translating != null && bar.isAttachedToWindow
+        fun key() = TranslationRequest(field.value, prefs.translateFrom, prefs.translateTo, translationProvider())
+        fun invalidate() {
+            translation++
+            busy = null
+            preview.clear()
+            bar.ready(false)
+        }
 
-        fun fail(problem: Throwable, again: () -> Unit) {
-            val failedAt = translation
-            if (problem !is NeedsDownload) return bar.say((problem as? NetError)?.message ?: "The translation did not work.", "Try again", again)
-            val size = (problem.bytes / 1_000_000).coerceAtLeast(1)
-            bar.say("Private translation needs a one-time download of $size MB. It then works without internet.", "Download") {
-                bar.say("Starting the download\u2026")
+        fun fail(problem: Throwable, retry: () -> Unit) {
+            val ticket = translation
+            val pairs = when (problem) { is NeedsDownload -> problem.pairs; is NeedsRepair -> problem.pairs; else -> null }
+            if (pairs == null) {
+                bar.say((problem as? NetError)?.message ?: "Translation failed. Your text is still here.", "Retry", retry)
+                return
+            }
+            val repair = problem is NeedsRepair
+            val detail = if (repair) "The offline model could not load. Repair its files and try again." else
+                "One-time offline language download: ${((problem as NeedsDownload).bytes / 1_000_000).coerceAtLeast(1)} MB."
+            bar.say(detail, if (repair) "Repair" else "Download") {
+                if (!active() || ticket != translation || modelDownload) return@say
+                modelDownload = true
+                bar.say(if (repair) "Repairing model…" else "Downloading model…")
                 worker(downloads) {
                     var shown = -1
-                    val outcome = runCatching { translator.models.download(problem.pairs) { p -> if (p != shown) { shown = p; main.post { bar.say("Downloading\u2026 $p%") } } } }
-                    main.post { if (failedAt != translation || !active()) return@post; outcome.onSuccess { bar.say(null); again() }.onFailure { fail(it, again) } }
+                    fun progress(p: Int) { if (p != shown) { shown = p; main.post {
+                        if (ticket == translation && active()) bar.say("Downloading… $p%")
+                    } } }
+                    val outcome = runCatching {
+                        // The user explicitly requested reusable language files.
+                        // Allow this download to finish if the draft changes.
+                        val stopped = { Thread.currentThread().isInterrupted }
+                        if (repair) translator.models.repair(pairs, stopped, ::progress)
+                        else translator.models.download(pairs, stopped, ::progress)
+                    }
+                    main.post {
+                        if (!active()) return@post
+                        modelDownload = false
+                        if (ticket != translation) { translating?.run(); return@post }
+                        outcome.onSuccess { retry() }.onFailure { fail(it, retry) }
+                    }
                 }
             }
         }
 
-        fun run(text: String, from: String, to: String, show: (String) -> Unit) {
+        fun run(request: TranslationRequest, show: (String) -> Unit) {
+            if (!active() || modelDownload || busy == request) return
             val ticket = ++translation
-            if (Sensitive.code(text)) return bar.say("Translation paused for a possible private code.")
+            if (request.text.isBlank()) { bar.say(null); return }
+            if (request.text.length > MAX_PIECE) { bar.say("Translate up to $MAX_PIECE characters at a time."); return }
+            if (Sensitive.code(request.text)) { bar.say("Translation paused for a possible private code."); return }
+            busy = request
+            bar.say("Translating…")
             worker(helper) {
                 if (ticket != translation) return@worker
-                val outcome = runCatching { translator.translate(text, from, to) }
+                val outcome = runCatching { translator.translate(request.text, request.from, request.to, allowOnline = request.service != "offline") }
                 main.post {
                     if (ticket != translation || !active()) return@post
-                    outcome.onSuccess { bar.say(null); show(it) }.onFailure { fail(it) { if (ticket == translation && active()) run(text, from, to, show) } }
+                    busy = null
+                    outcome.onSuccess { value ->
+                        if (value.isBlank()) bar.say("No translation was returned. Your text is unchanged.", "Retry") { run(request, show) }
+                        else show(value)
+                    }.onFailure { problem -> fail(problem) { if (active() && ticket == translation) run(request, show) } }
                 }
             }
         }
 
-        val field = InnerField(deck.ui, "Type here to translate") {
-            translation++
-            translating?.let { job ->
-                main.removeCallbacks(job)
-                // Wait a little longer for paid services, so half a word is never sent.
-                main.postDelayed(job, if (prefs.translateService == "offline") 90 else 550)
+        fun present(request: TranslationRequest, value: String) {
+            if (request != key() || !preview.accept(request, value)) return
+            bar.ready(true)
+            bar.say(value, "Insert") {
+                if (!active() || request != key()) return@say
+                // See finish(): this same result is committed once, never used to compose
+                // provisional text in the receiving app.
+                onInnerEnter?.invoke()
+            }
+        }
+
+        val job = Runnable {
+            if (!active() || modelDownload) return@Runnable
+            val request = key()
+            if (request.text.isBlank()) bar.say(null)
+            else if (request.service == "offline") run(request) { present(request, it) }
+            else bar.say("Tap the check button to use the selected online translation service.")
+        }
+        field = InnerField(deck.ui, "Type here to translate") {
+            invalidate()
+            translating?.let { pending ->
+                main.removeCallbacks(pending)
+                main.postDelayed(pending, 350L)
             }
         }
         trackCaret(field)
-        val job = Runnable {
-            val text = field.value
-            if (text.isBlank()) { translation++; outer.setComposingText("", 1) } else run(text, prefs.translateFrom, prefs.translateTo) { outer.setComposingText(it, 1) }
-        }
         fun finish() {
+            if (!active()) return
             commitWord(correct = false)
-            outer.finishComposingText()
-            translation++
-            field.set("")
+            main.removeCallbacks(job)
+            val request = key()
+            if (request.text.isBlank()) { bar.say("Type something to translate."); return }
+            val value = preview.value(request)
+            if (value == null) {
+                run(request) { present(request, it) }
+                return
+            }
+            // Resolve the active connection only at the explicit user action.
+            // Android can replace the proxy without changing the current editor session.
+            val target = currentInputConnection ?: return
+            if (preview.insert(request) { target.commitText(it, 1) }) {
+                invalidate()
+                field.set("")
+                main.removeCallbacks(job)
+                bar.say("Translation inserted")
+                refresh()
+            } else {
+                bar.ready(true)
+                if (translationOnlineAllowed()) bar.say("This app did not accept the translation. Your draft is kept.", "Copy") { translationCopy(value) }
+                else bar.say("This app did not accept the translation. Your draft is kept; tap check to retry.")
+            }
+        }
+        fun changedLanguages() {
+            invalidate()
+            bar.languages(prefs.translateFrom, prefs.translateTo)
+            main.removeCallbacks(job)
+            job.run()
         }
         fun pick(from: Boolean) {
             commitWord(correct = false)
+            main.removeCallbacks(job)
             deck.showPanel(languagePanel(deck.ui, if (from) "Translate from" else "Translate to", Tongues.all.map(Tongue::code), if (from) prefs.translateFrom else prefs.translateTo, Tongues::name, {
-                if (prefs.translateService != "offline" || it == "en" || translator.models.installed(if (it == "en-hi") "hi" else it)) "" else "Download"
+                val code = if (it == "en-hi") "hi" else it
+                when {
+                    translationProvider() != "offline" || code == "en" -> ""
+                    !translator.models.offered(code) -> "Online only"
+                    translator.models.installed(code) -> "Offline ready"
+                    else -> "Download"
+                }
             }) { code ->
                 val other = if (from) prefs.translateTo else prefs.translateFrom
-                // Picking the same language twice swaps the two.
                 if (code == other) { if (from) prefs.translateTo = prefs.translateFrom else prefs.translateFrom = prefs.translateTo }
                 if (from) prefs.translateFrom = code else prefs.translateTo = code
-                bar.languages(prefs.translateFrom, prefs.translateTo)
                 deck.showKeys()
-                job.run()
+                changedLanguages()
             })
         }
         bar = TranslateBar(deck.ui, field, ::pick, {
+            commitWord(correct = false)
             val from = prefs.translateFrom
             prefs.translateFrom = prefs.translateTo
             prefs.translateTo = from
-            bar.languages(prefs.translateFrom, prefs.translateTo)
-            commitWord(correct = false)
-            job.run()
+            changedLanguages()
         }, { commitWord(correct = false); closeInner(); deck.showKeys(); refresh() }, ::finish)
         bar.languages(prefs.translateFrom, prefs.translateTo)
         translating = job
         attach(field, bar) { finish() }
-        if (copied != null) {
-            // Someone else's message goes the other way: into the language the user writes in.
-            bar.say("\u201C${copied.take(80).replace('\n', ' ')}\u201D", "Read") {
-                bar.say("Translating\u2026")
-                run(copied.take(MAX_PIECE), Tongues.byLetters(copied) ?: prefs.translateTo, prefs.translateFrom) { text -> bar.say(text, "Close") { bar.say(null) } }
+        owner = session
+        if (copied != null && copied.isNotBlank() && !Sensitive.code(copied)) {
+            bar.say("Translate recently copied text?", "Read") {
+                field.set(copied.take(MAX_PIECE))
             }
-        }
+        } else if (translationProvider() != "offline") bar.say("Text is sent only when you tap the check button.")
     }
 
-    /** Explicit preview for selected text. Network providers are still opt-in in settings. */
+    /** Exact selected-text replacement, with model download and a copy fallback. */
     private fun openTranslationReview(piece: Piece) {
         val deck = deck ?: return
         val owner = session
         val from = prefs.translateFrom
         val to = prefs.translateTo
+        val provider = translationProvider()
         var translated = ""
         lateinit var panel: GrammarPanel
+        fun visible() = owner == session && panel.isAttachedToWindow && translationAllowed() && translationProvider() == provider
         panel = GrammarPanel(deck.ui, {
-            if (owner == session && panel.isAttachedToWindow && replace(piece, piece.text, translated)) panel.applied()
-            else panel.message("Text changed", "Select it again before translating.")
+            if (visible() && translated.isNotBlank() && runCatching { replace(piece, piece.text, translated, translationEdit = true) }.getOrDefault(false)) panel.applied()
+            else if (visible() && translationOnlineAllowed()) panel.message("Translation not inserted", "The selection changed or this app rejected the write.", "Copy") { translationCopy(translated) }
+            else if (visible()) panel.message("Translation not inserted", "Select the original text again and retry.")
         }, {
-            if (owner == session && panel.isAttachedToWindow && replace(piece, translated, piece.text)) leavePanel()
-            else panel.message("Text changed", "Undo was not applied.")
+            if (visible() && runCatching { replace(piece, translated, piece.text, translationEdit = true) }.getOrDefault(false)) leavePanel()
+            else if (visible()) panel.message("Text changed", "Undo was not applied.")
         }, ::leavePanel, mode = "Translation")
         deck.bar.open = true
         deck.bar.current = Tool.TRANSLATE
         deck.showPanel(panel, tall = true)
-        fun visible() = owner == session && panel.isAttachedToWindow && !private
+        var busy = false
         fun run() {
+            if (!visible() || busy) return
+            busy = true
+            panel.message("Translating…", "Your original text is unchanged.")
             worker(helper) {
-                val result = runCatching { translator.translate(piece.text, from, to) }
+                val result = runCatching { translator.translate(piece.text, from, to, allowOnline = provider != "offline") }
                 main.post {
                     if (!visible()) return@post
+                    busy = false
                     result.onSuccess { value ->
                         translated = value
                         panel.show(Change.between(piece.text, value), listOf("${Tongues.name(from)} → ${Tongues.name(to)}"))
                     }.onFailure { problem ->
-                        if (problem is NeedsDownload) {
-                            panel.message("Language download needed", "Download the language in Settings → Tools → Offline, then try again.")
-                        } else panel.message("Translation unavailable", (problem as? NetError)?.message ?: "Nothing was changed.")
+                        val pairs = when (problem) { is NeedsDownload -> problem.pairs; is NeedsRepair -> problem.pairs; else -> null }
+                        if (pairs == null) panel.message("Translation unavailable", (problem as? NetError)?.message ?: "Nothing was changed.", "Retry", ::run)
+                        else {
+                            val repair = problem is NeedsRepair
+                            panel.message(if (repair) "Repair offline model" else "Language download needed",
+                                "Download verified model files to translate on your device.", if (repair) "Repair" else "Download") {
+                                if (!visible() || busy) return@message
+                                busy = true
+                                panel.message("Downloading…", "Keep the keyboard open until the model is ready.")
+                                worker(downloads) {
+                                    val result = runCatching {
+                                        if (repair) translator.models.repair(pairs, onProgress = {})
+                                        else translator.models.download(pairs, onProgress = {})
+                                    }
+                                    main.post {
+                                        if (!visible()) return@post
+                                        busy = false
+                                        result.onSuccess { run() }.onFailure {
+                                            panel.message("Download failed", "Check your internet connection and free storage.", "Retry", ::run)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
-        run()
+        if (provider == "offline") run()
+        else panel.message("Translate selection?", "This uses your selected online translation service.", "Translate", ::run)
     }
 
     // Voice ---------------------------------------------------------------------
@@ -1775,34 +2065,110 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         show("Writing tools · On this device", *items.toTypedArray())
     }
 
-    private fun sendReaction(face: String, animated: Boolean, alive: () -> Boolean, failed: () -> Unit) {
+    private fun sendReaction(face: String, animated: Boolean, alive: () -> Boolean, failed: () -> Unit) =
+        sendMedia(if (animated) "image/gif" else "image/png", if (animated) "GIF reaction" else "Sticker", null, alive, failed) {
+            com.onewave.onekey.panels.Reactions.create(applicationContext, face, animated)
+        }
+
+    /** Attach the actual media file, never replace it with an emoji. Text-only hosts can use Android Share. */
+    private fun sendMedia(mime: String, label: String, source: Uri?, alive: () -> Boolean, failed: () -> Unit, build: () -> Uri) {
         val connection = currentInputConnection ?: return failed()
         val info = currentInputEditorInfo ?: return failed()
-        val mime = if (animated) "image/gif" else "image/png"
         val accepts = androidx.core.view.inputmethod.EditorInfoCompat.getContentMimeTypes(info)
             .any { android.content.ClipDescription.compareMimeTypes(mime, it) }
-        if (!accepts) {
-            if (alive()) {
-                closeInner()
-                currentInputConnection?.commitText(face, 1)
-                leavePanel()
-            }
-            return
-        }
         worker(downloads) {
-            val uri = runCatching { com.onewave.onekey.panels.Reactions.create(applicationContext, face, animated) }.getOrNull()
+            val uri = runCatching(build).getOrNull()
             main.post {
                 if (!alive() || password || connection !== currentInputConnection) return@post
-                val ok = runCatching {
-                    val content = androidx.core.view.inputmethod.InputContentInfoCompat(requireNotNull(uri),
-                        android.content.ClipDescription(if (animated) "GIF reaction" else "Sticker", arrayOf(mime)), null)
+                if (uri == null) { failed(); toast("Could not prepare the attachment"); return@post }
+                val inserted = accepts && runCatching {
+                    val content = androidx.core.view.inputmethod.InputContentInfoCompat(uri,
+                        android.content.ClipDescription(label, arrayOf(mime)), source)
                     androidx.core.view.inputmethod.InputConnectionCompat.commitContent(connection, info, content,
                         androidx.core.view.inputmethod.InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null)
-                }.getOrNull()
-                if (ok == true) { closeInner(); leavePanel() }
-                else { failed(); toast("This app could not insert the image") }
+                }.getOrDefault(false)
+                if (inserted) { closeInner(); leavePanel(); return@post }
+                // Only an explicit reaction tap reaches here. No automatic send or recipient selection.
+                val share = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply {
+                        clipData = android.content.ClipData.newUri(contentResolver, label, uri)
+                        source?.let { putExtra(Intent.EXTRA_TEXT, it.toString()) }
+                    }
+                runCatching {
+                    startActivity(Intent.createChooser(share, "Share $label").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    closeInner()
+                    leavePanel()
+                }.onFailure { failed(); toast("This app cannot insert the image. Try a messaging app that accepts attachments.") }
             }
         }
+    }
+
+    private val mediaWorker = steadyWorker("open-gifs")
+    private var mediaSearchTask: java.util.concurrent.Future<*>? = null
+
+    private fun openOpenGifs() {
+        if (locked || editorMode.noWords || editorMode.literal || prefs.incognito) return toast("Online GIF search is off in private fields")
+        val d = deck ?: return
+        val ui = d.ui
+        val status = ui.text("Search public-domain and CC0 GIFs. Only a submitted search term goes to Wikimedia Commons.", 12, ui.theme.hint)
+        val results = ui.row()
+        val strip = android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(results, WRAP, MATCH) }
+        val extra = ui.column(status.sized(MATCH, WRAP), strip.sized(MATCH, ui.px(88)))
+        var field: InnerField? = null
+        var owner = -1
+        var epoch = 0
+        var sending = false
+        fun active(ticket: Int) = owner == session && ticket == epoch && field === inner && extra.isAttachedToWindow &&
+            !locked && !editorMode.noWords && !editorMode.literal && !prefs.incognito
+        fun search() {
+            val query = field?.value?.trim().orEmpty()
+            if (query.isBlank() || query.length > 80 || Sensitive.code(query)) {
+                status.text = "Enter a short, non-private GIF search term."
+                return
+            }
+            mediaSearchTask?.cancel(true)
+            val ticket = ++epoch
+            results.removeAllViews()
+            status.text = "Searching the open GIF library…"
+            sending = false
+            mediaSearchTask = mediaWorker.submit {
+                val outcome = runCatching { com.onewave.onekey.net.OpenGifs.search(query) }
+                val listed = outcome.getOrNull()
+                if (listed == null) {
+                    main.post { if (active(ticket)) status.text = "Could not reach Wikimedia Commons. Try again or use offline GIFs." }
+                    return@submit
+                }
+                var loaded = 0
+                for (result in listed) {
+                    if (Thread.currentThread().isInterrupted || loaded >= 6) break
+                    val file = runCatching { com.onewave.onekey.net.OpenGifs.fetch(applicationContext, result) }.getOrNull() ?: continue
+                    loaded++
+                    main.post {
+                        if (!active(ticket)) return@post
+                        val tile = com.onewave.onekey.panels.ReactionPreview(ui, result.title, true, file) {
+                            if (!sending && active(ticket)) {
+                                sending = true
+                                sendMedia("image/gif", result.title, Uri.parse(result.source), { active(ticket) }, { sending = false }) {
+                                    com.onewave.onekey.net.OpenGifs.uri(applicationContext, file)
+                                }
+                            }
+                        }
+                        results.addView(ui.column(tile.sized(ui.px(100), ui.px(64)),
+                            ui.oneLine(ui.text(result.licence, 11, ui.theme.hint)).sized(ui.px(100), ui.px(20))).sized(WRAP, MATCH, margin = ui.px(3)))
+                        status.text = "Wikimedia Commons · tap a GIF to attach or share"
+                    }
+                }
+                val count = loaded
+                main.post { if (active(ticket) && count == 0) status.text = "No suitable open-licence animations. Try another term or use offline GIFs." }
+            }
+        }
+        field = openInner("Search open GIFs, then tap ✓", extra, {
+            epoch++
+            mediaSearchTask?.cancel(true)
+            results.removeAllViews()
+            status.text = "Tap ✓ to search Wikimedia Commons."
+        }, { search() })
+        owner = session
     }
 
     private fun openMediaSearch(animated: Boolean) {
@@ -1814,13 +2180,13 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             val found = com.onewave.onekey.panels.Reactions.search(query)
             val strip = ui.row()
             found.forEach { face ->
-                strip.addView(ui.chip(face) {
+                strip.addView(com.onewave.onekey.panels.ReactionPreview(ui, face, animated) {
                     if (!sending) {
                         sending = true
                         val ticket = session
                         sendReaction(face, animated, { ticket == session && results.isAttachedToWindow && inner != null }, { sending = false })
                     }
-                }.apply { textSize = 29f; setPadding(0,0,0,0) }.sized(ui.px(57), ui.px(57), margin = ui.px(2)))
+                }.sized(ui.px(76), ui.px(57), margin = ui.px(2)))
             }
             results.removeAllViews()
             if (found.isEmpty()) results.addView(ui.text("No matching offline reactions", 13, ui.theme.hint).apply {
@@ -1856,22 +2222,24 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             ui.chip("Stickers", !animated) { if (animated) openMedia(false) }.apply { setPadding(0, 0, 0, 0) }.sized(0, ui.px(42), 1.2f, ui.px(2))
         ).sized(MATCH, ui.px(48)))
         val detail = if (accepts) "Offline $title · Tap a reaction to send"
-            else "This app accepts text only. Tap a reaction to insert its emoji."
+            else "This app accepts text only. Tap a reaction to share the image via Android."
         group.addView(ui.row(
             ui.text(detail, 12, ui.theme.hint).apply { setPadding(ui.px(6), ui.px(3), ui.px(6), ui.px(5)) }.sized(0, WRAP, 1f),
             ui.iconButton(Icon.SEARCH, "Search reactions") { openMediaSearch(animated) }.sized(ui.px(44), ui.px(40))
         ))
+        if (animated && !prefs.incognito && !editorMode.noWords && !editorMode.literal)
+            group.addView(ui.chip("Search open GIF library ↗") { openOpenGifs() }.sized(MATCH, ui.px(36), margin = ui.px(2)))
         val grid = ui.column()
         val started = session
         var sending = false
         for (row in com.onewave.onekey.panels.Reactions.faces.chunked(5)) {
             val line = ui.row()
-            for (face in row) line.addView(ui.chip(face) {
+            for (face in row) line.addView(com.onewave.onekey.panels.ReactionPreview(ui, face, animated) {
                 if (!sending) {
                     sending = true
                     sendReaction(face, animated, { started == session && group.isAttachedToWindow }, { sending = false })
                 }
-            }.apply { textSize = 26f; setPadding(0, 0, 0, 0) }.sized(0, ui.px(56), 1f, ui.px(2)))
+            }.sized(0, ui.px(62), 1f, ui.px(2)))
             grid.addView(line)
         }
         group.addView(android.widget.ScrollView(this).apply {
@@ -1905,6 +2273,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             "Grammar · Quick Fix" to Tool.GRAMMAR, "Writing · Rewrite and polish" to Tool.WRITE,
             "Translate" to Tool.TRANSLATE, "Clipboard history" to Tool.CLIPBOARD, "Dictation" to Tool.VOICE,
             "GIF reactions" to Tool.GIF, "Emoji and symbols" to Tool.EMOJI,
+            "Markdown · Bold, lists, tables and links" to Tool.MARKDOWN,
             "Create snippet · Quicklinks" to Tool.SHORTCUTS, "Keyboard colours" to Tool.THEME
         )
         val scroller = android.widget.ScrollView(this).apply {
@@ -1938,6 +2307,33 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                     .onFailure { toast("No browser is installed") }
             }
         }
+    }
+
+    private fun openClipboardSearch() {
+        if (!clipboardAllowed()) return
+        val saved = clipboard.all()
+        var owner = -1
+        val connection = currentInputConnection ?: return
+        val ui = deck?.ui ?: return
+        val results = ui.column()
+        val scroll = android.widget.ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(results) }
+        fun show(query: String) {
+            results.removeAllViews()
+            val found = saved.filter { it.text.contains(query.trim(), ignoreCase = true) }.take(20)
+            if (found.isEmpty()) results.addView(ui.text("No matching copies", 14, ui.theme.hint).sized(MATCH, ui.px(40)))
+            for (clip in found) results.addView(ui.chip((if (clip.pinned) "Pinned · " else "") + clip.text.replace('\n', ' ').take(90)) {
+                if (owner == session && connection === currentInputConnection && inner != null) {
+                    closeInner()
+                    if (clipboardAllowed() && clipboard.all().any { it.text == clip.text }) {
+                        connection.commitText(clip.text, 1)
+                        leavePanel()
+                    }
+                }
+            }.sized(MATCH, ui.px(42), margin = ui.px(2)))
+        }
+        if (openInner("Search saved copies", scroll, ::show) { closeInner(); onTool(Tool.CLIPBOARD) } == null) return
+        owner = session
+        show("")
     }
 
     private fun openEmojiSearch() {
@@ -2074,6 +2470,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     companion object {
         /** Settings run in the same app, so they can reach the keyboard directly. */
         private var running: OneKeyService? = null
+
+        fun resetTouchCalibration() { running?.touchProfile?.clear() }
 
         fun clearClipboard(context: android.content.Context) {
             val service = running

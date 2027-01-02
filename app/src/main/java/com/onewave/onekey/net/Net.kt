@@ -25,6 +25,34 @@ object Net {
     fun get(link: String, headers: Map<String, String> = emptyMap()): String = send(link, headers, null)
     fun post(link: String, headers: Map<String, String>, body: String): String = send(link, headers, body)
 
+    /** Explicit Commons requests only. No redirects, credentials, referrers or unbounded response. */
+    internal fun commons(link: String, host: String, limit: Int): ByteArray {
+        val url = URL(link)
+        require(url.protocol == "https" && url.host == host && url.userInfo == null &&
+            (url.port == -1 || url.port == 443) && host in setOf("commons.wikimedia.org", "upload.wikimedia.org"))
+        require(limit in 1..4_000_000)
+        val connection = open(link, 12_000)
+        try {
+            connection.instanceFollowRedirects = false
+            connection.setRequestProperty("User-Agent", "1-key Android keyboard (https://github.com/xskysharma/1-key)")
+            val status = connection.responseCode
+            if (status !in 200..299) throw NetError(reason(status))
+            if (connection.contentLengthLong > limit) throw NetError("The GIF is too large.")
+            return connection.inputStream.use { input ->
+                val out = ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                while (true) {
+                    if (Thread.currentThread().isInterrupted) throw NetError("Cancelled.")
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    if (out.size() + n > limit) throw NetError("The GIF is too large.")
+                    out.write(buffer, 0, n)
+                }
+                out.toByteArray()
+            }
+        } finally { connection.disconnect() }
+    }
+
     private fun send(link: String, headers: Map<String, String>, body: String?): String {
         val connection = open(link, 60_000)
         try {
