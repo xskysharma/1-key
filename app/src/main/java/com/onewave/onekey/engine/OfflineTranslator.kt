@@ -58,11 +58,14 @@ object OfflineTranslator {
         @Volatile var binder: IBinder? = null
         override fun onServiceConnected(name: ComponentName, service: IBinder) { binder = service; ready.countDown() }
         override fun onServiceDisconnected(name: ComponentName) { binder = null }
+        override fun onBindingDied(name: ComponentName) { binder = null; ready.countDown() }
+        override fun onNullBinding(name: ComponentName) { binder = null; ready.countDown() }
     }
     private var link: Link? = null
 
     @Synchronized
     fun translate(context: Context, folders: List<File>, text: String): String {
+        if (folders.isEmpty()) return text
         // A second try starts the process again if it has gone away.
         repeat(2) {
             val binder = connect(context) ?: return@repeat
@@ -71,8 +74,8 @@ object OfflineTranslator {
                 data.writeString(folders[0].path)
                 data.writeString(folders.getOrNull(1)?.path.orEmpty())
                 data.writeString(text)
-                binder.transact(TRANSLATE, data, reply, 0)
-                reply.readString()?.let { return it }
+                if (!binder.transact(TRANSLATE, data, reply, 0)) throw NetError("The translator did not respond.")
+                reply.readString()?.takeIf(String::isNotBlank)?.let { return it }
                 throw NetError("The translation did not work. Try downloading the language again.")
             } catch (e: DeadObjectException) {
                 close(context)
@@ -89,8 +92,8 @@ object OfflineTranslator {
         val fresh = Link()
         if (!context.bindService(Intent(context, TranslatorService::class.java), fresh, Context.BIND_AUTO_CREATE)) return null
         link = fresh
-        fresh.ready.await(6, TimeUnit.SECONDS)
-        return fresh.binder
+        fresh.ready.await(10, TimeUnit.SECONDS)
+        return fresh.binder.also { if (it == null) close(context) }
     }
 
     @Synchronized

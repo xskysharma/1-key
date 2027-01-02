@@ -73,7 +73,7 @@ class GrammarPanel(private val ui: Ui, private val onApply: () -> Unit, private 
             background = ui.glass(28, if (main) ui.theme.fill else ui.theme.specialKey, false)
         }.sized(0, ui.px(44), 1f, ui.px(3))
 
-    fun message(heading: String, text: String) {
+    fun message(heading: String, text: String, actionLabel: String? = null, action: (() -> Unit)? = null) {
         preview.visibility = View.GONE
         scroll.scrollTo(0, 0)
         original.visibility = View.GONE
@@ -84,7 +84,8 @@ class GrammarPanel(private val ui: Ui, private val onApply: () -> Unit, private 
         body.text = text
         notes.text = ""
         buttons.removeAllViews()
-        buttons.addView(button("Done", true, onClose))
+        if (actionLabel != null && action != null) buttons.addView(button(actionLabel, true, action))
+        buttons.addView(button("Done", action == null, onClose))
     }
 
     fun show(changes: List<Change>, reasons: List<String>) {

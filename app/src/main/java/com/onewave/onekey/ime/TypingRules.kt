@@ -5,6 +5,7 @@ import android.text.InputType
 /** Outer editor rules stay intact while search or translation has its own cursor. */
 internal data class FieldMode(val type: Int, val password: Boolean, val literal: Boolean, val noWords: Boolean) {
     val numeric get() = type == InputType.TYPE_CLASS_NUMBER || type == InputType.TYPE_CLASS_PHONE || type == InputType.TYPE_CLASS_DATETIME
+    val translationText get() = type == InputType.TYPE_CLASS_TEXT && !password && !literal
 
     companion object {
         fun from(input: Int, hint: String = "", compatible: Boolean = false): FieldMode {
@@ -258,4 +259,25 @@ internal object InstantEnglish {
 internal object UpdatePrompt {
     fun snoozed(version: String, later: String, until: Long, now: Long) =
         version == later && until > now
+}
+
+/** A translation belongs to the exact draft, language direction and provider.
+ * It must survive a rejected editor write so the user can retry or copy it. */
+internal data class TranslationRequest(val text: String, val from: String, val to: String, val service: String)
+
+internal class TranslationPreview {
+    private var ready: Pair<TranslationRequest, String>? = null
+    fun clear() { ready = null }
+    fun accept(request: TranslationRequest, value: String): Boolean {
+        if (request.text.isBlank() || value.isBlank()) return false
+        ready = request to value
+        return true
+    }
+    fun value(request: TranslationRequest): String? = ready?.takeIf { it.first == request }?.second
+    fun insert(request: TranslationRequest, write: (String) -> Boolean): Boolean {
+        val text = value(request) ?: return false
+        if (!runCatching { write(text) }.getOrDefault(false)) return false
+        clear()
+        return true
+    }
 }

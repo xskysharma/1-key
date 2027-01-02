@@ -28,6 +28,7 @@ import com.onewave.onekey.engine.Grammar
 import com.onewave.onekey.engine.Hangul
 import com.onewave.onekey.engine.Roman
 import com.onewave.onekey.engine.NeedsDownload
+import com.onewave.onekey.engine.NeedsRepair
 import com.onewave.onekey.engine.OfflineTranslator
 import com.onewave.onekey.engine.Readings
 import com.onewave.onekey.engine.Telex
@@ -171,7 +172,10 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         undo = null
         inner = null
         onInnerEnter = null
+        translating?.let(main::removeCallbacks)
         translating = null
+        translation++
+        deck?.showField(null)
         currentInputConnection?.finishComposingText()
         deck?.bar?.open = false
         deck?.showKeys()
@@ -1436,9 +1440,9 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     /** Swap [old] for [new], but only if the field still holds what was read. */
-    private fun replace(piece: Piece, old: String, new: String): Boolean {
+    private fun replace(piece: Piece, old: String, new: String, translationEdit: Boolean = false): Boolean {
         val ic = currentInputConnection ?: return false
-        if (private) return false
+        if (private && !(translationEdit && translationAllowed())) return false
         if (piece.start < 0) {
             if (!ic.getSelectedText(0).isNullOrEmpty() || ic.getTextBeforeCursor(old.length, 0)?.toString() != old) return false
             ic.beginBatchEdit()
@@ -1599,7 +1603,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         dropWord()
         inner = null
         onInnerEnter = null
-        translating?.let { translating = null; main.removeCallbacks(it); currentInputConnection?.finishComposingText(); worker(helper) { OfflineTranslator.close(applicationContext) } }
+        translating?.let { translating = null; main.removeCallbacks(it); worker(helper) { OfflineTranslator.close(applicationContext) } }
         deck?.showField(null)
         resetEditing()
         if (!restore) return
@@ -1623,149 +1627,274 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
 
     private fun worker(on: java.util.concurrent.ExecutorService, job: () -> Unit) { runCatching { on.execute(job) } }
 
+    /** NO_SUGGESTIONS is common in chat/web editors and is not a password.
+     * Translation is an explicit tool, never allowed in password, address or numeric fields. */
+    private fun translationAllowed() = clipboardEditor && !locked && editorMode.translationText && currentInputConnection != null
+
+    private fun translationOnlineAllowed() = translationAllowed() && !prefs.incognito &&
+        (currentInputEditorInfo?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0
+
+    private fun translationProvider() = if (translationOnlineAllowed()) prefs.translateService else "offline"
+
+    private fun translationCopy(value: String) {
+        if (!translationOnlineAllowed() || Sensitive.code(value)) return toast("Copy is disabled in private mode")
+        runCatching {
+            val clip = android.content.ClipData.newPlainText("Translation", value)
+            if (Build.VERSION.SDK_INT >= 33) clip.description.extras = android.os.PersistableBundle().apply {
+                putBoolean("android.content.extra.IS_SENSITIVE", true)
+            }
+            getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(clip)
+                ?: throw IllegalStateException()
+        }.onSuccess { toast("Translation copied. Paste it in your app.") }.onFailure { toast("Could not copy the translation") }
+    }
+
     private fun openTranslate() {
         val deck = deck ?: return
-        if (private || editorMode.numeric || locked) return toast("Translation is unavailable in private fields")
+        if (!translationAllowed()) return toast("Translation is unavailable in this type of field")
         val outer = currentInputConnection ?: return
         val chosen = runCatching { outer.getSelectedText(0)?.toString() }.getOrNull()?.takeIf(String::isNotBlank)
         if (chosen != null) {
-            val piece = readPiece() ?: return toast("This app does not expose the selected text.")
-            return openTranslationReview(piece)
+            if (chosen.length > MAX_PIECE || Sensitive.code(chosen)) return toast("Select ordinary text up to $MAX_PIECE characters")
+            return openTranslationReview(Piece(chosen, true, 0))
         }
-        val copied = if (private || prefs.incognito) null else clipboard.justCopied()?.text
+        if (selected) return toast("This app does not expose selected text. Deselect it to compose a translation.")
+        val copied = if (translationOnlineAllowed() && !private) clipboard.justCopied()?.text else null
         closeInner()
         deck.bar.open = false
         deck.showKeys()
         lateinit var bar: TranslateBar
+        lateinit var field: InnerField
+        val preview = TranslationPreview()
         var owner = -1
-        fun active() = owner == session && currentInputConnection === outer && !locked && translating != null && bar.isAttachedToWindow
+        var busy: TranslationRequest? = null
+        var modelDownload = false
+        fun active() = owner == session && inner === field && translationAllowed() && translating != null && bar.isAttachedToWindow
+        fun key() = TranslationRequest(field.value, prefs.translateFrom, prefs.translateTo, translationProvider())
+        fun invalidate() {
+            translation++
+            busy = null
+            preview.clear()
+            bar.ready(false)
+        }
 
-        fun fail(problem: Throwable, again: () -> Unit) {
-            val failedAt = translation
-            if (problem !is NeedsDownload) return bar.say((problem as? NetError)?.message ?: "The translation did not work.", "Try again", again)
-            val size = (problem.bytes / 1_000_000).coerceAtLeast(1)
-            bar.say("Private translation needs a one-time download of $size MB. It then works without internet.", "Download") {
-                bar.say("Starting the download\u2026")
+        fun fail(problem: Throwable, retry: () -> Unit) {
+            val ticket = translation
+            val pairs = when (problem) { is NeedsDownload -> problem.pairs; is NeedsRepair -> problem.pairs; else -> null }
+            if (pairs == null) {
+                bar.say((problem as? NetError)?.message ?: "Translation failed. Your text is still here.", "Retry", retry)
+                return
+            }
+            val repair = problem is NeedsRepair
+            val detail = if (repair) "The offline model could not load. Repair its files and try again." else
+                "One-time offline language download: ${((problem as NeedsDownload).bytes / 1_000_000).coerceAtLeast(1)} MB."
+            bar.say(detail, if (repair) "Repair" else "Download") {
+                if (!active() || ticket != translation || modelDownload) return@say
+                modelDownload = true
+                bar.say(if (repair) "Repairing model…" else "Downloading model…")
                 worker(downloads) {
                     var shown = -1
-                    val outcome = runCatching { translator.models.download(problem.pairs) { p -> if (p != shown) { shown = p; main.post { if (failedAt == translation && active()) bar.say("Downloading\u2026 $p%") } } } }
-                    main.post { if (failedAt != translation || !active()) return@post; outcome.onSuccess { bar.say(null); again() }.onFailure { fail(it, again) } }
+                    fun progress(p: Int) { if (p != shown) { shown = p; main.post {
+                        if (ticket == translation && active()) bar.say("Downloading… $p%")
+                    } } }
+                    val outcome = runCatching {
+                        // The user explicitly requested reusable language files.
+                        // Allow this download to finish if the draft changes.
+                        val stopped = { Thread.currentThread().isInterrupted }
+                        if (repair) translator.models.repair(pairs, stopped, ::progress)
+                        else translator.models.download(pairs, stopped, ::progress)
+                    }
+                    main.post {
+                        if (!active()) return@post
+                        modelDownload = false
+                        if (ticket != translation) { translating?.run(); return@post }
+                        outcome.onSuccess { retry() }.onFailure { fail(it, retry) }
+                    }
                 }
             }
         }
 
-        fun run(text: String, from: String, to: String, show: (String) -> Unit) {
+        fun run(request: TranslationRequest, show: (String) -> Unit) {
+            if (!active() || modelDownload || busy == request) return
             val ticket = ++translation
-            if (Sensitive.code(text)) return bar.say("Translation paused for a possible private code.")
+            if (request.text.isBlank()) { bar.say(null); return }
+            if (request.text.length > MAX_PIECE) { bar.say("Translate up to $MAX_PIECE characters at a time."); return }
+            if (Sensitive.code(request.text)) { bar.say("Translation paused for a possible private code."); return }
+            busy = request
+            bar.say("Translating…")
             worker(helper) {
                 if (ticket != translation) return@worker
-                val outcome = runCatching { translator.translate(text, from, to) }
+                val outcome = runCatching { translator.translate(request.text, request.from, request.to, allowOnline = request.service != "offline") }
                 main.post {
                     if (ticket != translation || !active()) return@post
-                    outcome.onSuccess { bar.say(null); show(it) }.onFailure { fail(it) { if (ticket == translation && active()) run(text, from, to, show) } }
+                    busy = null
+                    outcome.onSuccess { value ->
+                        if (value.isBlank()) bar.say("No translation was returned. Your text is unchanged.", "Retry") { run(request, show) }
+                        else show(value)
+                    }.onFailure { problem -> fail(problem) { if (active() && ticket == translation) run(request, show) } }
                 }
             }
         }
 
-        val field = InnerField(deck.ui, "Type here to translate") {
-            translation++
-            translating?.let { job ->
-                main.removeCallbacks(job)
-                // Wait a little longer for paid services, so half a word is never sent.
-                main.postDelayed(job, if (prefs.translateService == "offline") 90 else 550)
+        fun present(request: TranslationRequest, value: String) {
+            if (request != key() || !preview.accept(request, value)) return
+            bar.ready(true)
+            bar.say(value, "Insert") {
+                if (!active() || request != key()) return@say
+                // See finish(): this same result is committed once, never used to compose
+                // provisional text in the receiving app.
+                onInnerEnter?.invoke()
+            }
+        }
+
+        val job = Runnable {
+            if (!active() || modelDownload) return@Runnable
+            val request = key()
+            if (request.text.isBlank()) bar.say(null)
+            else if (request.service == "offline") run(request) { present(request, it) }
+            else bar.say("Tap the check button to use the selected online translation service.")
+        }
+        field = InnerField(deck.ui, "Type here to translate") {
+            invalidate()
+            translating?.let { pending ->
+                main.removeCallbacks(pending)
+                main.postDelayed(pending, 350L)
             }
         }
         trackCaret(field)
-        val job = Runnable {
-            val text = field.value
-            if (text.isBlank()) { translation++; outer.setComposingText("", 1) } else run(text, prefs.translateFrom, prefs.translateTo) { outer.setComposingText(it, 1) }
-        }
         fun finish() {
+            if (!active()) return
             commitWord(correct = false)
             main.removeCallbacks(job)
-            val latest = field.value
-            if (latest.isBlank()) return
-            // Do not clear the draft until the exact latest text succeeds, including model downloads.
-            run(latest, prefs.translateFrom, prefs.translateTo) { value ->
-                if (field.value != latest || !active()) return@run
-                outer.commitText(value, 1)
-                translation++
+            val request = key()
+            if (request.text.isBlank()) { bar.say("Type something to translate."); return }
+            val value = preview.value(request)
+            if (value == null) {
+                run(request) { present(request, it) }
+                return
+            }
+            // Resolve the active connection only at the explicit user action.
+            // Android can replace the proxy without changing the current editor session.
+            val target = currentInputConnection ?: return
+            if (preview.insert(request) { target.commitText(it, 1) }) {
+                invalidate()
                 field.set("")
                 main.removeCallbacks(job)
+                bar.say("Translation inserted")
                 refresh()
+            } else {
+                bar.ready(true)
+                if (translationOnlineAllowed()) bar.say("This app did not accept the translation. Your draft is kept.", "Copy") { translationCopy(value) }
+                else bar.say("This app did not accept the translation. Your draft is kept; tap check to retry.")
             }
+        }
+        fun changedLanguages() {
+            invalidate()
+            bar.languages(prefs.translateFrom, prefs.translateTo)
+            main.removeCallbacks(job)
+            job.run()
         }
         fun pick(from: Boolean) {
             commitWord(correct = false)
+            main.removeCallbacks(job)
             deck.showPanel(languagePanel(deck.ui, if (from) "Translate from" else "Translate to", Tongues.all.map(Tongue::code), if (from) prefs.translateFrom else prefs.translateTo, Tongues::name, {
-                if (prefs.translateService != "offline" || it == "en" || translator.models.installed(if (it == "en-hi") "hi" else it)) "" else "Download"
+                val code = if (it == "en-hi") "hi" else it
+                when {
+                    translationProvider() != "offline" || code == "en" -> ""
+                    !translator.models.offered(code) -> "Online only"
+                    translator.models.installed(code) -> "Offline ready"
+                    else -> "Download"
+                }
             }) { code ->
                 val other = if (from) prefs.translateTo else prefs.translateFrom
-                // Picking the same language twice swaps the two.
                 if (code == other) { if (from) prefs.translateTo = prefs.translateFrom else prefs.translateFrom = prefs.translateTo }
                 if (from) prefs.translateFrom = code else prefs.translateTo = code
-                bar.languages(prefs.translateFrom, prefs.translateTo)
                 deck.showKeys()
-                job.run()
+                changedLanguages()
             })
         }
         bar = TranslateBar(deck.ui, field, ::pick, {
+            commitWord(correct = false)
             val from = prefs.translateFrom
             prefs.translateFrom = prefs.translateTo
             prefs.translateTo = from
-            bar.languages(prefs.translateFrom, prefs.translateTo)
-            commitWord(correct = false)
-            job.run()
+            changedLanguages()
         }, { commitWord(correct = false); closeInner(); deck.showKeys(); refresh() }, ::finish)
         bar.languages(prefs.translateFrom, prefs.translateTo)
         translating = job
         attach(field, bar) { finish() }
         owner = session
-        if (copied != null) {
-            // Someone else's message goes the other way: into the language the user writes in.
-            bar.say("\u201C${copied.take(80).replace('\n', ' ')}\u201D", "Read") {
-                bar.say("Translating\u2026")
-                run(copied.take(MAX_PIECE), Tongues.byLetters(copied) ?: prefs.translateTo, prefs.translateFrom) { text -> bar.say(text, "Close") { bar.say(null) } }
+        if (copied != null && copied.isNotBlank() && !Sensitive.code(copied)) {
+            bar.say("Translate recently copied text?", "Read") {
+                field.set(copied.take(MAX_PIECE))
             }
-        }
+        } else if (translationProvider() != "offline") bar.say("Text is sent only when you tap the check button.")
     }
 
-    /** Explicit preview for selected text. Network providers are still opt-in in settings. */
+    /** Exact selected-text replacement, with model download and a copy fallback. */
     private fun openTranslationReview(piece: Piece) {
         val deck = deck ?: return
         val owner = session
         val from = prefs.translateFrom
         val to = prefs.translateTo
+        val provider = translationProvider()
         var translated = ""
         lateinit var panel: GrammarPanel
+        fun visible() = owner == session && panel.isAttachedToWindow && translationAllowed() && translationProvider() == provider
         panel = GrammarPanel(deck.ui, {
-            if (owner == session && panel.isAttachedToWindow && replace(piece, piece.text, translated)) panel.applied()
-            else panel.message("Text changed", "Select it again before translating.")
+            if (visible() && translated.isNotBlank() && runCatching { replace(piece, piece.text, translated, translationEdit = true) }.getOrDefault(false)) panel.applied()
+            else if (visible() && translationOnlineAllowed()) panel.message("Translation not inserted", "The selection changed or this app rejected the write.", "Copy") { translationCopy(translated) }
+            else if (visible()) panel.message("Translation not inserted", "Select the original text again and retry.")
         }, {
-            if (owner == session && panel.isAttachedToWindow && replace(piece, translated, piece.text)) leavePanel()
-            else panel.message("Text changed", "Undo was not applied.")
+            if (visible() && runCatching { replace(piece, translated, piece.text, translationEdit = true) }.getOrDefault(false)) leavePanel()
+            else if (visible()) panel.message("Text changed", "Undo was not applied.")
         }, ::leavePanel, mode = "Translation")
         deck.bar.open = true
         deck.bar.current = Tool.TRANSLATE
         deck.showPanel(panel, tall = true)
-        fun visible() = owner == session && panel.isAttachedToWindow && !private
+        var busy = false
         fun run() {
+            if (!visible() || busy) return
+            busy = true
+            panel.message("Translating…", "Your original text is unchanged.")
             worker(helper) {
-                val result = runCatching { translator.translate(piece.text, from, to) }
+                val result = runCatching { translator.translate(piece.text, from, to, allowOnline = provider != "offline") }
                 main.post {
                     if (!visible()) return@post
+                    busy = false
                     result.onSuccess { value ->
                         translated = value
                         panel.show(Change.between(piece.text, value), listOf("${Tongues.name(from)} → ${Tongues.name(to)}"))
                     }.onFailure { problem ->
-                        if (problem is NeedsDownload) {
-                            panel.message("Language download needed", "Download the language in Settings → Tools → Offline, then try again.")
-                        } else panel.message("Translation unavailable", (problem as? NetError)?.message ?: "Nothing was changed.")
+                        val pairs = when (problem) { is NeedsDownload -> problem.pairs; is NeedsRepair -> problem.pairs; else -> null }
+                        if (pairs == null) panel.message("Translation unavailable", (problem as? NetError)?.message ?: "Nothing was changed.", "Retry", ::run)
+                        else {
+                            val repair = problem is NeedsRepair
+                            panel.message(if (repair) "Repair offline model" else "Language download needed",
+                                "Download verified model files to translate on your device.", if (repair) "Repair" else "Download") {
+                                if (!visible() || busy) return@message
+                                busy = true
+                                panel.message("Downloading…", "Keep the keyboard open until the model is ready.")
+                                worker(downloads) {
+                                    val result = runCatching {
+                                        if (repair) translator.models.repair(pairs, onProgress = {})
+                                        else translator.models.download(pairs, onProgress = {})
+                                    }
+                                    main.post {
+                                        if (!visible()) return@post
+                                        busy = false
+                                        result.onSuccess { run() }.onFailure {
+                                            panel.message("Download failed", "Check your internet connection and free storage.", "Retry", ::run)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
-        run()
+        if (provider == "offline") run()
+        else panel.message("Translate selection?", "This uses your selected online translation service.", "Translate", ::run)
     }
 
     // Voice ---------------------------------------------------------------------
