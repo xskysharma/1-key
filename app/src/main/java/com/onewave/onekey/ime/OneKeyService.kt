@@ -284,7 +284,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     private fun chooseTheme(): KeyboardTheme = currentTheme(this, prefs).let { if (prefs.photo) it.overPicture() else it }
 
     /** What the keyboard looked like when it was built. A change means building it again. */
-    private fun look() = listOf(prefs.scene, prefs.toolbar, prefs.emojiStyle) + listOf(chooseTheme(), prefs.mode, prefs.photo, prefs.photoDim, com.onewave.onekey.keyboard.Photo.file(this).lastModified(), resources.configuration.toString())
+    private fun look() = listOf(prefs.scene, prefs.toolbar, prefs.toolOrder, prefs.emojiStyle) + listOf(chooseTheme(), prefs.mode, prefs.photo, prefs.photoDim, com.onewave.onekey.keyboard.Photo.file(this).lastModified(), resources.configuration.toString())
     private var builtLook: List<Any> = emptyList()
 
     private fun rebuild() {
@@ -321,6 +321,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     override fun onEvaluateFullscreenMode() = false
 
     override fun onStartInput(info: EditorInfo, restarting: Boolean) {
+        clearDeletion()
         clipboardEditor = false
         session++
         translation++
@@ -328,6 +329,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onFinishInput() {
+        clearDeletion()
         stopKeyboardUpdates()
         clipboardEditor = false
         session++
@@ -361,10 +363,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         predictions.clear()
         glides.cancel()
         session++
-        main.removeCallbacks(offerBack)
         main.removeCallbacks(check)
-        removed = ""
-        firstGone = ""
         undo = null
         skippedFix = ""
         keptWord = ""
@@ -415,9 +414,10 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             splitOnWide = prefs.splitOnWide
             holdDelay = prefs.holdDelay.toLong()
             showTrail = prefs.glideTrail
-            swipeDelete = prefs.glideDelete
+            swipeDelete = prefs.glideDelete && !private
             swipeCursor = prefs.glideCursor
             stickOn = prefs.stick
+            stickPosition = prefs.stickPosition
             useBundledFont = prefs.bundledFont
             letterScale = prefs.letterSize / 100f
             animateKeys = prefs.animations
@@ -505,6 +505,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     private var offeredAt = 0L
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        clearDeletion()
         stopKeyboardUpdates()
         clipboardEditor = false
         session++
@@ -570,10 +571,9 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     private fun typeText(text: String, x: Float, y: Float) {
+        clearDeletion()
         val ic = input ?: return
         undo = null
-        removed = ""
-        main.removeCallbacks(offerBack)
         val view = keys
         val out = if (view != null && (view.shifted || view.capsLock)) typing.upper(text) else text
         if (out.isEmpty()) return
@@ -651,6 +651,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onKey(kind: Kind) {
+        clearDeletion()
         if (finishVoiceForReview()) return
         if (voicePanel != null) closeVoice()
         if (glides.pending) return glides.defer { onKey(kind) }
@@ -718,14 +719,11 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     private fun delete() {
         lastSpace = 0L
         val ic = input ?: return
-        firstGone = ""
         if (undoReplacement()) return
         if (word.isNotEmpty()) {
-            if (!private) firstGone = word.substring(word.offsetByCodePoints(word.length, -1))
             val korean = language.code == "ko"
-            if (korean) firstGone = ""
             // One press takes back a glided word, because it came in one go.
-            if (glided) { ic.setComposingText("", 1); ic.finishComposingText(); firstGone = ""; dropWord(); updateShift(); return }
+            if (glided) { ic.setComposingText("", 1); ic.finishComposingText(); dropWord(); updateShift(); return }
             val originalLength = word.length
             val transformed = reading?.shorter(word.toString()) ?: if (korean) Hangul.back(word.toString()) else null
             if (transformed != null) { word.setLength(0); word.append(transformed) }
@@ -740,7 +738,6 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         } else if (!ic.getSelectedText(0).isNullOrEmpty()) {
             ic.commitText("", 1)
         } else {
-            if (!private) firstGone = ic.getTextBeforeCursor(1, 0)?.toString().orEmpty().filterNot(Char::isSurrogate)
             // A key event lets the app delete a whole emoji or its own chips.
             inner?.deleteBack() ?: sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
         }
@@ -1272,39 +1269,63 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         updateShift()
     }
 
-    /** Words removed by one swipe, so a single tap brings them back. */
-    private var removed = ""
-    /** The swipe starts as a press on Delete, which has already taken this character. */
-    private var firstGone = ""
-    private val offerBack = Runnable {
-        val text = removed
-        if (private || text.isBlank() || word.isNotEmpty() || inner != null) return@Runnable
-        deck?.bar?.showUndo(text.trim().take(40)) { removed = ""; currentInputConnection?.commitText(text, 1); previousWords = readPreviousWords(); updateShift(); refresh() }
+    private data class Deleted(val connection: InputConnection, val text: String, val left: String, val right: String)
+    private var deleted: Deleted? = null
+    private val forgetDeletion = Runnable { deleted = null }
+    private fun clearDeletion() {
+        main.removeCallbacks(forgetDeletion)
+        deleted = null
     }
 
-    override fun onDeleteWord() {
+    private fun restoreDeletion() {
+        val item = deleted ?: return
+        clearDeletion()
+        val ic = input ?: return
+        if (private || item.connection !== ic || word.isNotEmpty() || !ic.getSelectedText(0).isNullOrEmpty()) return
+        if (ic.getTextBeforeCursor(32, 0)?.toString() != item.left ||
+            ic.getTextAfterCursor(32, 0)?.toString() != item.right) return
+        if (ic.commitText(item.text, 1)) {
+            previousWords = readPreviousWords()
+            updateShift()
+            refresh()
+        }
+    }
+
+    override fun onDeleteWord(count: Int) {
         if (finishVoiceForReview()) return
         if (voicePanel != null) closeVoice()
-        if (glides.pending) return glides.defer { onDeleteWord() }
+        if (glides.pending) return glides.defer { onDeleteWord(count) }
+        if (count < 0) return restoreDeletion()
+        clearDeletion()
         val ic = input ?: return
+        if (private || count == 0) return
+        val selection = ic.getSelectedText(0)?.toString().orEmpty()
+        if (selection.length > 2048) return
+        val before = ic.getTextBeforeCursor(2048, 0)?.toString() ?: return
+        val text = selection.ifEmpty { com.onewave.onekey.keyboard.DeleteDrag.suffix(before, count) }
+        if (text.isEmpty() || text.first().isLowSurrogate()) return
+        val left = before.dropLast(if (selection.isEmpty()) text.length else 0).takeLast(32)
+        val right = ic.getTextAfterCursor(32, 0)?.toString()
         undo = null
-        if (removed.isEmpty()) removed = firstGone
-        firstGone = ""
-        if (private) removed = "" else removed = (word.toString().ifEmpty { ic.getTextBeforeCursor(64, 0)?.toString().orEmpty().let { b -> b.substring(b.trimEnd().dropLastWhile { !it.isWhitespace() }.length) } }) + removed
-        main.removeCallbacks(offerBack)
-        if (!private && inner == null) main.postDelayed(offerBack, 350)
-        if (word.isNotEmpty()) {
-            ic.setComposingText("", 1)
+        lastSpace = 0L
+        spaceNext = false
+        ic.beginBatchEdit()
+        val ok = try {
             ic.finishComposingText()
             dropWord()
-        } else {
-            val before = ic.getTextBeforeCursor(64, 0)?.toString().orEmpty()
-            val kept = before.trimEnd().dropLastWhile { !it.isWhitespace() }
-            if (before.length > kept.length) ic.deleteSurroundingText(before.length - kept.length, 0)
-        }
-        previousWords = if (private) "" else readPreviousWords()
+            if (selection.isEmpty()) ic.deleteSurroundingText(text.length, 0) else ic.commitText("", 1)
+        } finally { ic.endBatchEdit() }
+        previousWords = readPreviousWords()
         updateShift()
         refresh()
+        if (ok && right != null) {
+            val item = Deleted(ic, text, left, right)
+            deleted = item
+            main.postDelayed(forgetDeletion, 8000)
+            if (inner == null) deck?.bar?.showUndo(text.trim().take(40)) {
+                if (deleted === item) restoreDeletion()
+            }
+        }
     }
 
     override fun onWord(word: String) { if (voicePanel != null) closeVoice(); choose(word) }
