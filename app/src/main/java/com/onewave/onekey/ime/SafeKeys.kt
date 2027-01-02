@@ -38,7 +38,7 @@ class SafeKeys(private val keys: KeyboardView.Listener, private val plain: Plain
     override fun onStickUndo() = guard { keys.onStickUndo() }
     override fun onGlide(path: FloatArray) = guard { keys.onGlide(path) }
     override fun onHold(kind: Kind) = guard { keys.onHold(kind) }
-    override fun onDeleteWord() = guard { keys.onDeleteWord() }
+    override fun onDeleteWord(count: Int) = guard { keys.onDeleteWord(count) }
     override fun onPress(kind: Kind, held: Boolean) = guard { keys.onPress(kind, held) }
 }
 

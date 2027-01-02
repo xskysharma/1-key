@@ -212,6 +212,8 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
     val clock = LocalClock.current
     val font = if (prefs.bundledFont) Figtree else androidx.compose.ui.text.font.FontFamily.Default
     val stickEnabled = prefs.stick
+    val stickPosition = prefs.stickPosition
+    val orderedIcons = com.onewave.onekey.panels.orderedTools(prefs.toolOrder, "quick").map { it.icon }
     val animate = prefs.animations
     val board = remember(changes) { Language.find(prefs.language).board(prefs.numberRow, KeyChoice(prefs.emojiKey, prefs.commaKey, prefs.periodKey, prefs.holdSymbols)) }
     val photo = remember(changes, theme) { if (prefs.photo) Photo.load(this, theme.dark) else null }
@@ -221,9 +223,9 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer(80)
     val shape = RoundedCornerShape(24.dp)
     val row = (34 * prefs.height / 100f).dp
-    val railHeight = if (prefs.toolbar == "standard") 65.dp else 32.dp
+    val railHeight = if (prefs.toolbar == "standard" && !prefs.toolbarFolded) 65.dp else 32.dp
     val language = Language.find(prefs.language)
-    val standard = prefs.toolbar == "standard"
+    val standard = prefs.toolbar == "standard" && !prefs.toolbarFolded
     Box(
         modifier.fillMaxWidth().height(row * board.rows.size + railHeight + 16.dp).clip(shape).background(c(theme.solidBack)).clearAndSetSemantics {}
             .drawBehind {
@@ -249,9 +251,9 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
                 glyph(Icon.VOICE_WAVE, c(theme.onFill), Offset(size.width - 22.dp.toPx(), toolbarY), 18.dp.toPx())
                 if (standard) {
                     val railGap = 5.dp.toPx()
-                    val count = if (size.width / density >= 310) 5 else 4
+                    val count = when { size.width / density >= 365 -> 6; size.width / density >= 285 -> 5; else -> 4 }
                     val slot = (size.width - (count + 1) * railGap) / count
-                    listOf(Icon.GRAMMAR, Icon.GIF, Icon.SEARCH, Icon.SPARK, Icon.TRANSLATE).take(if (size.width / density >= 310) 5 else 4).forEachIndexed { i, ic ->
+                    orderedIcons.take(count).forEachIndexed { i, ic ->
                         val at = Offset(railGap + i * (slot + railGap), 35.dp.toPx())
                         val room = Size(slot, 26.dp.toPx())
                         drawRoundRect(c(theme.specialKey), at, room, CornerRadius(12.dp.toPx()))
@@ -294,7 +296,7 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
                         if (icon != null) glyph(icon, if (enter) c(theme.accent) else c(theme.text), Offset(key.centreX, key.centreY), 17.dp.toPx())
                     }
                 }
-                if (stickEnabled) com.onewave.onekey.keyboard.Stick.place(board)?.let { (x, y) ->
+                if (stickEnabled) com.onewave.onekey.keyboard.Stick.place(board, stickPosition)?.let { (x, y) ->
                     drawCircle(c(theme.solid), 5.dp.toPx(), Offset(x, y))
                     drawCircle(c(theme.accent), 3.5.dp.toPx(), Offset(x, y))
                 }

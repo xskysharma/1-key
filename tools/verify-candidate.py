@@ -34,6 +34,15 @@ def verify(path):
                      'emoji/emoji.txt', 'emoji/suggest.txt'):
             require(apk.getinfo('assets/' + item).file_size > 0, item)
         require(apk.getinfo('assets/emoji/emoji.bin').compress_type == 0, 'emoji mmap')
+        for index in range(12):
+            name = f'assets/loops/{index}.gif'
+            data = apk.read(name)
+            require(data[:6] == b'GIF89a' and data[-1:] == b';' and
+                    struct.unpack_from('<HH', data, 6) == (240, 160) and
+                    b'NETSCAPE2.0' in data and data.count(b'\x21\xf9\x04') >= 18, name)
+        for index, route in [('voice', b'hi-mr-ur'), ('translate', b'hi-en')]:
+            require(any(line.startswith(route + b'\t') for line in
+                        apk.read(f'assets/{index}/models.txt').splitlines()), index)
         dex = b''.join(apk.read(n) for n in names if re.fullmatch(r'classes\d*\.dex', n))
         require(b'OneKeyService;' in dex, 'IME service')
         arch = {'arm64-v8a': 183, 'armeabi-v7a': 40, 'x86_64': 62}

@@ -93,15 +93,49 @@ fun clipboardPanel(ui: Ui, store: ClipboardStore, prefs: Prefs, onSearch: () -> 
     list.adapter = adapter
     list.softEdges(ui)
     list.layoutManager = GridLayoutManager(ui.context, if (ui.context.resources.configuration.screenWidthDp >= 600) 2 else 1)
-    val keep = if (prefs.clipboardHours == 1) "1 hour" else "${prefs.clipboardHours} hours"
+    val choices = com.onewave.onekey.data.ClipboardRetention.choices
+    val keep = ui.chip(choices[prefs.clipboardHours] ?: "1 hour") {}
+    val shelf = ui.row()
+    val periods = android.widget.HorizontalScrollView(ui.context).apply {
+        isHorizontalScrollBarEnabled = false
+        addView(shelf, WRAP, MATCH)
+        visibility = View.GONE
+    }
+    keep.setOnClickListener {
+        shelf.removeAllViews()
+        for ((hours, label) in choices) shelf.addView(ui.chip(label, hours == prefs.clipboardHours) {
+            prefs.clipboardHours = hours
+            keep.text = label
+            periods.visibility = View.GONE
+            refresh()
+        }.sized(WRAP, ui.px(38), margin = ui.px(2)))
+        periods.visibility = if (periods.visibility == View.GONE) View.VISIBLE else View.GONE
+    }
+    keep.contentDescription = "Change clipboard retention"
+    val clear = ui.chip("Clear") {}
+    var confirm = false
+    clear.setOnClickListener {
+        if (confirm) {
+            store.clearUnpinned()
+            refresh()
+            confirm = false
+            clear.text = "Clear"
+        } else {
+            confirm = true
+            clear.text = "Confirm"
+            clear.postDelayed({ confirm = false; clear.text = "Clear" }, 3500)
+        }
+    }
     val header = ui.row(
-        ui.text("Kept for $keep, only on this phone", 13, ui.theme.hint).apply { setPadding(ui.px(14), 0, 0, 0) }.sized(0, WRAP, 1f),
+        keep.sized(WRAP, ui.px(38)),
+        ui.oneLine(ui.text("On device", 12, ui.theme.hint)).apply { gravity = Gravity.CENTER }.sized(0, MATCH, 1f),
         ui.iconButton(Icon.SEARCH, "Search clipboard", 20, onClick = onSearch).sized(ui.px(44), ui.px(42)),
-        ui.chip("Clear") { store.clearUnpinned(); refresh() }.sized(WRAP, ui.px(34)).also { (it.layoutParams as LinearLayout.LayoutParams).marginEnd = ui.px(4) },
+        clear.sized(WRAP, ui.px(36))
     )
     refresh()
     return ui.column(
         header.sized(MATCH, ui.px(42)),
+        periods.sized(MATCH, ui.px(44)),
         FrameLayout(ui.context).apply { addView(list, MATCH, MATCH); addView(empty, MATCH, MATCH) }.sized(MATCH, 0, 1f),
     ).apply {
         setPadding(ui.px(2), 0, ui.px(2), ui.px(4))

@@ -22,7 +22,8 @@ object Grammar {
             fun words(name: String) = context.assets.open("dict/$name.txt").bufferedReader().use { it.readText() }
             handle = create(words("en"), words("en-hi"))
         }
-        val parts = fix(handle, text)?.split('\u0001') ?: return null
+        val clean = com.onewave.onekey.ime.InstantEnglish.proofread(text)
+        val parts = fix(handle, clean)?.split('\u0001') ?: return if (clean == text) null else Result(clean, emptyList())
         return Result(parts[0], parts.drop(1))
     }
 }

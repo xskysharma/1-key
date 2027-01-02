@@ -75,6 +75,13 @@ class InnerField(ui: Ui, placeholder: String, private val onChange: (String) -> 
     private fun show() {
         text = SpannableStringBuilder(buffer)
         invalidate()
+        if (parent is android.widget.ScrollView) post {
+            if (!isAttachedToWindow) return@post
+            val lines = layout ?: return@post
+            val line = lines.getLineForOffset(cursor.coerceIn(0,lines.text.length))
+            requestRectangleOnScreen(android.graphics.Rect(0, totalPaddingTop + lines.getLineTop(line),
+                width, totalPaddingTop + lines.getLineBottom(line)), true)
+        }
         val now = value
         if (now != last) { last = now; onChange(now) }
     }

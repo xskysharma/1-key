@@ -9,15 +9,15 @@ internal enum class Markdown(val label: String, val glyph: String) {
 
     data class Edit(val before: String, val after: String = "")
 
-    fun format(selection: String): Edit {
+    fun format(selection: String, chat: Boolean = false): Edit {
         fun wrap(left: String, right: String) =
             if (selection.isEmpty()) Edit(left, right) else Edit(left + selection + right)
         fun lines(prefix: (Int) -> String) =
             Edit(selection.split('\n').mapIndexed { i, line -> prefix(i) + line }.joinToString("\n"))
         return when (this) {
-            BOLD -> wrap("**", "**")
+            BOLD -> if (chat) wrap("*", "*") else wrap("**", "**")
             ITALIC -> wrap("_", "_")
-            STRIKE -> wrap("~~", "~~")
+            STRIKE -> if (chat) wrap("~", "~") else wrap("~~", "~~")
             HEADING -> lines { "## " }
             BULLET -> lines { "- " }
             NUMBERED -> lines { "${it + 1}. " }
@@ -25,13 +25,16 @@ internal enum class Markdown(val label: String, val glyph: String) {
             QUOTE -> lines { "> " }
             CODE -> {
                 val fence = "`".repeat((Regex("`+").findAll(selection).maxOfOrNull { it.value.length } ?: 0) + 1)
-                wrap(fence, fence)
+                if (selection.startsWith(96.toChar()) || selection.endsWith(96.toChar())) wrap("$fence ", " $fence")
+                else wrap(fence, fence)
             }
             BLOCK -> {
                 val fence = "`".repeat(maxOf(3, (Regex("`+").findAll(selection).maxOfOrNull { it.value.length } ?: 0) + 1))
                 wrap("$fence\n", "\n$fence")
             }
-            LINK -> if (selection.isEmpty()) Edit("[", "](https://)") else Edit("[$selection](", ")")
+            LINK -> if (selection.isEmpty()) Edit("[", "](https://)") else if (Regex("""https?://\S+""").matches(selection))
+                Edit("[", "](<" + selection.replace(">", "%3E") + ">)")
+                else Edit("[" + selection.replace("]", "\\]") + "](", ")")
             TABLE -> if (selection.isEmpty()) Edit("| Before | After |\n| --- | --- |\n| ", " |  |")
                 else Edit("| Before | After |\n| --- | --- |\n" + selection.lines().joinToString("\n") { "| ${it.replace("|", "\\|")} |  |" })
         }

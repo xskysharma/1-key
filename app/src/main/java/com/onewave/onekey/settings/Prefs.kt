@@ -51,6 +51,9 @@ class Prefs(context: Context) {
     var height by number(100)
     var bundledFont by flag(false)
     var toolbar by text("standard")
+    var toolOrder by text("")
+    var stickPosition by text("centre")
+    var toolbarFolded by flag(false)
     var letterSize by number(100)
     var emojiCount by number(10)
     /** "full", "left", "right" or "floating". */
@@ -97,6 +100,10 @@ class Prefs(context: Context) {
     // Clipboard
     var clipboard by flag(true)
     var clipboardHours by number(1)
+    var onlineGifs by flag(true)
+    var cautiousTyping by flag(true)
+    var selectionTools by flag(true)
+    var reviewVoice by flag(true)
 
     // Emoji
     var recentEmoji by text("")

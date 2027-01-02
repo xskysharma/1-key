@@ -29,7 +29,7 @@ class KeyTest(private val activity: Activity) : KeyboardView.Listener {
     override fun onStickUndo() { seen.removeAll { it == "stick" } }
     override fun onGlide(path: FloatArray) { seen += "glide" }
     override fun onHold(kind: Kind) { seen += "hold" }
-    override fun onDeleteWord() { seen += "word" }
+    override fun onDeleteWord(count: Int) { seen += "word" }
     override fun onPress(kind: Kind, held: Boolean) = Unit
 
     private fun touch(action: Int, vararg points: Triple<Int, Float, Float>) {

@@ -13,6 +13,17 @@ import com.onewave.onekey.data.EmojiStore
 import com.onewave.onekey.keyboard.Icon
 import com.onewave.onekey.keyboard.IconDrawable
 
+internal fun orderedTools(saved: String, row: String): List<Tool> {
+    val defaults = when (row) {
+            "quick" -> listOf(Tool.GRAMMAR, Tool.GIF, Tool.SEARCH, Tool.WRITE, Tool.MARKDOWN, Tool.TRANSLATE)
+            "edit" -> listOf(Tool.UNDO, Tool.REDO, Tool.CLIPBOARD, Tool.EDIT, Tool.MARKDOWN, Tool.SETTINGS)
+            "compact" -> listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.VOICE, Tool.SETTINGS)
+            else -> listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.WRITE, Tool.VOICE, Tool.SETTINGS)
+        }
+    val names = saved.split(";").firstOrNull { it.startsWith("$row=") }?.substringAfter("=")?.split(",").orEmpty()
+    return (names.mapNotNull { name -> defaults.find { it.name == name } } + defaults).distinct()
+}
+
 /** Everything the keyboard can do besides typing. */
 enum class Tool(val label: String, val icon: Icon) {
     CLIPBOARD("Clipboard", Icon.CLIPBOARD),
@@ -41,7 +52,7 @@ enum class Tool(val label: String, val icon: Icon) {
 
 /** The bar above the keys: words while typing, tools the rest of the time. */
 @SuppressLint("ViewConstructor")
-class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val actions: Actions, toolbar: String) : LinearLayout(ui.context) {
+class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val actions: Actions, private val prefs: com.onewave.onekey.settings.Prefs) : LinearLayout(ui.context) {
     interface Actions {
         fun onWord(word: String)
         fun onForget(word: String)
@@ -51,6 +62,9 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         fun onPaste(text: String)
     }
 
+    private val toolbar = prefs.toolbar
+    var folded = prefs.toolbarFolded
+        private set
     private val dualRail = toolbar == "standard"
     private val menu = ui.iconButton(Icon.TOOLS, "Tools") { actions.onToolsPanel(!open) }
     private val language = ui.iconButton(Icon.GLOBE, "Switch language", 20) { actions.onTool(Tool.LANGUAGE) }
@@ -61,7 +75,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     val quickRail = LinearLayout(ui.context).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(ui.px(6), ui.px(1), ui.px(6), ui.px(3))
-        for (tool in listOf(Tool.GRAMMAR, Tool.GIF, Tool.SEARCH, Tool.WRITE, Tool.MARKDOWN, Tool.TRANSLATE)) {
+        for (tool in orderedTools(prefs.toolOrder, "quick")) {
             addView(ui.iconButton(tool.icon, tool.label, 21, background = ui.glass(15, ui.theme.specialKey, edge = true)) {
                 actions.onTool(tool)
             }.sized(0, MATCH, 1f, ui.px(2)))
@@ -71,7 +85,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
             getChildAt(childCount - 1)?.visibility = if (room >= ui.px(365)) View.VISIBLE else View.GONE
             getChildAt(childCount - 2)?.visibility = if (room >= ui.px(285)) View.VISIBLE else View.GONE
         }
-        visibility = if (dualRail) View.VISIBLE else View.GONE
+        visibility = if (dualRail && !folded) View.VISIBLE else View.GONE
     }
     private var panelShowing = false
     private var fieldShowing = false
@@ -125,6 +139,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     private val labels = List(3) {
         ui.oneLine(ui.text("", 16)).apply {
             typeface = android.graphics.Typeface.DEFAULT
+            setAutoSizeTextTypeUniformWithConfiguration(11, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
             includeFontPadding = true
             paint.isUnderlineText = false
             gravity = Gravity.CENTER
@@ -148,7 +163,11 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     private var hidden = false
     private var content: View = words
     private val arrow = ui.iconButton(Icon.LEFT, "Expand toolbar", 18) {
-        if (open) actions.onToolsPanel(false) else {
+        if (dualRail && !open) {
+            folded = !folded
+            prefs.toolbarFolded = folded
+            render()
+        } else if (open) actions.onToolsPanel(false) else {
             val showing = expanded || (idle && !hidden)
             hidden = showing
             pinned = !showing
@@ -172,13 +191,16 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     // Keep candidates up to date behind the toolbar, including late dictionary results.
     private fun render() {
         val tools = if (dualRail) open else expanded || (idle && !hidden)
-        if (lastArrow != tools) {
+        if (dualRail && lastArrow != folded) {
+            lastArrow = folded
+            arrow.setImageDrawable(IconDrawable(if (folded) Icon.DOWN else Icon.UP, ui.px(17), ui.theme.text))
+        } else if (!dualRail && lastArrow != tools) {
             arrow.setImageDrawable(IconDrawable(if (tools) Icon.RIGHT else Icon.LEFT, ui.px(18), ui.theme.text))
             lastArrow = tools
         }
-        arrow.contentDescription = if (tools) "Collapse toolbar" else "Expand toolbar"
-        arrow.visibility = if (open || dualRail) View.GONE else View.VISIBLE
-        quickRail.visibility = if (dualRail && !open && !restricted && !panelShowing && !fieldShowing) View.VISIBLE else View.GONE
+        arrow.contentDescription = if (if (dualRail) !folded else tools) "Collapse toolbar" else "Expand toolbar"
+        arrow.visibility = if (open || dualRail && (restricted || panelShowing || fieldShowing)) View.GONE else View.VISIBLE
+        quickRail.visibility = if (dualRail && !folded && !open && !restricted && !panelShowing && !fieldShowing) View.VISIBLE else View.GONE
         language.visibility = if (open) View.GONE else View.VISIBLE
         writing.visibility = if (tools || open || restricted || panelShowing) View.GONE else View.VISIBLE
         quick.visibility = if (tools) View.VISIBLE else View.INVISIBLE
@@ -220,11 +242,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
             words.addView(label.sized(0, MATCH, 1f))
         }
         faces.forEach { words.addView(it.sized(ui.px(42), MATCH)) }
-        val shortcuts = when (toolbar) {
-            "edit" -> listOf(Tool.UNDO, Tool.REDO, Tool.CLIPBOARD, Tool.EDIT, Tool.MARKDOWN, Tool.SETTINGS)
-            "compact" -> listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.VOICE, Tool.SETTINGS)
-            else -> listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.WRITE, Tool.VOICE, Tool.SETTINGS)
-        }
+        val shortcuts = orderedTools(prefs.toolOrder, toolbar)
         for (tool in shortcuts) {
             val button = ui.iconButton(tool.icon, tool.label) {
                 collapse()
@@ -280,6 +298,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         render()
         labels.forEachIndexed { i, label ->
             val next = found.getOrElse(i) { "" }
+            label.setTextColor(if (i == 1 && next.contains(39.toChar())) ui.theme.accent else ui.theme.text)
             if (label.text != next) label.text = next
             label.isLongClickable = next.isNotEmpty()
             label.isClickable = next.isNotEmpty()
@@ -288,7 +307,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
         lines.forEachIndexed { i, line -> line.visibility = if (found.size > i + 1) View.VISIBLE else View.GONE }
         faces.forEachIndexed { i, face ->
             val e = emojis.getOrNull(i)
-            face.visibility = if (e == null || i > 0 && found.size > 1) View.GONE else View.VISIBLE
+            face.visibility = if (e == null || found.size >= 3 || i > 0 && found.size > 1) View.GONE else View.VISIBLE
             if (face.tag != e) face.setImageDrawable(null)
             face.tag = e
             face.contentDescription = e?.text

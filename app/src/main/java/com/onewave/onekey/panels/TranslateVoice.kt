@@ -98,7 +98,7 @@ class VoicePanel(private val ui: Ui, private val onMic: () -> Unit, onDelete: ()
     private val title = ui.text("", 17, bold = true).apply { gravity = Gravity.CENTER }
     private val note = ui.text("", 13, ui.theme.hint).apply { gravity = Gravity.CENTER; setPadding(ui.px(20), ui.px(2), ui.px(20), 0) }
     private val rings = Rings()
-    private val dismiss = ui.iconButton(Icon.CLOSE, "Close dictation", 18, onClick = onLetters)
+    private val dismiss = ui.iconButton(Icon.BIN, "Close dictation", 18, onClick = onLetters)
     private val surface = android.graphics.drawable.GradientDrawable().apply { cornerRadius = ui.px(26).toFloat() }
     private val chips = ui.row().apply { gravity = Gravity.CENTER }
 
@@ -106,6 +106,8 @@ class VoicePanel(private val ui: Ui, private val onMic: () -> Unit, onDelete: ()
         orientation = VERTICAL
         setPadding(ui.px(6), ui.px(4), ui.px(6), ui.px(4))
         if (compact) {
+            title.maxLines = 1
+            title.ellipsize = android.text.TextUtils.TruncateAt.END
             title.gravity = Gravity.CENTER_VERTICAL
             note.gravity = Gravity.CENTER_VERTICAL
             note.setPadding(0, 0, 0, 0)
@@ -163,6 +165,8 @@ class VoicePanel(private val ui: Ui, private val onMic: () -> Unit, onDelete: ()
         rings.contentDescription = if (listening) "Stop listening" else "Start"
         rings.invalidate()
     }
+
+    fun preview(value: String) { note.text = value.takeLast(75) }
 
     fun level(value: Float) { rings.target = value; rings.postInvalidateOnAnimation() }
 
