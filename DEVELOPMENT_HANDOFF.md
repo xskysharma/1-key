@@ -1,3 +1,32 @@
+# 1-key 1.0.11
+
+This release supersedes the local 1.0.10 candidate and keeps com.onewave.onekey. Version code 10011 supports upgrades from 10009 and 10010. Prior handoff sections are historical. The developer chose to publish after automated verification without a physical-device run.
+
+## Implementation and checks
+
+- The keyboard only submits a GIF query after the checkmark or Enter. Search uses GifSnap's public endpoint and allowlisted HTTPS media. Source attribution stays with each selected result. WebP animation previews require Android 9+. If results are unavailable, the explicit GIPHY button opens the browser. Offline and private searches never invoke a provider. The 12 local scenes stay available. Verify Thor, Celebrate and unknown searches with and without network access.
+- Voice uses the existing TinyASR models and offline translation engine. Choose Translate in the microphone panel for supported pairs on ARM64. Test Hindi and Bengali into English, English into Bengali and Hinglish transcription. Translation always goes to a review draft. Test an expanded 12-line draft, cursor edits, emoji, discard, switching apps, denied permissions and a single insertion into the original cursor context.
+- Clipboard expiry uses UTC calendar months and inclusive expiry boundaries. Test January 31 and leap years. Retention changes only affect unpinned entries. History is local and capped, with up to 40 recent and 40 pinned copies. Expiry is enforced while running and when history is next loaded.
+- Conservative autocorrection is the default. Check English and mixed-language chat, capitalised names, the optional full predictor, undo, short glide paths and narrow landscape layouts. Five Markdown actions require the editor to report a readable selection. Test private fields, GitHub, Telegram and WhatsApp.
+- Test haptic feedback with the global switch off and on. Check rotation, tablets, foldables, one-handed mode, TalkBack, and OTA installs on hardware. Automated tests do not establish device latency or transcription accuracy. Never commit signing material.
+
+---
+# 1.0.10 Android test candidate
+
+Based on main 53436edef1c3cbb7f3f6279cbeed38685ab963b1. The 1.0.9 notes below are historical. Keep v1.0.9 stable until the upgrade and IME checks pass. The package remains com.onewave.onekey. The candidate uses versionCode 10010. The local build reuses unchanged native libraries from the signed 1.0.9 APK. CI should rebuild them for independent verification.
+
+## What to test on a phone
+
+1. Install over 1.0.9 without uninstalling. Check selected keyboard, theme, snippets and user dictionary. Restart the phone and test before the first unlock.
+2. In Telegram, use GIF, Hugs, Hi and Celebrate in airplane mode. Check animated previews, sending, playback and scrolling. Search locally while typing, then explicitly submit for Wikimedia Commons. Simulate timeouts, switch apps, and confirm the old panel cannot insert in another chat. Text-only apps use Android Share. The built-in pack contains 12 original scenes. Run java tools/PocketLoops.java from the project root to regenerate them only when changing the art.
+3. Toggle the arrow next to dictation and verify the space is reclaimed after rotation. Test icon labels, narrow screens and keyboard height. Compare the setting in Toolbar shortcuts.
+4. Select English + Hinglish. Type Whats, maam and so with autocorrect on and off. Check Space, punctuation, undo, case, language switching and typing during dictionary loading. Verify Hindi direct keys, Hindi transliteration candidates, Chinese Pinyin nihao and Japanese Romaji kana. Test fast two-thumb typing, upward swipes and downward symbol flicks.
+5. On ARM64, allow the microphone, choose Hindi → English in dictation and download the offered files. With networking off say मैं घर जा रहा हूँ. Check an English preview and one insertion on stop. Cancel mid-sentence, switch apps, change cursor and revoke permission. Test a second speech language supported by the installed offline pair. Spoken text should never use the online translation service.
+6. Test explicit grammar and Markdown on selected and empty text in GitHub, WhatsApp, Telegram and a plain notes editor. Check private, password, OTP, incognito, URL and email handling. Formatting rendering and GIF attachment support depend on each app.
+7. Before release, run CI, lint, signing and APK checks and verify the update path with a real device. Do not commit keys or signed packages. A test install at 10010 will not receive another 10010 via OTA. Use a manual signed reinstall for the same build code.
+
+---
+
 # 1.0.9 precision candidate (2 January 2027)
 
 **Do not publish yet.** v1.0.7 remains stable; base main c3b0d1d6aa59f576e2a87cfa481e91a02af39092 (merged PR #2). Development branch feature/1.0.9-precision. VersionName 1.0.9, versionCode 10009 because the installed 1.0.7 updater enforces tag-derived codes; 10008 would be refused. Application ID is unchanged. Do not replace the signing key; the expected SHA-256 certificate is db4724ec1cf3a9f06310dbbc737dcf33e1ab58121bdefd3fda35eb647f82e80b.
