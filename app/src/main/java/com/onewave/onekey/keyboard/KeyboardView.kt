@@ -35,7 +35,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         fun onGlide(path: FloatArray)
         /** Space or Enter was held down. */
         fun onHold(kind: Kind)
-        fun onDeleteWord()
+        fun onDeleteWord(count: Int)
         fun onPress(kind: Kind, held: Boolean)
     }
 
@@ -47,6 +47,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         var lastSampleX = x
         var lastSampleY = y
         var done = false
+        var deletion: DeleteDrag? = null
         var cursorX = x
         var movingCursor = false
         /** A hold menu is open and follows this finger. */
@@ -93,6 +94,8 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         set(value) { if (field != value) { field = value; placeKeys() } }
     var swipeCursor = true
     var flick = false
+    var stickPosition = "centre"
+        set(value) { field = value; stickAt = Stick.place(board, value); invalidate() }
     var stickOn = false
         set(value) { field = value; invalidate() }
     /** Languages that need accents offer them before the mark in the corner. */
@@ -180,7 +183,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         // Split on unfolded phones and tablets so both thumbs can reach.
         val gap = if (splitOnWide && usable / density >= 600) usable * 0.2f else 0f
         board.place(side, 2 * density, usable, rowHeight, gap)
-        stickAt = Stick.place(board)
+        stickAt = Stick.place(board, stickPosition)
         if (Build.VERSION.SDK_INT >= 29) {
             // Preserve system Back everywhere except the actual Delete key, where a deliberate
             // swipe deletes words. No broad edge exclusions or interference with the nav gesture.
@@ -460,7 +463,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
                 removeCallbacks(stickFrame)
                 fingers.clear()
                 active = null
-                if (previous != null) finish(previous)
+                if (previous?.key?.kind == Kind.DELETE) { timer.removeCallbacksAndMessages(null); popup.hide() } else if (previous != null) finish(previous)
                 press(e.getPointerId(i), e.getX(i), e.getY(i))
             }
             MotionEvent.ACTION_MOVE -> for (p in 0 until e.pointerCount) {
@@ -492,7 +495,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         finger.path += y
         stickAt?.let { (sx, sy) ->
             val distance = hypot(x - sx, y - sy) / density
-            finger.onStick = stickOn && fingers.isEmpty() && key.kind == Kind.TEXT && distance <= Stick.GRIP
+            finger.onStick = stickOn && fingers.isEmpty() && (key.kind == Kind.TEXT || stickPosition == "shift" && key.kind == Kind.SHIFT || stickPosition == "delete" && key.kind == Kind.DELETE) && distance <= Stick.GRIP
             finger.centred = finger.onStick && distance <= 4.5f
         }
         active = finger
@@ -501,10 +504,10 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         timer.removeCallbacksAndMessages(null)
         if (preview && key.kind == Kind.TEXT) popup.show(place(key), listOf(face(key))) else popup.hide()
         when {
+            finger.onStick -> timer.postDelayed({ if (!finger.done && !finger.gliding && finger.onStick) grab(finger) }, holdDelay)
             key.kind == Kind.DELETE -> {
-                // Delete acts at once and then repeats, getting faster.
-                finger.done = true
-                listener.onKey(Kind.DELETE)
+                if (swipeDelete) finger.deletion = DeleteDrag()
+                else { finger.done = true; listener.onKey(Kind.DELETE) }
                 repeatDelete(id, finger, 0)
             }
             key.kind == Kind.SPACE || key.kind == Kind.ENTER -> timer.postDelayed({
@@ -514,7 +517,6 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
                     listener.onHold(key.kind)
                 }
             }, holdDelay + 150)
-            finger.onStick -> timer.postDelayed({ if (!finger.done && !finger.gliding && finger.onStick) grab(finger) }, holdDelay)
             key.kind == Kind.TEXT -> {
                 val choices = choices(key)
                 if (choices.isNotEmpty()) timer.postDelayed({
@@ -552,7 +554,8 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
 
     private fun repeatDelete(id: Int, finger: Finger, count: Int) {
         timer.postDelayed({
-            if (fingers[id] === finger) {
+            if (fingers[id] === finger && finger.deletion?.dragged != true) {
+                finger.done = true
                 listener.onKey(Kind.DELETE)
                 repeatDelete(id, finger, count + 1)
             }
@@ -588,7 +591,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
             }
             when (stick.decide(dx, dy, SystemClock.uptimeMillis() - finger.since, finger.centred)) {
                 Stick.Touch.STICK -> if (!finger.pushing) grab(finger)
-                Stick.Touch.GLIDE -> if (glideEnabled) {
+                Stick.Touch.GLIDE -> if (finger.key.kind != Kind.TEXT) { if (!finger.pushing) grab(finger) } else if (glideEnabled) {
                     // It was a word after all, so take back the one step that was made.
                     if (finger.pushing) listener.onStickUndo()
                     finger.pushing = false
@@ -614,15 +617,12 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
             return
         }
         if (finger.key.kind == Kind.DELETE) {
-            if (!swipeDelete) return
-            // Slide left from Delete to remove whole words.
-            if (finger.cursorX - x > 26 * density) {
+            val drag = finger.deletion ?: return
+            if (!finger.done && drag.move((finger.x - x) / density)) {
                 timer.removeCallbacksAndMessages(null)
-                finger.cursorX = x
                 listener.onPress(Kind.DELETE, held = false)
-                listener.onDeleteWord()
-            } else if (x > finger.cursorX) {
-                finger.cursorX = x
+                val mark = when (drag.steps) { -1 -> "↶"; 0 -> "×"; else -> "−" + drag.steps }
+                popup.show(place(finger.key), listOf(mark))
             }
             return
         }
@@ -709,6 +709,12 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         }
         timer.removeCallbacksAndMessages(null)
         if (finger.pushing) { finger.pushing = false; finger.onStick = false; removeCallbacks(stickFrame); stick.reset(); invalidate(); return }
+        val drag = finger.deletion
+        if (drag != null && drag.dragged) {
+            popup.hide()
+            if (drag.steps != 0) listener.onDeleteWord(drag.steps)
+            return
+        }
         val picked = if (finger.choosing && !finger.done) popup.choice() else null
         if (finger.choosing || finger.gliding) popup.hide() else popup.release()
         if (finger.choosing) {

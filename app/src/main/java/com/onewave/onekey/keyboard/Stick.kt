@@ -99,13 +99,53 @@ class Stick {
         private const val ENGAGE = 7f
 
         /** Where the stick is on a letters board, or null on boards without letters. */
-        fun place(board: Board): Pair<Float, Float>? {
+        fun place(board: Board, position: String = "centre"): Pair<Float, Float>? {
             val row = board.rows.indexOfFirst { r -> r.any { it.kind == Kind.SHIFT } }
             if (row < 1) return null
             val upper = board.rows[row - 1]
+            val target = when (position) {
+                "shift" -> Kind.SHIFT
+                "delete" -> Kind.DELETE
+                else -> null
+            }
+            board.rows[row].firstOrNull { it.kind == target }?.let { key ->
+                return (key.left + key.right) / 2f to key.top
+            }
             val middle = (board.rows.flatten().minOf { it.left } + board.rows.flatten().maxOf { it.right }) / 2
             val right = upper.drop(1).minByOrNull { abs(it.left - middle - 0.1f) } ?: return null
             return right.left to right.bottom
+        }
+    }
+}
+
+/** Positive steps select words. Returning to zero remains a cancelled swipe. */
+internal class DeleteDrag {
+    var steps = 0
+        private set
+    var dragged = false
+        private set
+    fun move(leftDp: Float): Boolean {
+        val next = when {
+            leftDp >= 22f -> 1 + ((leftDp - 22f) / 26f).toInt()
+            leftDp <= -12f && !dragged -> -1
+            steps < 0 && leftDp <= -7f -> -1
+            else -> 0
+        }
+        if (steps == next) return false
+        dragged = true
+        steps = next
+        return true
+    }
+
+    companion object {
+        fun suffix(text: String, count: Int): String {
+            var i = text.length
+            repeat(count) {
+                while (i > 0 && text[i-1].isWhitespace()) i--
+                while (i > 0 && !text[i-1].isWhitespace()) i--
+                if (i == 0) return if (text.length == 2048) "" else text
+            }
+            return text.substring(i)
         }
     }
 }
