@@ -156,7 +156,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         get() {
             val config = resources.configuration
             // Never fill more than about half of a short or landscape screen.
-            val limit = config.screenHeightDp * (if (config.screenHeightDp < 480) 0.5f else 0.36f)
+            val limit = KeyGrid.heightBudget(config.screenHeightDp, board.rows.size)
             return minOf(pitch * scale, limit * density / board.rows.size)
         }
 
@@ -363,14 +363,14 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         canvas.drawText(text, x, y - item.offset, label)
     }
 
+    private val happy = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private fun drawIcon(canvas: Canvas, key: Key) {
         val s = minOf(11.5f * density, board.keyWidth * 0.32f, board.rowHeight * 0.32f)
         val x = key.centreX
         val y = key.centreY
-        // A filled, monochrome smile, independent of the phone's emoji font or theme.
         if (key.kind == Kind.EMOJI) {
-            val radius = minOf(10.8f * density, (key.right - key.left) * 0.30f, board.rowHeight * 0.27f)
-            SmileGlyph.draw(canvas, paint, x, y, radius, theme.text)
+            happy.textSize = minOf(24f * density, (key.right - key.left) * .67f, board.rowHeight * .62f)
+            canvas.drawText("😊", x, y - (happy.ascent()+happy.descent())/2, happy)
             return
         }
         icon.reset()
@@ -388,10 +388,18 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
                 if (capsLock) { icon.moveTo(x - s * 0.45f, y + s * 1.15f); icon.lineTo(x + s * 0.45f, y + s * 1.15f) }
             }
             Kind.DELETE -> {
-                icon.moveTo(x - s * 1.2f, y); icon.lineTo(x - s * 0.5f, y - s * 0.75f); icon.lineTo(x + s * 1.1f, y - s * 0.75f)
-                icon.lineTo(x + s * 1.1f, y + s * 0.75f); icon.lineTo(x - s * 0.5f, y + s * 0.75f); icon.close()
-                icon.moveTo(x, y - s * 0.3f); icon.lineTo(x + s * 0.6f, y + s * 0.3f)
-                icon.moveTo(x + s * 0.6f, y - s * 0.3f); icon.lineTo(x, y + s * 0.3f)
+                // One press still deletes one character. Hold repeats.
+                icon.moveTo(x-.83f*s, y-.60f*s); icon.lineTo(x+.83f*s, y-.60f*s)
+                icon.moveTo(x-.31f*s, y-.66f*s); icon.lineTo(x-.24f*s, y-.93f*s)
+                icon.lineTo(x+.24f*s, y-.93f*s); icon.lineTo(x+.31f*s, y-.66f*s)
+                icon.moveTo(x-.64f*s, y-.42f*s); icon.lineTo(x-.53f*s, y+.68f*s)
+                icon.quadTo(x-.51f*s, y+.91f*s, x-.28f*s, y+.91f*s)
+                icon.lineTo(x+.28f*s, y+.91f*s)
+                icon.quadTo(x+.51f*s, y+.91f*s, x+.53f*s, y+.68f*s)
+                icon.lineTo(x+.64f*s, y-.42f*s)
+                for (side in -1..1 step 2) {
+                    icon.moveTo(x+side*.19f*s, y-.22f*s); icon.lineTo(x+side*.16f*s, y+.49f*s)
+                }
             }
             Kind.ENTER -> when (enterLabel) {
                 "Done" -> {
@@ -656,7 +664,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
             val letter = finger.key.text.any { it.isWordPart() }
             val dx = abs(x - finger.x)
             val dy = y - finger.y
-            val pullingMark = flick && finger.key.hint.isNotEmpty() && dx < board.keyWidth * 0.5f && dy in 0f..rowHeight * 1.6f
+            val pullingMark = flick && finger.key.hint.isNotEmpty() && dx < board.keyWidth * 0.5f && y - finger.y in 0f..rowHeight * 1.6f
             val target = board.touchAt(x, y)
             val isLetter = target != null && target !== finger.key && target.kind == Kind.TEXT && target.text.any { it.isWordPart() }
             val far = !pullingMark && SwipeIntent.isGlide(dx, dy, finger.travelled, board.keyWidth, board.rowHeight, n / 2, isLetter)

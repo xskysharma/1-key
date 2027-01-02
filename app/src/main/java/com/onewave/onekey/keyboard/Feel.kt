@@ -75,10 +75,16 @@ class Feel(context: Context, private val prefs: Prefs) {
                 if (prefs.crispClick && enabled() && previewClick()) { sound(kind); return }
                 // Some OEMs report false for KEYBOARD_TAP; use the cached short pulse only if
                 // system touch feedback is enabled, so the global preference is respected.
-                val played = view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                val feedback = if (Build.VERSION.SDK_INT >= 30 && kind == Kind.ENTER)
+                    android.view.HapticFeedbackConstants.CONFIRM else android.view.HapticFeedbackConstants.KEYBOARD_TAP
+                val played = view.performHapticFeedback(feedback)
                 if (!played && enabled()) preview()
             }
-        } else preview()
+        } else if (!prefs.systemHaptics) {
+            prepare()
+            val pulse = if (kind == Kind.ENTER || kind == Kind.SPACE || kind == Kind.DELETE) firm else light
+            pulse?.let { runCatching { vibrator.vibrate(it, touch) } }
+        }
         sound(kind)
     }
 
