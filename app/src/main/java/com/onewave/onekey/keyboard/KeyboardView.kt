@@ -42,6 +42,9 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         val path = ArrayList<Float>(8)
         val since = SystemClock.uptimeMillis()
         var gliding = false
+        var travelled = 0f
+        var lastSampleX = x
+        var lastSampleY = y
         var done = false
         var cursorX = x
         var movingCursor = false
@@ -54,7 +57,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     }
 
     var theme = KeyboardTheme.RoyalDark
-        set(value) { field = value; edges.clear(); invalidate() }
+        set(value) { field = value; edges.clear(); material.clear(); depressedMaterial.clear(); invalidate() }
     var board: Board = Language.all.first().board(false)
         set(value) { field = value; cancelFingers(); placeKeys(); requestLayout(); invalidate(); reader?.invalidateRoot() }
     /** How a key looks with Shift, which depends on the language. */
@@ -83,6 +86,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     var preview = true
     var showTrail = true
     var swipeDelete = true
+        set(value) { if (field != value) { field = value; placeKeys() } }
     var swipeCursor = true
     var flick = false
     var stickOn = false
@@ -98,6 +102,9 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     var scale = 1f
         set(value) { if (field != value) { field = value; placeKeys(); requestLayout() } }
     var accents: Map<Char, String> = emptyMap()
+    internal var touchProfile: TouchProfile? = null
+    internal var touchLayout = ""
+    internal var adaptiveTouch = false
 
     /** Where the last letter was tapped, or NaN when it did not come from a tap. */
     var tapX = Float.NaN
@@ -106,14 +113,17 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         private set
 
     private val density = resources.displayMetrics.density
+    private val grain by lazy { Satin() }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.DEFAULT
     }
     /** The swipe so far, as lines from point to point. A path would leave a picture of every frame in memory. */
-    private var trail = FloatArray(256)
+    private val trailPath = Path()
     private var trailSize = 0
+    private var trailX = 0f
+    private var trailY = 0f
     private val icon = Path()
     private val fingers = HashMap<Int, Finger>()
     private var active: Finger? = null
@@ -139,7 +149,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
             val config = resources.configuration
             // Never fill more than about half of a short or landscape screen.
             val limit = config.screenHeightDp * (if (config.screenHeightDp < 480) 0.5f else 0.36f)
-            return minOf(pitch, limit * density / board.rows.size) * scale
+            return minOf(pitch * scale, limit * density / board.rows.size)
         }
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
@@ -154,6 +164,8 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     private fun placeKeys() {
         if (width == 0) return
         edges.clear()
+        material.clear()
+        depressedMaterial.clear()
         val side = KeyGrid.margin(width.toFloat(), density, board.rows.size == 4)
         val usable = width - 2 * side
         // Split on unfolded phones and tablets so both thumbs can reach.
@@ -161,11 +173,12 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         board.place(side, 2 * density, usable, rowHeight, gap)
         stickAt = Stick.place(board)
         if (Build.VERSION.SDK_INT >= 29) {
-            // Swiping from Delete or Shift at the edge is for the keyboard. Without this, Android
-            // reads it as Back and closes the keyboard. Android allows 200 dp on each side.
-            val top = (height - 200 * density).toInt().coerceAtLeast(0)
-            val strip = (40 * density).toInt()
-            systemGestureExclusionRects = listOf(android.graphics.Rect(0, top, strip, height), android.graphics.Rect(width - strip, top, width, height))
+            // Preserve system Back everywhere except the actual Delete key, where a deliberate
+            // swipe deletes words. No broad edge exclusions or interference with the nav gesture.
+            systemGestureExclusionRects = if (swipeDelete) board.rows.flatten()
+                .filter { it.kind == Kind.DELETE && (it.left < 32 * density || width - it.right < 32 * density) }
+                .map { android.graphics.Rect(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) }
+            else emptyList()
         }
     }
 
@@ -175,11 +188,15 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         if (stickOn) stickAt?.let { (x, y) -> drawStick(canvas, x, y) }
         if (trailSize > 0 && showTrail) {
             paint.style = Paint.Style.STROKE
-            paint.strokeWidth = 5 * density
             paint.strokeCap = Paint.Cap.ROUND
             paint.strokeJoin = Paint.Join.ROUND
+            paint.strokeWidth = 9 * density
+            paint.color = Colours.withAlpha(theme.accent, 45)
+            canvas.drawPath(trailPath, paint)
+            paint.strokeWidth = 3.5f * density
             paint.color = theme.accent
-            canvas.drawLines(trail, 0, trailSize, paint)
+            canvas.drawPath(trailPath, paint)
+            canvas.drawCircle(trailX, trailY, 1.75f * density, paint.apply { style = Paint.Style.FILL })
             paint.style = Paint.Style.FILL
         }
     }
@@ -215,14 +232,31 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
             else -> true
         }
         val capsule = key.kind == Kind.ENTER || key.kind == Kind.SYMBOLS || key.kind == Kind.LETTERS
-        val radius = if (capsule) (b - t) / 2 else minOf(6f * density, board.keyWidth * 0.17f)
+        val radius = if (theme.satin) minOf(if (capsule || key.kind == Kind.SPACE) 12f * density else 9f * density, (b - t) * 0.28f, (r - l) * 0.26f) else if (capsule) (b - t) / 2 else minOf(8.5f * density, board.keyWidth * 0.21f)
         paint.color = when {
             pressed -> theme.pressedKey
             key.kind == Kind.ENTER -> theme.specialKey
             special -> theme.specialKey
             else -> theme.key
         }
-        if (borders || pressed || special) canvas.drawRoundRect(l, t, r, b, radius, radius, paint)
+        if (borders || pressed || special) {
+            val colour = paint.color
+            if (!pressed) {
+                paint.color = Colours.withAlpha(0xFF000000.toInt(), if (theme.dark) 62 else 22)
+                canvas.drawRoundRect(l, t + density, r, b + density, radius, radius, paint)
+                paint.color = colour
+            }
+            canvas.drawRoundRect(l, t, r, b, radius, radius, paint)
+            // Cached, restrained keycap highlight. The optional fine grain is one repeated tile.
+            paint.shader = (if (pressed) depressedMaterial else material).getOrPut(t) {
+                LinearGradient(0f, t, 0f, b, if (pressed) 0x02000000 else 0x0AFFFFFF,
+                    if (pressed) 0x0D000000 else 0x08000000, Shader.TileMode.CLAMP)
+            }
+            paint.color = -1
+            canvas.drawRoundRect(l, t, r, b, radius, radius, paint)
+            paint.shader = null
+            if (theme.satin && !pressed) grain.draw(canvas, l, t, r, b, radius)
+        }
         if (key === released && !pressed) {
             val left = 1f - (SystemClock.uptimeMillis() - releasedAt) / 70f
             if (left > 0f) {
@@ -267,6 +301,8 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     }
 
     private val edges = HashMap<Float, LinearGradient>()
+    private val material = HashMap<Float, LinearGradient>()
+    private val depressedMaterial = HashMap<Float, LinearGradient>()
 
     private fun edgeShader(top: Float, bottom: Float) = edges.getOrPut(top) {
         LinearGradient(0f, top, 0f, bottom, theme.edge, Colours.withAlpha(theme.edge, Colours.alpha(theme.edge) / 6), Shader.TileMode.CLAMP)
@@ -296,9 +332,15 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         val s = minOf(11.5f * density, board.keyWidth * 0.32f, board.rowHeight * 0.32f)
         val x = key.centreX
         val y = key.centreY
+        // A filled, monochrome smile, independent of the phone's emoji font or theme.
+        if (key.kind == Kind.EMOJI) {
+            val radius = minOf(10.8f * density, (key.right - key.left) * 0.30f, board.rowHeight * 0.27f)
+            SmileGlyph.draw(canvas, paint, x, y, radius, theme.text)
+            return
+        }
         icon.reset()
         paint.color = label.color
-        paint.strokeWidth = 1.8f * density
+        paint.strokeWidth = minOf(1.9f * density, s * 0.19f)
         paint.strokeJoin = Paint.Join.ROUND
         paint.strokeCap = Paint.Cap.ROUND
         paint.style = Paint.Style.STROKE
@@ -360,7 +402,18 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 // A second thumb landing types the first key, so fast typing keeps its order.
+                // Ignore accidental contacts in a tablet's split gutter before settling a thumb.
+                if (board.touchAt(e.getX(i), e.getY(i)) == null) return true
                 val previous = active
+                if (previous != null) {
+                    // Capture any final batched motion from the previous contact before settling it.
+                    val previousId = fingers.entries.firstOrNull { it.value === previous }?.key
+                    val p = previousId?.let(e::findPointerIndex) ?: -1
+                    if (p >= 0 && p != i && (previous.gliding || glideEnabled && previous.key.kind == Kind.TEXT)) {
+                        for (h in 0 until e.historySize) move(previous, e.getHistoricalX(p, h), e.getHistoricalY(p, h))
+                        move(previous, e.getX(p), e.getY(p))
+                    }
+                }
                 removeCallbacks(stickFrame)
                 fingers.clear()
                 active = null
@@ -375,7 +428,10 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                 val finger = fingers[e.getPointerId(i)] ?: return true
                 if (finger.gliding || finger.choosing || finger.onStick && !finger.pushing ||
-                    (glideEnabled && finger.key.kind == Kind.TEXT && !finger.done)) move(finger, e.getX(i), e.getY(i))
+                    (glideEnabled && finger.key.kind == Kind.TEXT && !finger.done)) {
+                    for (h in 0 until e.historySize) move(finger, e.getHistoricalX(i, h), e.getHistoricalY(i, h))
+                    move(finger, e.getX(i), e.getY(i), final = true)
+                }
                 fingers.remove(e.getPointerId(i))
                 active = null
                 finish(finger)
@@ -387,7 +443,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
     }
 
     private fun press(id: Int, x: Float, y: Float) {
-        val key = board.keyAt(x, y) ?: return
+        val key = (if (adaptiveTouch) touchProfile?.choose(board, touchLayout, x, y) else board.touchAt(x, y)) ?: return
         val finger = Finger(key, x, y)
         finger.path += x
         finger.path += y
@@ -480,7 +536,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         if (right != 0 || down != 0) listener.onStick(right, down)
     }
 
-    private fun move(finger: Finger, x: Float, y: Float) {
+    private fun move(finger: Finger, x: Float, y: Float, final: Boolean = false) {
         if (finger.onStick) {
             val (dx, dy) = (x - finger.x) / density to (y - finger.y) / density
             if (!finger.pushing || SystemClock.uptimeMillis() - finger.since < Stick.RACE) {
@@ -548,7 +604,17 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         }
         if (finger.done || finger.key.kind != Kind.TEXT) return
         val n = finger.path.size
-        if (hypot(x - finger.path[n - 2], y - finger.path[n - 1]) < 2 * density) return
+        val sampleDistance = hypot(x - finger.lastSampleX, y - finger.lastSampleY)
+        if (sampleDistance < (if (final) 0.1f else 1.5f) * density) return
+        finger.travelled += sampleDistance
+        finger.lastSampleX = x
+        finger.lastSampleY = y
+        // Bound long accidental drags. Keep the first and last samples and thin intermediate ones.
+        if (finger.path.size >= 2048) {
+            val old = finger.path.toList()
+            finger.path.clear()
+            for (j in 0 until old.size step 4) { finger.path += old[j]; finger.path += old[j + 1] }
+        }
         finger.path += x
         finger.path += y
         if (!finger.gliding) {
@@ -556,25 +622,35 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
             val dx = abs(x - finger.x)
             val dy = y - finger.y
             val pullingMark = flick && finger.key.hint.isNotEmpty() && dx < board.keyWidth * 0.5f && dy in 0f..rowHeight * 1.6f
-            val far = !pullingMark && hypot(dx, dy) > board.keyWidth * (if (n >= 6) 0.78f else 0.92f)
-            if (glideEnabled && letter && far && fingers.size == 1 && board.keyAt(x, y) !== finger.key) {
+            val target = board.touchAt(x, y)
+            val isLetter = target != null && target !== finger.key && target.kind == Kind.TEXT && target.text.any { it.isWordPart() }
+            val far = !pullingMark && SwipeIntent.isGlide(dx, dy, finger.travelled, board.keyWidth, board.rowHeight, n / 2, isLetter)
+            if (glideEnabled && letter && far && fingers.size == 1) {
                 finger.gliding = true
                 popup.hide()
                 timer.removeCallbacksAndMessages(null)
                 trailSize = 0
+                trailPath.reset()
+                trailX = finger.path[0]
+                trailY = finger.path[1]
+                trailPath.moveTo(trailX, trailY)
                 for (p in 2 until finger.path.size step 2) trailTo(finger.path, p)
-                invalidate()
+                postInvalidateOnAnimation()
             }
         } else {
             trailTo(finger.path, finger.path.size - 2)
-            invalidate()
+            postInvalidateOnAnimation()
         }
     }
 
     /** Adds the line that ends at [p] to the trail. */
     private fun trailTo(path: List<Float>, p: Int) {
-        if (trailSize + 4 > trail.size) trail = trail.copyOf(trail.size * 2)
-        for (i in -2..1) trail[trailSize++] = path[p + i]
+        val x = path[p]
+        val y = path[p + 1]
+        trailPath.quadTo(trailX, trailY, (trailX + x) / 2f, (trailY + y) / 2f)
+        trailX = x
+        trailY = y
+        trailSize++
     }
 
     /** A short, quick pull straight down. */
@@ -609,6 +685,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         } else if (!finger.done) {
             finger.done = true
             if (finger.key.kind == Kind.TEXT) {
+                if (adaptiveTouch) touchProfile?.observe(board, touchLayout, finger.key, finger.x, finger.y)
                 tapX = finger.x
                 tapY = finger.y
                 listener.onText(finger.key.text)
@@ -627,6 +704,7 @@ class KeyboardView(context: Context, private val popup: PopupLayer, private val 
         stick.reset()
         popup.hide()
         trailSize = 0
+        trailPath.reset()
         invalidate()
     }
 

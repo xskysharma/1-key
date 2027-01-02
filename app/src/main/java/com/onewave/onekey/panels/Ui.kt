@@ -27,7 +27,12 @@ class Ui(val context: Context, val theme: KeyboardTheme) {
             ColorStateList.valueOf(theme.pressedKey),
             GradientDrawable().apply {
                 cornerRadius = radius.toFloat() * density
-                setColor(fill)
+                if (theme.satin && (fill ushr 24) == 255 && fill != theme.fill) {
+                    val top = com.onewave.onekey.keyboard.Colours.over(0x0BFFFFFF, fill)
+                    val bottom = com.onewave.onekey.keyboard.Colours.over(0x08000000, fill)
+                    orientation = GradientDrawable.Orientation.TOP_BOTTOM
+                    colors = intArrayOf(top, bottom)
+                } else setColor(fill)
                 if (edge) setStroke(maxOf(1, px(0.8)), theme.edge)
             },
             GradientDrawable().apply { cornerRadius = radius.toFloat() * density; setColor(-1) },

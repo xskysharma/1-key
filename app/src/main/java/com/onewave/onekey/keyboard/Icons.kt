@@ -17,6 +17,7 @@ enum class Icon(internal val data: String) {
     CLIPBOARD("M8.5,5.5H7A1.5,1.5 0 0 0 5.5,7V18.5A1.5,1.5 0 0 0 7,20H17A1.5,1.5 0 0 0 18.5,18.5V7A1.5,1.5 0 0 0 17,5.5H15.5M9,4H15V7.5H9ZM9,12H15M9,15.5H13"),
     TRANSLATE("M4,6H13M8.5,4V6M11,6C10.5,9.5 8,12.5 4.5,14M6,9C7,11.5 9,13 11.5,14M12.5,20L16.5,10.5L20.5,20M14,17H19"),
     SETTINGS("M4,7H13M17,7H20M4,17H7M11,17H20M15,7m-2,0a2,2 0 1 0 4,0a2,2 0 1 0 -4,0M9,17m-2,0a2,2 0 1 0 4,0a2,2 0 1 0 -4,0M4,12H20"),
+    VOICE_WAVE("M4,10V14M8,7V17M12,4.5V19.5M16,8V16M20,10V14"),
     MIC("M12,4A2.75,2.75 0 0 0 9.25,6.75V11.5A2.75,2.75 0 0 0 14.75,11.5V6.75A2.75,2.75 0 0 0 12,4ZM6,11.5A6,6 0 0 0 18,11.5M12,17.5V20.5"),
     SEARCH("M10.5,10.5m-5.5,0a5.5,5.5 0 1 0 11,0a5.5,5.5 0 1 0 -11,0M14.75,14.75L19.5,19.5"),
     GRAMMAR("M4,17L8.5,6L13,17M5.7,13H11.3M14.5,16.5L16.8,19L21,13.5"),
@@ -74,7 +75,27 @@ enum class Icon(internal val data: String) {
     val path: Path by lazy { PathParser.createPathFromPathData(data) }
 }
 
-class IconDrawable(private val icon: Icon, private val size: Int, colour: Int) : Drawable() {
+/** Unified, font-independent emoji mark, with accessible ink on both light and dark themes. */
+internal object SmileGlyph {
+    fun draw(canvas: Canvas, paint: Paint, x: Float, y: Float, r: Float, colour: Int) {
+        val ink = colour or (0xFF shl 24)
+        val black = 0xFF101216.toInt()
+        val white = 0xFFF8F9FC.toInt()
+        paint.style = Paint.Style.FILL
+        paint.color = ink
+        canvas.drawCircle(x, y, r, paint)
+        paint.color = if (Colours.contrast(ink, black) >= Colours.contrast(ink, white)) black else white
+        canvas.drawCircle(x - r * 0.31f, y - r * 0.23f, r * 0.103f, paint)
+        canvas.drawCircle(x + r * 0.31f, y - r * 0.23f, r * 0.103f, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = r * 0.14f
+        paint.strokeCap = Paint.Cap.ROUND
+        canvas.drawArc(x-r*0.39f, y-r*0.13f, x+r*0.39f, y+r*0.44f, 25f, 130f, false, paint)
+        paint.style = Paint.Style.FILL
+    }
+}
+
+class IconDrawable(private val icon: Icon, private val size: Int, private val colour: Int) : Drawable() {
     private val scaled = Path()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -91,7 +112,11 @@ class IconDrawable(private val icon: Icon, private val size: Int, colour: Int) :
 
     override fun getIntrinsicWidth() = size
     override fun getIntrinsicHeight() = size
-    override fun draw(canvas: Canvas) = canvas.drawPath(scaled, paint)
+    override fun draw(canvas: Canvas) {
+        if (icon == Icon.EMOJI) {
+            SmileGlyph.draw(canvas, paint, bounds.exactCenterX(), bounds.exactCenterY(), minOf(bounds.width(), bounds.height()) * 0.40f, colour)
+        } else canvas.drawPath(scaled, paint)
+    }
     override fun setAlpha(alpha: Int) { paint.alpha = alpha }
     override fun setColorFilter(filter: ColorFilter?) { paint.colorFilter = filter }
 

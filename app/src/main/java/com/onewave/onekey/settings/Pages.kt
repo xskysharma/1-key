@@ -59,11 +59,13 @@ import com.onewave.onekey.BuildConfig
 import com.onewave.onekey.R
 import com.onewave.onekey.data.Secrets
 import com.onewave.onekey.data.Shortcuts
+import com.onewave.onekey.data.SnippetRules
 import com.onewave.onekey.engine.OfflineModels
 import com.onewave.onekey.engine.Service
 import com.onewave.onekey.engine.Tongues
 import com.onewave.onekey.engine.VoiceModels
 import com.onewave.onekey.ime.OneKeyService
+import com.onewave.onekey.keyboard.Colours
 import com.onewave.onekey.keyboard.Icon
 import com.onewave.onekey.keyboard.KeyboardTheme
 import com.onewave.onekey.keyboard.Language
@@ -97,7 +99,6 @@ fun Field(value: String, hint: String, modifier: Modifier = Modifier, secret: Bo
 @Composable
 @androidx.compose.runtime.NonSkippableComposable // The saved choices they show are not parameters.
 fun SettingsActivity.HomePage() {
-    Updates()
     val manager = getSystemService(InputMethodManager::class.java)
     val enabled = manager.enabledInputMethodList.any { it.packageName == packageName }
     val chosen = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD).orEmpty().startsWith("$packageName/")
@@ -109,28 +110,44 @@ fun SettingsActivity.HomePage() {
             }
         }
     }
-    Spacer(Modifier.height(12.dp))
     var trial by remember { mutableStateOf("") }
-    Field(trial, "Try your keyboard here") { trial = it }
-    Spacer(Modifier.height(12.dp))
-    Heading("Keyboard settings")
+    Column(Modifier.fillMaxWidth().liquid(26).padding(12.dp), Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                Text("Your keyboard", color = c(glass.text), fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (chosen) "Ready to type" else "Preview your layout", color = c(glass.hint), fontSize = 13.sp)
+            }
+            Action("Customise", main = false) { tab = 1; part = 0 }
+        }
+        LiveKeyboard()
+        Field(trial, "Try typing here") { trial = it }
+    }
+    Heading("Appearance")
     Card {
         Line(Icon.GLOBE, "Languages", prefs.languageList().joinToString { Language.find(it).name }, onClick = { part = 0; tab = 2 })
         Line(Icon.KEYBOARD, "Keys and layout", "${prefs.height}% height · " + if (prefs.numberRow) "Number row on" else "Number row off", onClick = { part = 2; tab = 1 })
         Line(Icon.THEME, "Theme", if (prefs.wallpaperColours) "Wallpaper colours" else prefs.accent, onClick = { part = 0; tab = 1 })
+        Line(Icon.EMOJI, "Emoji & symbols", "Appearance, density and history", onClick = { part = 4; tab = 1 })
     }
-    Heading("Typing")
+    Heading("Typing experience")
     Card {
         Line(Icon.GRAMMAR, "Corrections and suggestions", if (prefs.autocorrect) "Auto-correction on" else "Auto-correction off", onClick = { part = 1; tab = 2 })
         Line(Icon.SHORTCUT, "Glide typing and feedback", "Gestures, vibration and sounds", onClick = { part = 2; tab = 2 })
-        Line(Icon.EDIT, "Personal dictionary", "Learning, privacy and shortcuts", onClick = { part = 3; tab = 2 })
+        Line(Icon.EDIT, "Keyboard position", "One hand, floating or split", onClick = { part = 3; tab = 1 })
+        Line(Icon.CLIPBOARD, "Snippets & quicklinks", "Reusable text, links and replies", onClick = { part = 4; tab = 2 })
     }
-    Heading("Tools")
+    Heading("Writing and productivity")
     Card {
         Line(Icon.TOOLS, "Toolbar shortcuts", prefs.toolbar.replaceFirstChar { it.uppercase() }, onClick = { part = 3; tab = 3 })
         Line(Icon.CLIPBOARD, "Clipboard", if (prefs.clipboard) "History on" else "History off", onClick = { part = 3; tab = 3 })
         Line(Icon.TRANSLATE, "Translate", Service.find(prefs.translateService).label, onClick = { part = 0; tab = 3 })
         Line(Icon.MIC, "Voice typing", "Works offline", onClick = { part = 2; tab = 3 })
+        Line(Icon.OPEN, "Android integration", "Selected text, sharing and Quick Settings", onClick = { part = 4; tab = 3 })
+    }
+    Heading("Privacy and storage")
+    Card {
+        Line(Icon.LOCK, "Personal dictionary", if (prefs.incognito) "Incognito is on" else if (prefs.learn) "Learning on this device" else "Learning off", onClick = { part = 3; tab = 2 })
+        Line(Icon.DOWNLOAD, "Offline languages", "Manage downloaded translation models", onClick = { part = 1; tab = 3 })
     }
     Heading("Quick controls")
     Tiles {
@@ -140,56 +157,16 @@ fun SettingsActivity.HomePage() {
         Toggle(Icon.SOUND, "Key sounds", "A soft click on each press.", value = prefs.sound) { set { prefs.sound = it } }
         Toggle(Icon.NUMBERS, "Number row", value = prefs.numberRow) { set { prefs.numberRow = it } }
     }
+    Heading("Updates")
+    Updates()
 }
 
 @Composable
 private fun SettingsActivity.Updates() {
-    val updater = remember { Updater(applicationContext) }
-    val scope = rememberCoroutineScope()
-    var release by remember { mutableStateOf<Updater.Release?>(null) }
-    var status by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
+    val release = AppUpdates.release
+    val status = AppUpdates.status
+    val busy = AppUpdates.busy
     var automatic by remember { mutableStateOf(prefs.updateChecks) }
-
-    var sheet by remember { mutableStateOf(false) }
-    var progress by remember { mutableStateOf(0) }
-
-    fun check(asked: Boolean) {
-        busy = true
-        if (asked) status = "Checking\u2026"
-        scope.launch {
-            val found = withContext(Dispatchers.IO) { runCatching(updater::check) }
-            busy = false
-            found.onSuccess {
-                release = it
-                status = if (it != null) "Version ${it.version} is ready." else if (asked) "You have the newest version." else ""
-                // A version put off with Later does not open by itself again.
-                if (it != null && (asked || prefs.updateLater != it.version)) sheet = true
-            }.onFailure { if (asked) status = if (it.message == "Not found.") "No release has been published yet." else it.message ?: "The check did not work." }
-        }
-    }
-    fun install(found: Updater.Release) {
-        busy = true
-        progress = 0
-        scope.launch {
-            val done = withContext(Dispatchers.IO) {
-                runCatching {
-                    status = "Downloading\u2026"
-                    val file = updater.fetch(found) { progress = it }
-                    updater.install(file, Intent(applicationContext, InstallActivity::class.java))
-                }
-            }
-            busy = false
-            status = if (done.isSuccess) "Checked and safe. Android will ask you to confirm." else done.exceptionOrNull()?.message ?: "The update did not work."
-        }
-    }
-    LaunchedEffect(Unit) {
-        val asked = checkNow
-        checkNow = false
-        if (asked || prefs.updateChecks && (prefs.updateFound.isNotEmpty() || System.currentTimeMillis() - prefs.lastUpdateCheck > 86_400_000L)) check(asked)
-    }
-    release?.let { found -> if (sheet) UpdateSheet(found, if (busy || progress > 0) status else "", progress, busy, { sheet = false; prefs.updateLater = found.version }) { install(found) } }
-
     val deep = c(glass.deep)
     val clock = LocalClock.current
     Column(
@@ -208,10 +185,9 @@ private fun SettingsActivity.Updates() {
             }
         }
         if (status.isNotEmpty()) Text(status, Modifier.padding(horizontal = 18.dp, vertical = 4.dp), Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        LiveKeyboard(Modifier.padding(12.dp, 10.dp))
         val found = release
         Row(Modifier.padding(12.dp, 2.dp, 12.dp, 6.dp), Arrangement.spacedBy(10.dp)) {
-            OnColour(if (found != null) "See what\u2019s new" else "Check now", Modifier.weight(1f), solid = true, enabled = !busy) { if (found != null) sheet = true else check(true) }
+            OnColour(if (found != null) "See what\u2019s new" else "Check now", Modifier.weight(1f), solid = true, enabled = !busy) { if (found != null) AppUpdates.sheet = true else AppUpdates.check(applicationContext, true) }
             OnColour(if (automatic) "Daily check on" else "Daily check off", Modifier.weight(1f), solid = false) { automatic = !automatic; prefs.updateChecks = automatic }
         }
     }
@@ -242,12 +218,25 @@ fun SettingsActivity.LookPage(part: Int) {
             Choice(listOf("system" to "Automatic", "light" to "Light", "dark" to "Dark"), prefs.brightness) { set { prefs.brightness = it } }
             Spacer(Modifier.height(12.dp))
             val dark = glass.dark
-            KeyboardTheme.all.map { if (dark) it.first else it.second }.chunked(5).forEach { line ->
-                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                    for (theme in line) Orb(theme, !prefs.wallpaperColours && theme.name == prefs.accent, Modifier.weight(1f)) { set { prefs.accent = theme.name; prefs.wallpaperColours = false } }
+            Choice(listOf("satin" to "Satin", "glass" to "Glass"), prefs.keyMaterial) { set { prefs.keyMaterial = it } }
+            Spacer(Modifier.height(12.dp))
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val columns = when { maxWidth >= 520.dp -> 3; maxWidth < 282.dp || resources.configuration.fontScale >= 1.6f -> 1; else -> 2 }
+                val themes = KeyboardTheme.all.map { pair ->
+                    (if (dark) pair.first else pair.second).let { if (prefs.keyMaterial == "satin") it.asSatin() else it }.let { if (prefs.oledBlack) it.onBlack() else it }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    themes.chunked(columns).forEach { line ->
+                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+                            for (theme in line) ThemeTile(theme, !prefs.wallpaperColours && theme.name == prefs.accent, Modifier.weight(1f)) { set { prefs.accent = theme.name; prefs.wallpaperColours = false } }
+                            repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
                 }
             }
+            Spacer(Modifier.height(12.dp))
             Tiles {
+                Toggle(Icon.THEME, "OLED black", "Pure black background in dark mode. Turn off photos and scenes for a solid background.", prefs.oledBlack) { set { prefs.oledBlack = it } }
                 Toggle(Icon.THEME, "Your own colour", "Any shade, always easy to read.", prefs.accent == "Custom" && !prefs.wallpaperColours) { on -> set { prefs.accent = if (on) "Custom" else "Royal"; prefs.wallpaperColours = false } }
                 if (Build.VERSION.SDK_INT >= 31) Toggle(Icon.SPARK, "Match wallpaper", "Follows your home screen.", prefs.wallpaperColours) { set { prefs.wallpaperColours = it } }
                 if (prefs.accent == "Custom" && !prefs.wallpaperColours) Slide("Shade", prefs.hue, 0..355, "\u00B0") { set { prefs.hue = it } }
@@ -281,18 +270,18 @@ fun SettingsActivity.LookPage(part: Int) {
             Slide("Keyboard height", prefs.height, 80..140, "%") { set { prefs.height = it } }
             Heading("Keys")
             Toggle(Icon.NUMBERS, "Number row", "Always above the letters.", prefs.numberRow) { set { prefs.numberRow = it } }
+            Heading("Keycap finish")
+            Choice(listOf("satin" to "Satin texture", "glass" to "Glass"), prefs.keyMaterial) { set { prefs.keyMaterial = it } }
             Toggle(Icon.KEYBOARD, "Key shapes", "Show a background behind each letter.", prefs.keyBorders) { set { prefs.keyBorders = it } }
             Toggle(Icon.SYMBOL, "Symbol hints", "Touch and hold a letter to type its symbol.", prefs.holdSymbols) { set { prefs.holdSymbols = it; if (!it) prefs.flickSymbols = false } }
-            Heading("Emoji and punctuation")
-            Toggle(Icon.EMOJI, "Emoji key", "Opens emoji with one tap.", value = prefs.emojiKey) { set { prefs.emojiKey = it } }
-            Toggle(Icon.EMOJI, "Emoji row", "Your usual ones, above the keys.", value = prefs.emojiRow) { set { prefs.emojiRow = it } }
-            if (prefs.emojiRow) Slide("Emoji per row", prefs.emojiCount, 6..10, "", 1) { set { prefs.emojiCount = it } }
+            Heading("Punctuation")
             Toggle(Icon.EDIT, "Comma key", "Next to the space bar.", value = prefs.commaKey) { set { prefs.commaKey = it } }
             Toggle(Icon.EDIT, "Full stop key", "Next to the space bar.", value = prefs.periodKey) { set { prefs.periodKey = it } }
             Heading("Feedback")
             Toggle(Icon.UP, "Letter pop-up", "Shows what you press.", prefs.preview) { set { prefs.preview = it } }
             Toggle(Icon.SPARK, "Smooth motion", value = prefs.animations) { set { prefs.animations = it } }
         }
+        4 -> EmojiSettings()
         else -> {
             Choice(listOf("full" to "Full", "left" to "Left", "right" to "Right", "floating" to "Float"), prefs.mode) { set { prefs.mode = it } }
             Spacer(Modifier.height(12.dp))
@@ -301,23 +290,86 @@ fun SettingsActivity.LookPage(part: Int) {
     }
 }
 
-/** A drop of coloured glass. */
 @Composable
-private fun Orb(theme: KeyboardTheme, chosen: Boolean, modifier: Modifier, onPick: () -> Unit) {
-    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    Column(modifier.sinks(source).clickable(source, null, role = Role.RadioButton, onClick = onPick).semantics { selected = chosen }, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier.size(54.dp).border(2.dp, if (chosen) c(glass.text) else Color.Transparent, RoundedCornerShape(50)).padding(5.dp).clip(RoundedCornerShape(50))
-                .background(Brush.linearGradient(listOf(c(theme.fill), Color(theme.glowRight).copy(alpha = 1f)))).background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.6f), Color.Transparent), androidx.compose.ui.geometry.Offset(38f, 30f), 70f)),
-            Alignment.Center,
-        ) { if (chosen) Box(Modifier.size(24.dp).clip(RoundedCornerShape(50)).background(c(theme.fill)), Alignment.Center) { Glyph(Icon.CHECK, c(theme.onFill), 16) } }
-        Text(theme.name, Modifier.padding(top = 4.dp), c(glass.text), fontSize = 12.sp, maxLines = 1)
+private fun SettingsActivity.EmojiSettings() {
+    fun set(change: () -> Unit) { change(); changes++ }
+    Heading("Emoji appearance")
+    val store = remember { com.onewave.onekey.data.EmojiStore(applicationContext) }
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { ready = withContext(Dispatchers.IO) { runCatching { store.load(); true }.getOrDefault(false) } }
+    val size = if (prefs.emojiDensity == "large") 38 else if (prefs.emojiDensity == "compact") 28 else 33
+    val style = prefs.emojiStyle
+    Card {
+        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            listOf("😊", "😂", "🥰", "🔥", "👍").forEach { face ->
+                val bitmap = remember(ready, style, face) { if (ready) store.find(face)?.let(store::picture) else null }
+                if (bitmap != null) Image(bitmap.asImageBitmap(), face, Modifier.size(size.dp))
+                else Text(face, fontSize = size.sp)
+            }
+        }
+        Text("Choose the artwork inside 1-key. Other apps display emoji using their own fonts.", Modifier.padding(horizontal = 16.dp, vertical = 6.dp), c(glass.hint), fontSize = 13.sp)
+    }
+    Spacer(Modifier.height(8.dp))
+    Choice(listOf("artwork" to "3D artwork", "device" to "Device emoji"), prefs.emojiStyle) { set { prefs.emojiStyle = it } }
+    Heading("Grid density")
+    Choice(listOf("compact" to "Compact", "balanced" to "Balanced", "large" to "Large"), prefs.emojiDensity) { set { prefs.emojiDensity = it } }
+    Heading("Typing")
+    Tiles {
+        Toggle(Icon.EMOJI, "Emoji key", "Open emoji with one tap.", prefs.emojiKey) { set { prefs.emojiKey = it } }
+        Toggle(Icon.EMOJI, "Emoji row", "Recent emoji above the keys.", prefs.emojiRow) { set { prefs.emojiRow = it } }
+        if (prefs.emojiRow) Slide("Emoji per row", prefs.emojiCount, 6..10, "", 1) { set { prefs.emojiCount = it } }
+        Toggle(Icon.SPARK, "Emoji suggestions", "Suggest relevant emoji as you type.", prefs.emojiSuggestions) { set { prefs.emojiSuggestions = it } }
+    }
+    Heading("History & skin tones")
+    var confirm by remember { mutableStateOf(false) }
+    Card {
+        Line(Icon.CLOCK, "Clear recent emoji", "Remove your local emoji history.", { confirm = true })
+        Line(Icon.PERSON, "Reset skin tones", "Restore the default tones.", { set { prefs.skinTones = "" }; say("Skin tones reset") })
+    }
+    if (confirm) androidx.compose.material3.AlertDialog(
+        containerColor = c(glass.solid),
+        onDismissRequest = { confirm = false }, title = { Text("Clear recent emoji?") },
+        text = { Text("This cannot be undone.") },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { set { prefs.recentEmoji = "" }; confirm = false }) { Text("Clear") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { confirm = false }) { Text("Cancel") } }
+    )
+}
+
+/** A compact miniature of the actual key material rather than an abstract colour dot. */
+@Composable
+private fun ThemeTile(theme: KeyboardTheme, chosen: Boolean, modifier: Modifier, onPick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(modifier.clip(shape).background(c(glass.solid))
+        .border(if (chosen) 2.dp else 1.dp, c(if (chosen) glass.accent else glass.edge), shape)
+        .clickable(role = Role.RadioButton, onClick = onPick).semantics { selected = chosen }
+        .padding(9.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.fillMaxWidth().height(90.dp).clip(RoundedCornerShape(13.dp)).background(c(theme.solidBack))
+            .drawBehind {
+                val gap = size.width * 0.025f
+                val w = (size.width - gap * 11f) / 10f
+                val h = (size.height - gap * 5f) / 4f
+                val radius = androidx.compose.ui.geometry.CornerRadius(w * 0.23f)
+                for (row in 0..2) {
+                    val n = 10 - row
+                    val x = (size.width - (w * n + gap * (n - 1))) / 2f
+                    for (i in 0 until n) drawRoundRect(c(Colours.over(theme.key, theme.solidBack)),
+                        androidx.compose.ui.geometry.Offset(x + i * (w + gap), gap + row * (h + gap)),
+                        androidx.compose.ui.geometry.Size(w, h), radius)
+                }
+                val y = gap + 3 * (h + gap)
+                drawRoundRect(c(Colours.over(theme.specialKey, theme.solidBack)), androidx.compose.ui.geometry.Offset(gap, y), androidx.compose.ui.geometry.Size(w * 2 + gap, h), radius)
+                drawRoundRect(c(Colours.over(theme.key, theme.solidBack)), androidx.compose.ui.geometry.Offset(w * 2 + gap * 3, y), androidx.compose.ui.geometry.Size(w * 5 + gap * 4, h), radius)
+                drawRoundRect(c(theme.fill), androidx.compose.ui.geometry.Offset(size.width - w * 2 - gap * 2, y), androidx.compose.ui.geometry.Size(w * 2 + gap, h), radius)
+            })
+        Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(theme.name, Modifier.weight(1f), c(glass.text), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            if (chosen) Glyph(Icon.CHECK, c(glass.accent), 20)
+        }
     }
 }
 
 private fun SettingsActivity.savePhoto(uri: Uri): Boolean = runCatching {
-    val source = android.graphics.ImageDecoder.createSource(contentResolver, uri).takeIf { Build.VERSION.SDK_INT >= 28 }
-    val picture = if (source != null) android.graphics.ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+    val picture = if (Build.VERSION.SDK_INT >= 28) android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(contentResolver, uri)) { decoder, info, _ ->
         decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
         val scale = 1600f / maxOf(info.size.width, info.size.height)
         if (scale < 1) decoder.setTargetSize((info.size.width * scale).toInt().coerceAtLeast(1), (info.size.height * scale).toInt().coerceAtLeast(1))
@@ -345,7 +397,7 @@ private val MARKS = mapOf("en-hi" to "A\u0905", "en" to "A", "hi" to "\u0905", "
 
 @Composable
 @androidx.compose.runtime.NonSkippableComposable // The saved choices they show are not parameters.
-fun SettingsActivity.TypingPage(part: Int) {
+fun SettingsActivity.TypingPage(part: Int, onEditSnippet: () -> Unit = {}) {
     fun set(change: () -> Unit) { change(); changes++ }
     val chosen = prefs.languageList()
     val contacts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> set { prefs.contacts = ok } }
@@ -371,7 +423,7 @@ fun SettingsActivity.TypingPage(part: Int) {
         }
         1 -> Tiles {
             Toggle(Icon.CHECK, "Correct mistakes", "Press Delete to undo the last correction.", prefs.autocorrect) { set { prefs.autocorrect = it } }
-            Toggle(Icon.GRAMMAR, "Grammar fixes", "Tap Review to compare changes, or tap the fix to apply it.", prefs.liveGrammar) { set { prefs.liveGrammar = it } }
+            Toggle(Icon.GRAMMAR, "Grammar fixes", "Review suggested changes before replacing your text.", prefs.liveGrammar) { set { prefs.liveGrammar = it } }
             Heading("Suggestions")
             Toggle(Icon.KEYBOARD, "App compatibility", "Allow local suggestions, grammar and glide in regular text boxes that suppress predictions. Excludes passwords, detected codes and addresses.", prefs.compatibleFields) { set { prefs.compatibleFields = it } }
             Toggle(Icon.SPARK, "Suggest words", "Up to three, above the keys.", value = prefs.suggestions) { set { prefs.suggestions = it } }
@@ -388,6 +440,7 @@ fun SettingsActivity.TypingPage(part: Int) {
             Toggle(Icon.SYMBOL, "Back to letters", "After an apostrophe.", prefs.backToLetters) { set { prefs.backToLetters = it } }
         }
         2 -> Tiles {
+            Toggle(Icon.KEYBOARD, "Adaptive touch", "Adjust nearby letter hit zones using confident taps during this session. No text saved; paused in private fields.", prefs.adaptiveTouch) { set { prefs.adaptiveTouch = it } }
             Toggle(Icon.SHORTCUT, "Glide typing", "Slide from letter to letter.", prefs.glide) { set { prefs.glide = it } }
             if (prefs.glide) Toggle(Icon.SPARK, "Glide trail", "Shows your finger's path.", value = prefs.glideTrail) { set { prefs.glideTrail = it } }
             Toggle(Icon.DELETE, "Swipe on Delete", "Removes whole words.", prefs.glideDelete) { set { prefs.glideDelete = it } }
@@ -414,7 +467,7 @@ fun SettingsActivity.TypingPage(part: Int) {
             }
             Slide("Touch and hold duration", prefs.holdDelay, 150..700, " ms", 10) { prefs.holdDelay = it }
         }
-        else -> {
+        3 -> {
             var sure by remember { mutableStateOf(false) }
             Tiles {
                 Toggle(Icon.LOCK, "Learn my style", "Kept only on this phone.", prefs.learn) { set { prefs.learn = it } }
@@ -425,25 +478,76 @@ fun SettingsActivity.TypingPage(part: Int) {
                     }
                 }
             }
-            Heading("Shortcuts")
-            ShortcutEditor()
         }
+        else -> ShortcutEditor(onEditSnippet)
     }
 }
 
 @Composable
-private fun SettingsActivity.ShortcutEditor() {
+private fun SettingsActivity.ShortcutEditor(onEdit: () -> Unit) {
     val shortcuts = remember { Shortcuts(prefs) }
     var short by remember { mutableStateOf("") }
     var full by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf<String?>(null) }
+    var removing by remember { mutableStateOf<String?>(null) }
     var list by remember { mutableStateOf(shortcuts.all()) }
+    val valid = SnippetRules.valid(short.trim()) && full.isNotBlank() &&
+        (SnippetRules.key(short) !in list || SnippetRules.key(short) == editing)
+    Tiles {
+        Toggle(Icon.SHORTCUT, "Live snippet suggestions", "Type ! followed by a few letters to see matching shortcuts.", prefs.snippetSuggestions) { prefs.snippetSuggestions = it; changes++ }
+        Toggle(Icon.CHECK, "Expand on Space", "Exact shortcuts expand only at a word boundary.", prefs.snippetAutoExpand) { prefs.snippetAutoExpand = it; changes++ }
+    }
+    Heading(if (editing == null) "New snippet" else "Edit $editing")
     Card {
-        for ((from, to) in list) Line(null, from, to) { Action("Remove", main = false) { shortcuts.remove(from); list = shortcuts.all() } }
-        Column(Modifier.padding(12.dp, 6.dp), Arrangement.spacedBy(8.dp)) {
-            Field(short, "Short form, such as omw") { short = it.filter(Char::isLetter).take(20) }
-            Field(full, "Full text, such as On my way!") { full = it }
-            Action("Add shortcut", Modifier.fillMaxWidth(), enabled = short.isNotBlank() && full.isNotBlank()) { shortcuts.set(short, full); list = shortcuts.all(); short = ""; full = "" }
+        Column(Modifier.padding(16.dp, 12.dp), Arrangement.spacedBy(10.dp)) {
+            Text("Trigger", color = c(glass.hint), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Field(short, "e.g. !email or omw") { short = it.filterNot(Char::isWhitespace).take(SnippetRules.MAX_TRIGGER) }
+            if (short.isNotEmpty() && !SnippetRules.valid(short)) Text("Use letters, digits, _ or -, optionally starting with !, ; or /.", color = c(glass.hint), fontSize = 13.sp)
+            else if (SnippetRules.key(short) in list && SnippetRules.key(short) != editing) Text("This trigger is already saved.", color = c(glass.hint), fontSize = 13.sp)
+            Text("Expansion", color = c(glass.hint), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text("Use {{date}} for today’s date and {{time}} for local time.", color = c(glass.hint), fontSize = 13.sp)
+            Field(full, "Write a reply, address, template or link") { full = it.take(SnippetRules.MAX_BODY) }
+            if (full.isNotBlank()) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c(glass.specialKey)).padding(8.dp)) {
+                    Text("${short.ifBlank { "!trigger" }}  →  ${SnippetRules.preview(SnippetRules.render(full))}", color = c(glass.text), fontSize = 13.sp)
+                }
+            }
+            Action(if (editing == null) "Save snippet" else "Save changes", Modifier.fillMaxWidth(), enabled = valid) {
+                if (shortcuts.set(short, full, editing)) {
+                    list = shortcuts.all(); editing = null; short = ""; full = ""; say("Snippet saved")
+                }
+            }
+            if (editing != null) Action("Cancel editing", Modifier.fillMaxWidth(), main = false) { editing = null; short = ""; full = "" }
         }
+    }
+    Heading("Saved snippets · ${list.size}")
+    Field(query, "Find by trigger or text") { query = it }
+    val found = remember(list, query) { SnippetRules.find(list, query) }
+    if (found.isEmpty()) Card {
+        Line(Icon.SHORTCUT, if (list.isEmpty()) "No snippets yet" else "No matches",
+            if (list.isEmpty()) "Add a reusable message above. Your snippets stay on this device." else "Try another word or trigger.")
+    }
+    else Card {
+        for ((from, to) in found) {
+            Line(Icon.SHORTCUT, from, SnippetRules.preview(to), onClick = { editing = from; short = from; full = to; onEdit() }) {
+                Action("Delete", main = false) { removing = from }
+            }
+        }
+    }
+    removing?.let { trigger ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text("Delete $trigger?", color = c(glass.text)) },
+            text = { Text("This removes the saved expansion from this device.", color = c(glass.hint)) },
+            containerColor = c(glass.solid),
+            confirmButton = { androidx.compose.material3.TextButton(onClick = {
+                shortcuts.remove(trigger); list = shortcuts.all()
+                if (editing == trigger) { editing = null; short = ""; full = "" }
+                removing = null
+            }) { Text("Delete", color = c(glass.accent)) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { removing = null }) { Text("Cancel", color = c(glass.text)) } }
+        )
     }
 }
 
@@ -488,13 +592,35 @@ fun SettingsActivity.ToolsPage(part: Int) {
     }
     if (part == 2) {
     val voices = remember { VoiceModels(applicationContext) }
+    var vocabulary by remember { mutableStateOf(prefs.voiceVocabulary) }
+    Tiles {
+        Line(Icon.MIC, "Personal spellings", "After dictation, replace whole phrases on this device. Separate pairs with commas. Leave blank to switch off.")
+    }
+    Field(vocabulary, "one key=1-key, sky sharma=Sky Sharma") { vocabulary = it.take(1500); prefs.voiceVocabulary = vocabulary }
+    Spacer(Modifier.height(12.dp))
     Tiles {
         Toggle(Icon.MIC, "Voice formatting", "Say new paragraph, comma, question mark or full stop in English. Pause before a command.", prefs.speechCommands) { set { prefs.speechCommands = it } }
+        Toggle(Icon.MIC, "Automatic punctuation", "Adds sentence capitals and a final full stop or question mark in English.", prefs.automaticSpeechPunctuation) { set { prefs.automaticSpeechPunctuation = it } }
         Toggle(Icon.MIC, "Tidy speech", "Leaves out um, uh and repeated words.", prefs.tidySpeech) { set { prefs.tidySpeech = it } } }
     Spacer(Modifier.height(12.dp))
     Card { for ((code, name) in listOf("hi" to "हिन्दी, Hinglish and اردو", "en" to "English, Español, Português and Italiano", "fr" to "Français and Deutsch", "ar" to "العربية", "bn" to "বাংলা", "ru" to "Русский and Українська", "id" to "Indonesia", "ja" to "日本語", "zh" to "中文", "tr" to "Türkçe", "vi" to "Tiếng Việt", "ko" to "한국어")) {
         Download("voice $code", name, { voices.speech(code) != null }, { voices.size(code) }, { voices.download(code, onProgress = it) }) { voices.remove(code) }
     } }
+    }
+    if (part == 4) {
+        Heading("Writing studio")
+        Card {
+            Line(Icon.SPARK, "Open writing studio", "Grammar, tone, cleanup and private translation.", onClick = { startActivity(Intent(this@ToolsPage, com.onewave.onekey.integration.WritingActivity::class.java)) })
+            Line(Icon.EDIT, "Selected-text tools", "Select text in a supported app, then choose 1-key writing tools. Editable selections can be replaced.")
+            Line(Icon.OPEN, "Android sharesheet", "Share plain text to 1-key for review and copy or share the result.")
+        }
+        Heading("Quick access")
+        Card {
+            Line(Icon.TOOLS, "Quick Settings tile", "Open the studio from the notification shade.") {
+                Action("Add", main = false) { com.onewave.onekey.integration.SystemActions.addTile(this@ToolsPage) }
+            }
+            Line(Icon.SHORTCUT, "Launcher shortcuts", "Touch and hold the 1-key icon to open Writing, Snippets or Keycap design on supported launchers.")
+        }
     }
     if (part == 3) {
         Heading("Toolbar shortcuts")
@@ -502,16 +628,27 @@ fun SettingsActivity.ToolsPage(part: Int) {
         Text(when (prefs.toolbar) {
             "edit" -> "Undo, redo, clipboard, text editing, grammar and settings. Undo and redo depend on the app."
             "compact" -> "Clipboard, translation, voice and settings with larger tap targets."
-            else -> "Clipboard, translation, writing tools, voice and settings. Find search in the tools menu."
+            else -> "Predictions and dictation above a dedicated grammar, GIF, search, writing and translation toolbar (on wider screens). More tools in the menu."
         }, Modifier.padding(12.dp), c(glass.hint), fontSize = 14.sp, lineHeight = 20.sp)
         Heading("Clipboard")
         Tiles {
-            Toggle(Icon.CLIPBOARD, "Keep what I copy", "Private text is never kept.", prefs.clipboard) { set { prefs.clipboard = it } }
+            Toggle(Icon.CLIPBOARD, "Keep what I copy", "Only while typing in an eligible field; sensitive copies are skipped.", prefs.clipboard) { set { prefs.clipboard = it } }
         }
         if (prefs.clipboard) {
             Heading("Forget copies after")
             Choice(listOf("1" to "1 hour", "24" to "1 day", "168" to "1 week"), prefs.clipboardHours.toString()) { set { prefs.clipboardHours = it.toInt() } }
         }
+        var clearClipboard by remember { mutableStateOf(false) }
+        Card { Line(Icon.BIN, "Clear clipboard history", "Deletes all saved copies, including pins.", { clearClipboard = true }) }
+        if (clearClipboard) androidx.compose.material3.AlertDialog(
+            containerColor = c(glass.solid), onDismissRequest = { clearClipboard = false },
+            title = { Text("Clear all saved copies?", color = c(glass.text)) },
+            text = { Text("Pinned items will be removed too. Android’s system clipboard is not changed.", color = c(glass.hint)) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = {
+                OneKeyService.clearClipboard(this@ToolsPage); clearClipboard = false; say("Saved clipboard history cleared")
+            }) { Text("Clear all", color = c(glass.accent)) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { clearClipboard = false }) { Text("Cancel") } }
+        )
         Heading("Writing tools · Browser assistant")
         Choice(listOf("duck" to "Duck.ai", "lumo" to "Lumo by Proton"), prefs.assistant) { set { prefs.assistant = it } }
         Heading("Meaning opens")
@@ -571,7 +708,7 @@ fun SettingsActivity.AboutPage() {
     Maker()
     Spacer(Modifier.height(12.dp))
     Card {
-        Line(Icon.DOWNLOAD, "Look for a new version", if (prefs.updateFound.isEmpty()) "You have version ${BuildConfig.VERSION_NAME}." else "Version ${prefs.updateFound} is ready.", { checkNow = true; part = 0; tab = 0 }) { Glyph(Icon.MORE, c(glass.hint)) }
+        Line(Icon.DOWNLOAD, "Look for a new version", if (prefs.updateFound.isEmpty()) "Installed version ${BuildConfig.VERSION_NAME}." else "Version ${prefs.updateFound} is ready.", { AppUpdates.check(applicationContext, true); part = 0; tab = 0 }) { Glyph(Icon.MORE, c(glass.hint)) }
         Line(Icon.SPARK, "Share 1-key", "Send the download page to a friend.", {
             startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "1-key, a free keyboard for English and Hinglish: https://github.com/xskysharma/1-key/releases/latest"), "Share 1-key"))
         }) { Glyph(Icon.MORE, c(glass.hint)) }
@@ -601,3 +738,120 @@ private val CREDITS = listOf(
     "Bergamot and Firefox Translations" to ("Private translation" to "By Mozilla and the Bergamot project, under MPL 2.0."),
     "TinyASR and Silero VAD" to ("Private voice typing" to "TinyASR by dkaraush under Apache 2.0, trained mainly on YODAS (CC BY 3.0). Silero VAD by the Silero Team under MIT."),
 )
+
+
+/** No Activity or view is held by the download. UI state is only mutated on Main. */
+internal object AppUpdates {
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate)
+    var release by mutableStateOf<Updater.Release?>(null)
+    var status by mutableStateOf("")
+    var progress by mutableIntStateOf(0)
+    var busy by mutableStateOf(false)
+    var sheet by mutableStateOf(false)
+    var downloading by mutableStateOf(false)
+    var ready by mutableStateOf<java.io.File?>(null)
+    private var stop = java.util.concurrent.atomic.AtomicBoolean()
+
+    fun check(app: android.content.Context, manual: Boolean) {
+        if (busy) { if (manual && release != null) sheet = true; return }
+        val prefs = Prefs(app)
+        val api = Updater(app)
+        if (!manual && !prefs.updateChecks) return
+        val now = System.currentTimeMillis()
+        fun offer(r: Updater.Release) {
+            if (release != r) { ready = null; progress = 0 }
+            release = r
+            status = if (ready == null) "Version " + r.version + " is available." else "Verified and ready to install."
+            sheet = manual || prefs.updateLater != r.version || now >= prefs.updateLaterUntil
+        }
+        if (!manual && (now - prefs.lastUpdateAttempt in 0L until 900_000L || now - prefs.lastUpdateCheck in 0L until 86_400_000L)) {
+            if (release == null) api.cached()?.let { offer(it) }
+            return
+        }
+        busy = true
+        status = "Checking for updates…"
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching(api::check) }
+            busy = false
+            result.onSuccess { r ->
+                if (r != null) offer(r) else {
+                    ready = null; release = null; sheet = false; progress = 0
+                    status = "You have the latest version."
+                }
+            }.onFailure {
+                if (release == null) api.cached()?.let { offer(it) }
+                if (manual && release != null) sheet = true
+                status = if (release != null) "Check failed. Showing the last known release." else "Could not check for updates. Tap Check now to retry."
+            }
+        }
+    }
+
+    fun cancel() { if (downloading) { stop.set(true); status = "Stopping download…" } }
+
+    fun runAction(app: android.content.Context, r: Updater.Release) {
+        if (busy || release != r) return
+        val api = Updater(app)
+        val file = ready
+        val token = java.util.concurrent.atomic.AtomicBoolean()
+        stop = token
+        busy = true
+        downloading = file == null
+        progress = 0
+        status = if (file == null) "Downloading…" else "Checking the APK again…"
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (file != null) {
+                        api.install(r, file, Intent(app, InstallActivity::class.java))
+                        file
+                    } else {
+                        var last = -1
+                        api.fetch(r, token::get) { percent ->
+                            if (percent != last) {
+                                last = percent
+                                scope.launch {
+                                    if (stop === token && downloading && !token.get()) {
+                                        progress = percent
+                                        if (percent == 100) status = "Verifying download…"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            downloading = false
+            busy = false
+            ready = if (token.get()) null else result.getOrNull()
+            status = when {
+                token.get() -> "Download cancelled."
+                result.isFailure -> "Could not complete the update. Tap Download to retry."
+                file == null -> "Verified. Tap Install to continue."
+                else -> "Confirm installation in Android."
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SettingsActivity.UpdateOverlay() {
+    LaunchedEffect(Unit) { AppUpdates.check(applicationContext, false) }
+    val r = AppUpdates.release ?: return
+    if (!AppUpdates.sheet) return
+    val ready = AppUpdates.ready != null
+    UpdateSheet(r, AppUpdates.status, AppUpdates.progress, AppUpdates.busy, ready, AppUpdates.downloading, {
+        AppUpdates.sheet = false
+        prefs.updateLater = r.version
+        prefs.updateLaterUntil = System.currentTimeMillis() + 86_400_000L
+    }) {
+        when {
+            AppUpdates.downloading -> AppUpdates.cancel()
+            ready && !packageManager.canRequestPackageInstalls() -> {
+                AppUpdates.status = "Allow installs in Android settings, then tap Install again."
+                runCatching { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) }
+                    .onFailure { say("Open Install unknown apps in Android settings.") }
+            }
+            else -> AppUpdates.runAction(applicationContext, r)
+        }
+    }
+}

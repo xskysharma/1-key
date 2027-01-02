@@ -47,6 +47,29 @@
             </intent-filter>
         </activity>
 
+        <!-- Native Android selected-text and sharesheet actions. Text is only processed on request. -->
+        <activity android:name=".integration.WritingActivity" android:exported="true"
+            android:label="1-key writing tools" android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <service android:name=".integration.WritingTile" android:exported="true"
+            android:label="1-key writing tools" android:icon="@drawable/onekey_action"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Not exported: only Android's installer, through our own request, may open it. -->
         <activity
             android:name=".settings.InstallActivity"

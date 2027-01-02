@@ -34,6 +34,8 @@ class Prefs(context: Context) {
     var photoDim by number(10)
     /** The painted background in use, or empty for the user's own photo. */
     var scene by text("")
+    var keyMaterial by text("satin")
+    var oledBlack by flag(false)
     var keyBorders by flag(true)
     var animations by flag(true)
 
@@ -68,12 +70,15 @@ class Prefs(context: Context) {
     var autoSpace by flag(false)
     var backToLetters by flag(true)
     var contacts by flag(false)
+    var adaptiveTouch by flag(false)
     var glide by flag(true)
     var glideTrail by flag(true)
     var glideDelete by flag(true)
     var glideCursor by flag(true)
     var stick by flag(true)
     var emojiSuggestions by flag(true)
+    var snippetSuggestions by flag(true)
+    var snippetAutoExpand by flag(true)
     var learn by flag(true)
     var incognito by flag(false)
 
@@ -98,6 +103,8 @@ class Prefs(context: Context) {
     /** A row of the emoji you use, above the keys. */
     var emojiRow by flag(false)
     var skinTones by text("")
+    var emojiStyle by text("artwork")
+    var emojiDensity by text("balanced")
 
     // Translation
     var translateFrom by text("en-hi")
@@ -107,8 +114,10 @@ class Prefs(context: Context) {
 
     // Voice
     var voiceLanguage by text("")
+    var voiceVocabulary by text("")
     /** Leave out "um", "uh" and stutters. */
     var tidySpeech by flag(true)
+    var automaticSpeechPunctuation by flag(true)
 
     /** The name of the dictionary that Meaning opens. */
     var dictionary by text("CAMBRIDGE")
@@ -120,6 +129,13 @@ class Prefs(context: Context) {
     var updateFound by text("")
     /** The version the user chose to install later. */
     var updateLater by text("")
+    var updateMetadata by text("")
+    var updateLaterUntil: Long
+        get() = store.getLong("updateLaterUntil", 0)
+        set(value) = store.edit().putLong("updateLaterUntil", value).apply()
+    var lastUpdateAttempt: Long
+        get() = store.getLong("lastUpdateAttempt", 0)
+        set(value) = store.edit().putLong("lastUpdateAttempt", value).apply()
     var lastUpdateCheck: Long
         get() = store.getLong("lastUpdateCheck", 0)
         set(value) = store.edit().putLong("lastUpdateCheck", value).apply()

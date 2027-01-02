@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -86,8 +87,19 @@ fun Glyph(icon: Icon, colour: Color, size: Int = 22) {
     Box(Modifier.size(size.dp).drawBehind { glyph(icon, colour, center, this.size.width) })
 }
 
-fun DrawScope.glyph(icon: Icon, colour: Color, middle: Offset, size: Float) = translate(middle.x - size / 2, middle.y - size / 2) {
-    scale(size / 24f, pivot = Offset.Zero) { drawPath(icon.path.asComposePath(), colour, style = Stroke(1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+fun DrawScope.glyph(icon: Icon, colour: Color, middle: Offset, size: Float) {
+    if (icon == Icon.EMOJI) {
+        val r = size * 0.40f
+        val ink = colour.luminance()
+        val face = if (ink > 0.35f) Color(0xFF101216) else Color(0xFFF8F9FC)
+        drawCircle(colour, r, middle)
+        drawCircle(face, r * 0.103f, middle + Offset(-r * 0.31f, -r * 0.23f))
+        drawCircle(face, r * 0.103f, middle + Offset(r * 0.31f, -r * 0.23f))
+        drawArc(face, 25f, 130f, false, middle + Offset(-r * 0.39f, -r * 0.13f),
+            androidx.compose.ui.geometry.Size(r * 0.78f, r * 0.57f), style = Stroke(r * 0.14f, cap = StrokeCap.Round))
+    } else translate(middle.x - size / 2, middle.y - size / 2) {
+        scale(size / 24f, pivot = Offset.Zero) { drawPath(icon.path.asComposePath(), colour, style = Stroke(1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+    }
 }
 
 /** The rich colour of buttons and badges, deeper towards one corner. The label stays clear on both ends. */
@@ -114,10 +126,20 @@ fun Backdrop(content: @Composable () -> Unit) {
     }) { content() }
 }
 
+/** Quiet, theme-aware satin surfaces, without a live shader for every settings row. */
+@Composable
+fun Modifier.settingsSurface(radius: Int): Modifier {
+    val shape = RoundedCornerShape(radius.dp)
+    val base = c(glass.solid)
+    return clip(shape).background(Brush.verticalGradient(listOf(
+        androidx.compose.ui.graphics.lerp(base, c(glass.text), if (glass.dark) 0.025f else 0.015f), base
+    ))).border(1.dp, c(glass.edge).copy(alpha = 0.55f), shape)
+}
+
 @Composable
 fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.layoutId("wide").fillMaxWidth().liquid(28).padding(vertical = 6.dp),
+        modifier.layoutId("wide").fillMaxWidth().settingsSurface(22).padding(vertical = 6.dp),
         content = content,
     )
 }
@@ -147,7 +169,7 @@ fun Line(icon: Icon?, title: String, detail: String = "", onClick: (() -> Unit)?
 @Composable
 fun Slide(title: String, value: Int, range: IntRange, unit: String, step: Int = 5, onChange: (Int) -> Unit) {
     var now by remember(value) { mutableStateOf(value) }
-    Column(Modifier.layoutId("wide").liquid(28).padding(horizontal = 18.dp, vertical = 14.dp)) {
+    Column(Modifier.layoutId("wide").settingsSurface(22).padding(horizontal = 18.dp, vertical = 14.dp)) {
         Row {
             Text(title, Modifier.weight(1f), c(glass.text), fontSize = 16.sp, fontWeight = FontWeight.Medium)
             Text("$now$unit", color = c(glass.hint), fontSize = 14.sp)
@@ -194,7 +216,7 @@ fun Action(label: String, modifier: Modifier = Modifier, main: Boolean = true, e
         modifier.heightIn(min = 46.dp).clip(shape).then(if (main) Modifier.background(glass.rich) else Modifier.background(c(glass.specialKey)))
             .border(1.dp, c(glass.edge).copy(alpha = 0.3f), shape).clickable(enabled, role = Role.Button, onClick = onClick).padding(horizontal = 20.dp),
         Alignment.Center,
-    ) { Text(label, color = c(if (main) glass.onFill else glass.text), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
+    ) { Text(label, color = c(if (main) glass.onFill else glass.text).copy(alpha = if (enabled) 1f else 0.42f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
 }
 
 /** Bends the picture near the rim, the way thick glass does. */

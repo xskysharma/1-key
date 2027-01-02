@@ -102,7 +102,13 @@ fun clipboardPanel(ui: Ui, store: ClipboardStore, prefs: Prefs, onPaste: (String
     return ui.column(
         header.sized(MATCH, ui.px(42)),
         FrameLayout(ui.context).apply { addView(list, MATCH, MATCH); addView(empty, MATCH, MATCH) }.sized(MATCH, 0, 1f),
-    ).apply { setPadding(ui.px(2), 0, ui.px(2), ui.px(4)) }
+    ).apply {
+        setPadding(ui.px(2), 0, ui.px(2), ui.px(4))
+        addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) { store.onChange = refresh; refresh() }
+            override fun onViewDetachedFromWindow(v: View) { if (store.onChange === refresh) store.onChange = null }
+        })
+    }
 }
 
 enum class Edit { LEFT, RIGHT, UP, DOWN, HOME, END, SELECT, SELECT_ALL, COPY, CUT, PASTE, UNDO, REDO, DELETE }
@@ -145,6 +151,7 @@ fun View.repeatWhileHeld(action: () -> Unit) {
 class EmojiPanel(
     private val ui: Ui, private val store: EmojiStore, private val prefs: Prefs,
     private val onMedia: (Boolean) -> Unit, private val onEmoji: (String) -> Unit, onSearch: () -> Unit, onLetters: () -> Unit, onDelete: () -> Unit,
+    private val rememberEmoji: Boolean = true,
 ) : FrameLayout(ui.context) {
     private val groups = linkedMapOf(
         "Recent" to Icon.CLOCK, "Smileys & Emotion" to Icon.EMOJI, "People & Body" to Icon.PERSON,
@@ -154,20 +161,18 @@ class EmojiPanel(
     private val rows = ArrayList<Any>()
     private val starts = LinkedHashMap<String, Int>()
     private val tabs = LinkedHashMap<String, ImageView>()
-    private val columns = ui.context.resources.configuration.screenWidthDp.let { if (it in 340..419) 8 else (it / 46).coerceIn(5, 24) }
+    private val cellHeight = EmojiGrid.cellDp(prefs.emojiDensity)
+    private var columns = EmojiGrid.columns(ui.context.resources.configuration.screenWidthDp, prefs.emojiDensity)
     private val list = RecyclerView(ui.context)
     private val manager = GridLayoutManager(ui.context, columns)
     private var tones: View? = null
     /** How many columns each text face takes. Every row is filled to its end. */
-    private val wide: List<Int>
+    private var wide: List<Int>
+    private val faceCounts = FACE_LIST.partition { it.length <= 4 }.let { it.first.size to it.second.size }
 
     init {
         fill()
-        val (short, long) = FACE_LIST.partition { it.length <= 4 }
-        wide = listOf(short.size to columns / 2, long.size to columns / 4).flatMap { (size, fit) ->
-            val across = fit.coerceAtLeast(2)
-            List(size) { columns / across + if (it % across < columns % across) 1 else 0 }
-        }
+        wide = EmojiGrid.faceSpans(columns, faceCounts.first, faceCounts.second)
         manager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
             override fun getSpanSize(position: Int) = when (rows[position]) {
                 is String -> columns
@@ -176,6 +181,22 @@ class EmojiPanel(
             }
         }
         list.layoutManager = manager
+        // Size against the actual pane, not the physical display: floating, one-handed,
+        // landscape, split-screen and folded widths can all differ from screenWidthDp.
+        list.addOnLayoutChangeListener { view, l, _, r, _, _, _, _, _ ->
+            val next = EmojiGrid.columns(((r - l) / ui.density).toInt(), prefs.emojiDensity)
+            if (r > l && next != columns) view.post {
+                if (list.width <= 0) return@post
+                val actual = EmojiGrid.columns((list.width / ui.density).toInt(), prefs.emojiDensity)
+                if (actual != columns) {
+                    columns = actual
+                    wide = EmojiGrid.faceSpans(columns, faceCounts.first, faceCounts.second)
+                    manager.spanCount = columns
+                    manager.spanSizeLookup.invalidateSpanIndexCache()
+                    list.adapter?.notifyDataSetChanged()
+                }
+            }
+        }
         list.setHasFixedSize(true)
         list.itemAnimator = null
         list.setItemViewCacheSize(columns * 3)
@@ -194,7 +215,7 @@ class EmojiPanel(
         }
         val search = ui.row(
             ui.iconButton(Icon.SEARCH, "Search emoji", 19) { onSearch() }.sized(ui.px(32), MATCH),
-            ui.oneLine(ui.text("Search", 14)).sized(0, WRAP, 1f)
+            ui.oneLine(ui.text("Search emoji & symbols", 14)).sized(0, WRAP, 1f)
         ).apply {
             background = ui.glass(24, ui.theme.key, false)
             setOnClickListener { onSearch() }
@@ -209,10 +230,11 @@ class EmojiPanel(
         addView(ui.column(
             ui.row(
                 ui.iconButton(Icon.BACK, "Back to typing", 22, background = ui.glass(22, ui.theme.key, false)) { onLetters() }.sized(ui.px(40), ui.px(40)),
-                search.sized(ui.px(106), ui.px(40), margin = ui.px(4)),
-                categories.sized(0, MATCH, 1f)
+                search.sized(0, ui.px(40), 1f, ui.px(4)),
+                ui.iconButton(Icon.GIF, "GIF reactions", 22, background = ui.glass(18, ui.theme.specialKey)) { onMedia(true) }.sized(ui.px(46), ui.px(44))
             ).sized(MATCH, ui.px(48)),
             list.sized(MATCH, 0, 1f),
+            categories.sized(MATCH, ui.px(42)),
             ui.row(
                 ui.chip("ABC", onClick = onLetters).apply { background = ui.glass(20, 0, false); setPadding(0,0,0,0) }.sized(0, ui.px(42), 1f),
                 ui.iconButton(Icon.EMOJI, "Emoji", 23, background = ui.glass(24, ui.theme.key, false)) { manager.scrollToPositionWithOffset(0, 0) }.sized(0, ui.px(42), 1f),
@@ -237,7 +259,7 @@ class EmojiPanel(
             }
             android.view.MotionEvent.ACTION_MOVE -> {
                 val dx = kotlin.math.abs(event.x - startX)
-                if (startY >= ui.px(51) && tones == null && dx > ui.px(18) && dx > 1.6f * kotlin.math.abs(event.y - startY)) {
+                if (startY >= ui.px(51) && startY < height - ui.px(93) && tones == null && dx > ui.px(18) && dx > 1.6f * kotlin.math.abs(event.y - startY)) {
                     swiping = true
                     return true
                 }
@@ -267,7 +289,7 @@ class EmojiPanel(
     }
 
     private fun fill() {
-        val recent = prefs.recentEmoji.split(' ').filter(String::isNotEmpty).mapNotNull(store::find)
+        val recent = (if (rememberEmoji && !prefs.incognito) prefs.recentEmoji else "").split(' ').filter(String::isNotEmpty).mapNotNull(store::find)
         for (name in groups.keys) {
             val found = if (name == "Recent") recent else store.all.filter { it.group == name }
             if (found.isEmpty()) continue
@@ -294,7 +316,7 @@ class EmojiPanel(
     }
 
     private fun send(emoji: Emoji) {
-        remember(prefs, emoji.text)
+        if (rememberEmoji) remember(prefs, emoji.text)
         onEmoji(emoji.text)
     }
 
@@ -308,8 +330,9 @@ class EmojiPanel(
             setOnClickListener {
                 // Remember the tone, so the next tap uses it straight away.
                 val saved = prefs.skinTones.split(' ').filter { it.isNotEmpty() && !it.startsWith("${emoji.text}=") }
-                prefs.skinTones = (saved + "${emoji.text}=${tone.text}").joinToString(" ")
+                if (rememberEmoji && !prefs.incognito) prefs.skinTones = (saved + "${emoji.text}=${tone.text}").joinToString(" ")
                 removeView(tones)
+                tones = null
                 send(tone)
                 list.adapter?.notifyDataSetChanged()
             }
@@ -321,14 +344,14 @@ class EmojiPanel(
         }
         val shade = FrameLayout(context).apply {
             addView(card, LayoutParams(WRAP, WRAP, Gravity.CENTER))
-            setOnClickListener { removeView(this@apply); this@EmojiPanel.removeView(this@apply) }
+            setOnClickListener { this@EmojiPanel.removeView(this@apply); tones = null }
         }
         tones = shade
         addView(shade, MATCH, MATCH)
     }
 
     private inner class Cells : RecyclerView.Adapter<Holder>() {
-        private val chosen get() = prefs.skinTones.split(' ').filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=') }
+        private val chosen get() = (if (rememberEmoji && !prefs.incognito) prefs.skinTones else "").split(' ').filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=') }
         private var toned = chosen
 
         override fun getItemCount() = rows.size
@@ -338,7 +361,7 @@ class EmojiPanel(
             if (type == 0) ui.text("", 13, ui.theme.hint, bold = true).apply {
                 setPadding(ui.px(6), ui.px(8), 0, ui.px(4))
                 layoutParams = RecyclerView.LayoutParams(MATCH, WRAP)
-            } else if (type == 1) EmojiCell(ui).apply { layoutParams = RecyclerView.LayoutParams(MATCH, ui.px(50)) }
+            } else if (type == 1) EmojiCell(ui).apply { layoutParams = RecyclerView.LayoutParams(MATCH, ui.px(cellHeight)) }
             else ui.oneLine(ui.text("", 15)).apply {
                 gravity = Gravity.CENTER
                 background = ui.glass(12)
@@ -392,12 +415,14 @@ class EmojiCell(private val ui: Ui) : View(ui.context) {
     private val mark = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = ui.theme.hint }
     private val place = android.graphics.RectF()
     private var more = false
+    private var text = ""
 
-    init { background = ui.glass(12, 0, edge = false) }
+    init { background = ui.glass(12, 0, edge = false); isFocusable = true }
 
     fun show(bitmap: android.graphics.Bitmap?, name: String, hasTones: Boolean) {
         picture = bitmap
-        contentDescription = name
+        text = name
+        contentDescription = if (hasTones) "$name, hold for skin tones" else name
         more = hasTones
         invalidate()
     }
@@ -405,14 +430,20 @@ class EmojiCell(private val ui: Ui) : View(ui.context) {
     override fun onDraw(canvas: android.graphics.Canvas) {
         val half = minOf(width, height) * 0.425f
         place.set(width / 2f - half, height / 2f - half, width / 2f + half, height / 2f + half)
-        picture?.let { canvas.drawBitmap(it, null, place, paint) }
+        val bitmap = picture
+        if (bitmap != null) canvas.drawBitmap(bitmap, null, place, paint)
+        else {
+            paint.textSize = half * 1.6f
+            paint.textAlign = android.graphics.Paint.Align.CENTER
+            canvas.drawText(text, width / 2f, height / 2f - (paint.ascent() + paint.descent()) / 2f, paint)
+        }
         if (more) canvas.drawCircle(width - 5 * ui.density, height - 5 * ui.density, 1.5f * ui.density, mark)
     }
 }
 
 /** A sideways list of matching emoji, shown above the keys while searching. */
-fun emojiResults(ui: Ui, store: EmojiStore, found: List<Emoji>, onEmoji: (Emoji) -> Unit): View = RecyclerView(ui.context).apply {
-    layoutManager = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
+fun emojiResults(ui: Ui, store: EmojiStore, found: List<Emoji>, rows: Int = 2, onEmoji: (Emoji) -> Unit): View = RecyclerView(ui.context).apply {
+    layoutManager = GridLayoutManager(context, rows, RecyclerView.HORIZONTAL, false)
     adapter = object : RecyclerView.Adapter<Holder>() {
         override fun getItemCount() = found.size
         override fun onCreateViewHolder(parent: ViewGroup, type: Int) = Holder(EmojiCell(ui).apply { layoutParams = RecyclerView.LayoutParams(ui.px(48), ui.px(48)) })

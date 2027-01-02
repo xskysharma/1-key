@@ -67,7 +67,8 @@ class Deck(
         card.background = GlassBackground(theme, context)
         card.addView(fieldSlot.sized(MATCH, WRAP))
         card.addView(faces.sized(MATCH, ui.px(42)))
-        card.addView(bar.sized(MATCH, ui.px(46)))
+        card.addView(bar.sized(MATCH, ui.px(45)))
+        card.addView(bar.quickRail.sized(MATCH, ui.px(44)))
         card.addView(Body().apply {
             addView(keysRow, MATCH, WRAP)
             addView(panelSlot, MATCH, MATCH)
@@ -76,18 +77,24 @@ class Deck(
         addView(popup, LayoutParams(MATCH, MATCH))
         arrange()
         setOnApplyWindowInsetsListener { _, insets ->
+            val before = bars
             bars = if (Build.VERSION.SDK_INT >= 30) {
                 insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()).let { Rect(it.left, it.top, it.right, it.bottom) }
             } else {
                 @Suppress("DEPRECATION")
                 insets.run { Rect(systemWindowInsetLeft, systemWindowInsetTop, systemWindowInsetRight, systemWindowInsetBottom) }
             }
+            if (bars != before) pad()
             insets
         }
     }
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         // The popup layer copies the size of everything else and never adds to it.
+        if (floating && MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED) {
+            val available = MeasureSpec.getSize(widthSpec)
+            if (available > 0) card.layoutParams.width = minOf(available * 82 / 100, ui.px(420))
+        }
         popup.visibility = View.GONE
         super.onMeasure(widthSpec, heightSpec)
         popup.visibility = View.VISIBLE
@@ -108,8 +115,8 @@ class Deck(
         }
         val width = resources.displayMetrics.widthPixels
         when (prefs.mode) {
-            "left" -> { keysRow.addView(keys.sized(0, WRAP, 1f)); keysRow.addView(rail.sized(width * 17 / 100, MATCH)) }
-            "right" -> { keysRow.addView(rail.sized(width * 17 / 100, MATCH)); keysRow.addView(keys.sized(0, WRAP, 1f)) }
+            "left" -> { keysRow.addView(keys.sized(0, WRAP, 83f)); keysRow.addView(rail.sized(0, MATCH, 17f)) }
+            "right" -> { keysRow.addView(rail.sized(0, MATCH, 17f)); keysRow.addView(keys.sized(0, WRAP, 83f)) }
             else -> keysRow.addView(keys.sized(MATCH, WRAP))
         }
         if (floating) {
@@ -168,6 +175,12 @@ class Deck(
 
     /** [tall] panels also take the place of the top bar. */
     fun showPanel(view: View, tall: Boolean = false) {
+        popup.hide()
+        keysRow.animate().cancel()
+        panelSlot.animate().cancel()
+        panelSlot.alpha = 1f
+        panelSlot.translationY = 0f
+        bar.panelShowing(true)
         bar.visibility = if (tall) View.GONE else View.VISIBLE
         panelSlot.removeAllViews()
         panelSlot.addView(view, MATCH, MATCH)
@@ -178,7 +191,10 @@ class Deck(
     }
 
     fun showKeys() {
+        bar.panelShowing(false)
         if (!panelOpen) return
+        panelSlot.animate().cancel()
+        popup.hide()
         bar.visibility = View.VISIBLE
         panelSlot.removeAllViews()
         panelSlot.visibility = View.GONE
@@ -190,8 +206,9 @@ class Deck(
     fun showFaces(show: Boolean) {
         faces.visibility = if (show) View.VISIBLE else View.GONE
         if (!show) return
-        val usual = (prefs.recentEmoji.split(' ') + USUAL + listOf("\uD83D\uDE0E", "\uD83D\uDE01")).filter(String::isNotEmpty).distinct().mapNotNull(store::find).take(prefs.emojiCount.coerceIn(6, 10))
-        if (faces.childCount == usual.size && usual.indices.all { faces.getChildAt(it).contentDescription == usual[it].text }) return
+        val usual = ((if (prefs.incognito) emptyList() else prefs.recentEmoji.split(' ')) + USUAL + listOf("\uD83D\uDE0E", "\uD83D\uDE01")).filter(String::isNotEmpty).distinct().mapNotNull(store::find).take(prefs.emojiCount.coerceIn(6, 10))
+        if (faces.tag == prefs.emojiStyle && faces.childCount == usual.size && usual.indices.all { faces.getChildAt(it).contentDescription == usual[it].text }) return
+        faces.tag = prefs.emojiStyle
         faces.removeAllViews()
         for (e in usual) faces.addView(android.widget.ImageView(context).apply {
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
@@ -203,7 +220,9 @@ class Deck(
         }.sized(0, MATCH, 1f))
     }
 
-    fun showField(view: View?) {
+    fun showField(view: View?, replaceCandidates: Boolean = false) {
+        bar.fieldShowing(view != null && !replaceCandidates)
+        if (!panelOpen) bar.visibility = if (view != null && replaceCandidates) View.GONE else View.VISIBLE
         fieldSlot.removeAllViews()
         view?.let { fieldSlot.addView(it, MATCH, WRAP) }
     }
@@ -212,13 +231,19 @@ class Deck(
     private inner class Body : FrameLayout(context) {
         override fun onMeasure(widthSpec: Int, heightSpec: Int) {
             measureChildWithMargins(keysRow, widthSpec, 0, heightSpec, 0)
-            setMeasuredDimension(MeasureSpec.getSize(widthSpec), keysRow.measuredHeight + if (bar.visibility == View.GONE) ui.px(46) else 0)
+            val extra = if (panelOpen) {
+                (if (bar.visibility == View.GONE) ui.px(45) else 0) + (if (prefs.toolbar == "standard") ui.px(44) else 0)
+            } else 0
+            setMeasuredDimension(MeasureSpec.getSize(widthSpec), keysRow.measuredHeight + extra)
             panelSlot.measure(MeasureSpec.makeMeasureSpec(measuredWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(measuredHeight, MeasureSpec.EXACTLY))
         }
     }
 
     private fun appear(view: View) {
-        if (!prefs.animations) return
+        view.animate().cancel()
+        view.alpha = 1f
+        view.translationY = 0f
+        if (!prefs.animations || !android.animation.ValueAnimator.areAnimatorsEnabled()) return
         view.alpha = 0f
         view.translationY = 10 * ui.density
         view.animate().alpha(1f).translationY(0f).setDuration(130).start()

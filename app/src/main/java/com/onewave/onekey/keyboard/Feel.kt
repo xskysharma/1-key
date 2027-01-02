@@ -21,6 +21,7 @@ class Feel(context: Context, private val prefs: Prefs) {
         vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK)
     }.getOrDefault(false)
     private val amplitude = vibrator.hasAmplitudeControl()
+    private val hasMotor = vibrator.hasVibrator()
 
     // Built once for each strength. Making an effect on every key press would add delay.
     private var strength = -1
@@ -36,7 +37,7 @@ class Feel(context: Context, private val prefs: Prefs) {
     }
 
     private fun effect(scale: Float, strong: Boolean): VibrationEffect? = when {
-        scale <= 0f -> null
+        scale <= 0f || !hasMotor -> null
         fine && Build.VERSION.SDK_INT >= 30 -> VibrationEffect.startComposition().addPrimitive(
             VibrationEffect.Composition.PRIMITIVE_CLICK, scale, 0
         ).compose()
@@ -59,14 +60,22 @@ class Feel(context: Context, private val prefs: Prefs) {
 
     @Suppress("DEPRECATION")
     fun previewClick(): Boolean {
+        if (!hasMotor) return false
         val effect = click ?: return false
         return runCatching { vibrator.vibrate(effect, touch) }.isSuccess
     }
 
     fun press(kind: Kind, view: android.view.View? = null) {
         if (prefs.systemHaptics && view != null) {
-            if (prefs.vibration > 0 && !(prefs.crispClick && previewClick()))
-                view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+            if (prefs.vibration > 0 && view.isHapticFeedbackEnabled) {
+                fun enabled() = android.provider.Settings.System.getInt(
+                    view.context.contentResolver, android.provider.Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0
+                if (prefs.crispClick && enabled() && previewClick()) { sound(kind); return }
+                // Some OEMs report false for KEYBOARD_TAP; use the cached short pulse only if
+                // system touch feedback is enabled, so the global preference is respected.
+                val played = view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                if (!played && enabled()) preview()
+            }
         } else preview()
         sound(kind)
     }

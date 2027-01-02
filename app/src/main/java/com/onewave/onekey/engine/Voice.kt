@@ -27,13 +27,15 @@ object Voice {
     /** Tests put a recording here in place of the microphone. */
     @Volatile internal var recording: ((ShortArray) -> Int)? = null
     @Volatile private var running: Thread? = null
-    val listening get() = running != null
+    @Volatile private var stopRequested = false
+    val listening get() = running != null && !stopRequested
 
     /** Listens until [finish], or until nobody has spoken for a while. Callbacks arrive on the voice thread. */
     @SuppressLint("MissingPermission")
-    fun listen(speech: File, silence: File, language: String, listener: Listener) {
-        if (running != null) return
-        running = Thread({
+    @Synchronized fun listen(speech: File, silence: File, language: String, listener: Listener): Boolean {
+        if (running != null) return false
+        stopRequested = false
+        val thread = Thread({
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO)
             var problem: String? = null
             var recorder: AudioRecord? = null
@@ -48,7 +50,7 @@ object Voice {
                 val sound = FloatArray(STEP)
                 var last = ""
                 var quiet = 0
-                while (running === Thread.currentThread()) {
+                while (!stopRequested) {
                     val n = recording?.invoke(raw) ?: recorder.read(raw, 0, STEP)
                     if (n <= 0) throw IllegalStateException("busy")
                     var power = 0f
@@ -63,15 +65,18 @@ object Voice {
                 problem = "Another app is using the microphone."
             } finally {
                 runCatching { recorder?.stop() }
-                recorder?.release()
-                stop()?.let { send(it, listener) }
-                running = null
+                runCatching { recorder?.release() }
+                runCatching { stop() }.getOrNull()?.let { send(it, listener) }
+                synchronized(Voice) { running = null }
                 listener.onEnd(problem)
             }
-        }, "voice").also(Thread::start)
+        }, "voice")
+        running = thread
+        thread.start()
+        return true
     }
 
-    fun finish() { running = null }
+    fun finish() { stopRequested = true }
 
     private fun send(answer: String, listener: Listener) = listener.onWords(answer.substringBefore('\u0001'), answer.substringAfter('\u0001', ""))
 

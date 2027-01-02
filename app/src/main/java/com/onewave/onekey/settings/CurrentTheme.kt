@@ -9,9 +9,10 @@ import com.onewave.onekey.keyboard.KeyboardTheme
 fun currentTheme(context: Context, prefs: Prefs): KeyboardTheme {
     val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     val dark = when (prefs.brightness) { "dark" -> true; "light" -> false; else -> night }
-    if (prefs.wallpaperColours && Build.VERSION.SDK_INT >= 31) {
-        return KeyboardTheme.wallpaper(context.getColor(android.R.color.system_accent1_200), context.getColor(android.R.color.system_accent1_700), context.getColor(android.R.color.system_accent3_500), dark)
-    }
-    if (prefs.accent == "Custom") return KeyboardTheme.custom(prefs.hue, dark)
-    return KeyboardTheme.find(prefs.accent, dark)
+    val base = if (prefs.wallpaperColours && Build.VERSION.SDK_INT >= 31) {
+        KeyboardTheme.wallpaper(context.getColor(android.R.color.system_accent1_200), context.getColor(android.R.color.system_accent1_700), context.getColor(android.R.color.system_accent3_500), dark)
+    } else if (prefs.accent == "Custom") KeyboardTheme.custom(prefs.hue, dark)
+    else KeyboardTheme.find(prefs.accent, dark)
+    val finish = if (prefs.keyMaterial == "satin") base.asSatin() else base
+    return if (prefs.oledBlack) finish.onBlack() else finish
 }

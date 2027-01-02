@@ -169,12 +169,12 @@ fun Toggle(icon: Icon, title: String, detail: String = "", value: Boolean, mark:
     val source = remember { MutableInteractionSource() }
     val ink by animateColorAsState(if (value) c(glass.accent) else c(glass.hint), label = "icon")
     Row(
-        Modifier.layoutId("wide").fillMaxWidth().liquid(19)
+        Modifier.layoutId("wide").fillMaxWidth().settingsSurface(20)
             .toggleable(value, source, null, role = Role.Switch, onValueChange = onChange)
             .heightIn(min = 66.dp).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(30.dp), Alignment.Center) {
+        Box(Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).background(c(glass.accent).copy(alpha = 0.10f)), Alignment.Center) {
             if (mark.isEmpty()) Glyph(icon, ink, 23) else Text(mark, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -221,8 +221,11 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer(80)
     val shape = RoundedCornerShape(24.dp)
     val row = (34 * prefs.height / 100f).dp
+    val railHeight = if (prefs.toolbar == "standard") 65.dp else 32.dp
+    val language = Language.find(prefs.language)
+    val standard = prefs.toolbar == "standard"
     Box(
-        modifier.fillMaxWidth().height(row * board.rows.size + 16.dp).clip(shape).background(c(theme.solidBack)).clearAndSetSemantics {}
+        modifier.fillMaxWidth().height(row * board.rows.size + railHeight + 16.dp).clip(shape).background(c(theme.solidBack)).clearAndSetSemantics {}
             .drawBehind {
                 if (photo != null && veil != null) {
                     val scale = maxOf(size.width / photo.width, size.height / photo.height)
@@ -233,8 +236,34 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
                     drawRect(Brush.radialGradient(listOf(c(theme.glowLeft), Color.Transparent), Offset.Zero, size.width * 0.8f))
                     drawRect(Brush.radialGradient(listOf(c(theme.glowRight), Color.Transparent), Offset(size.width, size.height), size.width * 0.8f))
                 }
+                val toolbarY = 18.dp.toPx()
+                glyph(Icon.TOOLS, c(theme.text), Offset(22.dp.toPx(), toolbarY), 17.dp.toPx())
+                val centre = size.width / 2
+                val sample = listOf("the", "and", "you")
+                sample.forEachIndexed { index, word ->
+                    val x = centre + (index - 1) * (size.width * 0.20f)
+                    val ink = measurer.measure(word, TextStyle(c(theme.text), 12.sp, fontFamily = font), maxLines = 1)
+                    drawText(ink, topLeft = Offset(x - ink.size.width / 2, toolbarY - ink.size.height / 2))
+                }
+                drawCircle(c(theme.fill), 13.dp.toPx(), Offset(size.width - 22.dp.toPx(), toolbarY))
+                glyph(Icon.VOICE_WAVE, c(theme.onFill), Offset(size.width - 22.dp.toPx(), toolbarY), 18.dp.toPx())
+                if (standard) {
+                    val railGap = 5.dp.toPx()
+                    val count = if (size.width / density >= 310) 5 else 4
+                    val slot = (size.width - (count + 1) * railGap) / count
+                    listOf(Icon.GRAMMAR, Icon.GIF, Icon.SEARCH, Icon.SPARK, Icon.TRANSLATE).take(if (size.width / density >= 310) 5 else 4).forEachIndexed { i, ic ->
+                        val at = Offset(railGap + i * (slot + railGap), 35.dp.toPx())
+                        val room = Size(slot, 26.dp.toPx())
+                        drawRoundRect(c(theme.specialKey), at, room, CornerRadius(12.dp.toPx()))
+                        glyph(ic, c(theme.text), at + Offset(slot / 2, room.height / 2), 16.dp.toPx())
+                    }
+                }
                 val pad = com.onewave.onekey.keyboard.KeyGrid.margin(size.width, density, board.rows.size == 4)
-                board.place(pad, 8.dp.toPx(), size.width - 2 * pad, row.toPx())
+                val available = size.width - 2 * pad
+                val width = available * (if (prefs.mode == "full") 1f else 0.82f)
+                val left = pad + when (prefs.mode) { "right" -> available - width; "floating" -> (available - width) / 2; else -> 0f }
+                val split = if (prefs.splitOnWide && available / density >= 600 && prefs.mode == "full") available * 0.20f else 0f
+                board.place(left, railHeight.toPx() + 8.dp.toPx(), width, row.toPx(), split)
                 val gap = com.onewave.onekey.keyboard.KeyGrid.inset(board.keyWidth)
                 val vertical = com.onewave.onekey.keyboard.KeyGrid.vertical(board.rowHeight, board.rows.size == 4)
                 val t = clock.floatValue
@@ -244,7 +273,7 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
                     val near = if (!animate) 0f else exp(-hypot(key.centreX - light.x, (key.centreY - light.y) * 1.3f).let { it * it } / (size.width * size.width * 0.028f))
                     val special = key.kind != Kind.EMOJI && key.kind != Kind.SPACE && (key.kind != Kind.TEXT || key.top == board.rows.last().first().top)
                     val (at, room) = Offset(key.left + gap, key.top + vertical) to Size(key.right - key.left - 2 * gap, key.bottom - key.top - 2 * vertical)
-                    val round = CornerRadius(if (key.kind == Kind.ENTER || key.kind == Kind.SYMBOLS) room.height / 2 else board.keyWidth * 0.17f)
+                    val round = CornerRadius(if (theme.satin) minOf(room.width * 0.26f, room.height * 0.28f, 9.dp.toPx()) else if (key.kind == Kind.ENTER || key.kind == Kind.SYMBOLS) room.height / 2 else board.keyWidth * 0.17f)
                     val enter = key.kind == Kind.ENTER
                     if (borders || special) drawRoundRect(if (special) c(theme.specialKey) else c(theme.key), at, room, round)
                     // Text must stay clear, so the light is strongest on the rim.
@@ -254,8 +283,14 @@ fun SettingsActivity.LiveKeyboard(modifier: Modifier = Modifier) {
                     if (label.isNotEmpty()) {
                         val text = measurer.measure(label, TextStyle(c(theme.text), if (key.kind == Kind.TEXT) letterSize else 10.sp, fontFamily = font), maxLines = 1)
                         drawText(text, topLeft = Offset(key.centreX - text.size.width / 2, key.centreY - text.size.height / 2))
+                    } else if (key.kind == Kind.EMOJI) {
+                        val r = minOf(9.dp.toPx(), room.width * 0.35f, room.height * 0.36f)
+                        glyph(Icon.EMOJI, c(theme.text), Offset(key.centreX, key.centreY), r / 0.40f)
+                    } else if (key.kind == Kind.SPACE) {
+                        val text = measurer.measure(language.name, TextStyle(c(theme.hint), 9.sp, fontFamily = font), maxLines = 1)
+                        if (text.size.width < room.width - 4) drawText(text, topLeft = Offset(key.centreX - text.size.width / 2, key.centreY - text.size.height / 2))
                     } else {
-                        val icon = when (key.kind) { Kind.SHIFT -> Icon.UP; Kind.DELETE -> Icon.DELETE; Kind.EMOJI -> Icon.EMOJI; Kind.ENTER -> Icon.ENTER; else -> null }
+                        val icon = when (key.kind) { Kind.SHIFT -> Icon.UP; Kind.DELETE -> Icon.DELETE; Kind.ENTER -> Icon.ENTER; else -> null }
                         if (icon != null) glyph(icon, if (enter) c(theme.accent) else c(theme.text), Offset(key.centreX, key.centreY), 17.dp.toPx())
                     }
                 }

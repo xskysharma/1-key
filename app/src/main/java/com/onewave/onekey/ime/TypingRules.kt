@@ -39,7 +39,7 @@ internal fun correctionEligible(word: String): Boolean =
 
 
 internal object Sensitive {
-    private val label = Regex("""(?i)(?:\botp\b|one[ _-]?time|pass[ _-]?(?:word|code)|\bpin\b|(?:verification|login|security|auth|sms|confirmation|2fa)[ _-]?(?:code|pin)|\bcvv\b|\bcvc\b|totp|otp(?:input|code|field))""")
+    private val label = Regex("""(?i)(?:ओटीपी|सत्यापन कोड|ওটিপি|যাচাইকরণ কোড|验证码|驗證碼|確認コード|인증번호|رمز التحقق|código de verificación|code de vérification|bestätigungscode|\botp\b|one[ _-]?time|pass[ _-]?(?:word|code)|\bpin\b|(?:verification|login|security|auth|sms|confirmation|2fa)[ _-]?(?:code|pin)|\bcvv\b|\bcvc\b|totp|otp(?:input|code|field))""")
     private val digits = Regex("""(?<!\p{Nd})\p{Nd}(?:[ -]?\p{Nd}){3,7}(?!\p{Nd})""")
     fun field(hint: String) = label.containsMatchIn(hint.replace('_', ' '))
     fun code(text: String): Boolean {
@@ -49,20 +49,61 @@ internal object Sensitive {
 }
 
 internal object Writing {
-    private val spoken = Regex("""(?i)\b(new paragraph|new line|question mark|exclamation mark|full stop|comma)\b""")
+    private val spoken = Regex("""(?i)\b(new paragraph|new line|question mark|exclamation mark|full stop|semicolon|colon|comma)\b""")
     private val marks = mapOf("new paragraph" to "\n\n", "new line" to "\n", "question mark" to "?",
-        "exclamation mark" to "!", "full stop" to ".", "comma" to ",")
+        "exclamation mark" to "!", "full stop" to ".", "semicolon" to ";", "colon" to ":", "comma" to ",")
     fun dictation(text: String): String {
         if (!spoken.containsMatchIn(text)) return text
         val clean = spoken.replace(text) { marks.getValue(it.value.lowercase()) }
-        return clean.replace(Regex(""" +([,.?!\n])"""), "$1").replace(Regex("""\n +"""), "\n")
+        return clean.replace(Regex(""" +([,.?!;:\n])"""), "$1").replace(Regex("""\n +"""), "\n")
             .replace(Regex("""([?!.])\.+"""), "$1")
             .replace(Regex("""(^|[.!?]\s+|\n)([a-z])""")) { it.groupValues[1] + it.groupValues[2].uppercase() }
     }
+    /** Format the complete English transcript, not each recognition chunk in isolation. */
+    fun speech(text: String, commands: Boolean, automatic: Boolean, finished: Boolean, sentenceStart: Boolean): String {
+        var value = if (commands) dictation(text) else text
+        if (!automatic || value.isBlank()) return value
+        value = value.replace(Regex("""[ \t]+([,.!?;:])"""), "$1")
+            .replace(Regex("""([!?;])(?=[A-Za-z])"""), "$1 ")
+        if (sentenceStart) value = value.replaceFirstChar { it.uppercase() }
+        value = value.replace(Regex("""([.!?]\s+|\n)([a-z])""")) {
+            it.groupValues[1] + it.groupValues[2].uppercase()
+        }
+        if (finished) {
+            value = value.trimEnd()
+            // Only infer a question mark for familiar direct question openings.
+            val question = Regex("""(?i)^(?:(?:who|what|where|when|why|how)\s+|(?:can|could|would|will|should|do|does|did|is|are|was|were|have|has)\s+(?:i|you|he|she|it|we|they)\b)""")
+            if (value.isNotEmpty() && value.last().isLetterOrDigit())
+                value += if (question.containsMatchIn(value)) "?" else "."
+        }
+        return value
+    }
+
     fun tidy(text: String) = text.lines().joinToString("\n") { line ->
         line.trim().replace(Regex("""[ \t]+"""), " ").replace(Regex(""" +([,!?;:])"""), "$1")
             .replace(Regex("""([,!?;:])(?=[a-zA-Z])"""), "$1 ")
     }
+    /** Small transparent local writing options; never invent facts or use a cloud model. */
+    fun tone(text: String, style: String): String {
+        val clean = tidy(text)
+        val transformed = when (style) {
+            "Professional" -> clean.replace(Regex("""(?i)\bi'm\b"""), "I am")
+                .replace(Regex("""(?i)\bcan't\b"""), "cannot")
+                .replace(Regex("""(?i)\bwon't\b"""), "will not")
+                .replace(Regex("""(?i)\bdon't\b"""), "do not")
+                .replace(Regex("""(?i)\b(?:asap)\b"""), "as soon as possible")
+                .replace(Regex("""(?i)^hey([, !])"""), "Hello$1")
+            "Casual" -> clean.replace(Regex("""(?i)\bi am\b"""), "I'm")
+                .replace(Regex("""(?i)\bdo not\b"""), "don't")
+                .replace(Regex("""(?i)\bcannot\b"""), "can't")
+            "Polite" -> clean.replace(Regex("""(?i)^(send|tell|share|confirm|check|reply|provide)\s+(.+?)[.!]?$""")) {
+                "Could you please " + it.groupValues[1].lowercase() + " " + it.groupValues[2] + "?"
+            }
+            else -> clean
+        }
+        return transformed.replaceFirstChar { it.uppercase() }
+    }
+
     fun shorten(text: String) = tidy(text).replace(Regex("(?i)\\bin order to\\b"), "to")
         .replace(Regex("(?i)\\bat this point in time\\b"), "now")
         .replace(Regex("(?i)\\bdue to the fact that\\b"), "because")
@@ -81,9 +122,24 @@ internal object ChatWords {
         "koi" to "baat nahi bhi", "baat" to "nahi kar hai", "aa" to "raha rahi gaya",
         "pata" to "hai nahi tha", "abhi" to "tak aa nahi", "kuch" to "nahi bhi aur"
     )
-    private val common = "accha achha abhi aap bahut bhai bilkul dhanyavaad ghar haan hai hain hoon jaana kaise kahan kar kya kyun main milte mujhe nahi phir please raha rahi rahe thik theek thoda tum yaar zaroor".split(' ')
+    private val phrases = mapOf(
+        "aap kaise" to "hain ho", "tum kaise" to "ho", "main theek" to "hoon hu",
+        "mujhe nahi" to "pata chahiye", "kya kar" to "rahe raha rahi",
+        "aap kya" to "kar rahe soch", "main ghar" to "ja raha par",
+        "kal subah" to "milte aana jaana", "koi baat" to "nahi",
+        "bahut accha" to "hai laga", "kaam kar" to "raha rahe rahi",
+        "mera phone" to "hai kahan", "aaj kya" to "karna hua",
+        "abhi tak" to "nahi hua", "phir kab" to "milenge milna",
+        "mujhe lagta" to "hai", "aap ko" to "kya kaise",
+        "ghar par" to "ho hai hain", "main bhi" to "aa hoon kar",
+        "sab theek" to "hai", "kitni der" to "lagegi baad"
+    )
+    private val common = "accha achha abhi aap bahut bhai bilkul badiya batao chahiye chalo dhanyavaad dost ghar haan hai hain hoon hu hum jaana jaldi kaise kahan kar kya kyun kab konsa main mein milte milenge mujhe mera meri nahi nahin nhi phir please raha rahi rahe samajh shukriya thik theek thoda tum tumhara waqt yaar zaroor".split(' ')
     fun predict(context: String, prefix: String): String? {
-        val next = following[context.substringAfterLast(' ').lowercase()]?.split(' ').orEmpty()
+        val words = context.lowercase().split(Regex("[^a-z]+")).filter(String::isNotEmpty)
+        val prior = words.lastOrNull().orEmpty()
+        val next = (phrases[words.takeLast(2).joinToString(" ")].orEmpty().split(' ') +
+            following[prior].orEmpty().split(' ')).filter(String::isNotEmpty).distinct()
         return next.firstOrNull { it.startsWith(prefix) && it != prefix }
             ?: if (prefix.length >= 2) common.firstOrNull { it.startsWith(prefix) && it != prefix } else null
     }
@@ -120,5 +176,23 @@ internal fun sentenceStart(prefix: CharSequence?): Boolean {
     val separated = i < prefix.lastIndex
     while (i >= 0 && prefix[i] in "\"'”’)]}»") i--
     if (i < 0) return false
-    return prefix[i] in "!?।॥…。！？" || prefix[i] == '.' && (separated || i == 0 || !prefix[i-1].isDigit())
+    return prefix[i] in "!?।॥…。！？۔؟" || prefix[i] == '.' && (separated || i == 0 || !prefix[i-1].isDigit())
+}
+
+/** Apply literal whole phrases once so replacements cannot trigger each other. */
+internal object VoiceSpellings {
+    fun apply(text: String, rules: String): String {
+        if (rules.isBlank() || text.isBlank()) return text
+        val words = sortedMapOf<String, String>(String.CASE_INSENSITIVE_ORDER)
+        rules.take(1500).split(',', '\n').forEach {
+            val key = it.substringBefore('=').trim()
+            val value = it.substringAfter('=', "").trim()
+            if (key.length in 1..80 && value.length in 1..100) words[key] = value
+        }
+        if (words.isEmpty()) return text
+        val alternatives = words.keys.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }
+        val token = "[\\p{L}\\p{N}\\p{M}_]"
+        return Regex("(?<!$token)(?:$alternatives)(?!$token)", RegexOption.IGNORE_CASE)
+            .replace(text) { words[it.value] ?: it.value }
+    }
 }

@@ -89,15 +89,38 @@ fun languagePanel(ui: Ui, title: String, codes: List<String>, current: String, n
 
 /** Listening, with rings that follow the voice. */
 @SuppressLint("ViewConstructor")
-class VoicePanel(private val ui: Ui, private val onMic: () -> Unit, onDelete: () -> Unit, onSpace: () -> Unit, onEnter: () -> Unit, onLetters: () -> Unit) : LinearLayout(ui.context) {
+class VoicePanel(private val ui: Ui, private val onMic: () -> Unit, onDelete: () -> Unit, onSpace: () -> Unit, onEnter: () -> Unit, onLetters: () -> Unit, private val compact: Boolean = false) : LinearLayout(ui.context) {
     private val title = ui.text("", 17, bold = true).apply { gravity = Gravity.CENTER }
     private val note = ui.text("", 13, ui.theme.hint).apply { gravity = Gravity.CENTER; setPadding(ui.px(20), ui.px(2), ui.px(20), 0) }
     private val rings = Rings()
+    private val dismiss = ui.iconButton(Icon.CLOSE, "Close dictation", 18, onClick = onLetters)
+    private val surface = android.graphics.drawable.GradientDrawable().apply { cornerRadius = ui.px(26).toFloat() }
     private val chips = ui.row().apply { gravity = Gravity.CENTER }
 
     init {
         orientation = VERTICAL
         setPadding(ui.px(6), ui.px(4), ui.px(6), ui.px(4))
+        if (compact) {
+            title.gravity = Gravity.CENTER_VERTICAL
+            note.gravity = Gravity.CENTER_VERTICAL
+            note.setPadding(0, 0, 0, 0)
+            note.maxLines = 2
+            val text = ui.column(title.sized(MATCH, WRAP), note.sized(MATCH, WRAP))
+            addView(ui.row(
+                View(context).sized(ui.px(18), 1),
+                text.sized(0, WRAP, 1f),
+                dismiss.sized(ui.px(48), ui.px(48)),
+                rings.sized(ui.px(56), ui.px(56))
+            ).apply {
+                background = surface
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, ui.px(4), ui.px(5), ui.px(4))
+            }.sized(MATCH, WRAP))
+            addView(android.widget.HorizontalScrollView(context).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(chips, WRAP, MATCH)
+            }.sized(MATCH, ui.px(40)))
+        } else {
         addView(chips.sized(MATCH, ui.px(40)))
         addView(rings.sized(MATCH, 0, 1f))
         addView(title.sized(MATCH, WRAP))
@@ -108,6 +131,7 @@ class VoicePanel(private val ui: Ui, private val onMic: () -> Unit, onDelete: ()
             ui.chip("space", onClick = onSpace).sized(0, ui.px(40), 1f), delete.sized(ui.px(56), ui.px(42)),
             ui.iconButton(Icon.ENTER, "Enter", 22, onClick = onEnter).sized(ui.px(56), ui.px(42)),
         ).sized(MATCH, ui.px(48)))
+        }
     }
 
     fun languages(codes: List<String>, current: String, name: (String) -> String, onPick: (String) -> Unit) {
@@ -118,41 +142,72 @@ class VoicePanel(private val ui: Ui, private val onMic: () -> Unit, onDelete: ()
     fun state(heading: String, detail: String, listening: Boolean) {
         title.text = heading
         note.text = detail
+        val dark = android.graphics.Color.red(ui.theme.text) > 145
+        if (compact) {
+            surface.colors = when {
+                !listening -> intArrayOf(ui.theme.key, ui.theme.key)
+                dark -> intArrayOf(0xff123238.toInt(), 0xff12565a.toInt())
+                else -> intArrayOf(0xffe0f6f7.toInt(), 0xffbdece9.toInt())
+            }
+            title.setTextColor(if (!listening) ui.theme.text else if (dark) -1 else 0xff063f43.toInt())
+            note.setTextColor(if (!listening) ui.theme.hint else if (dark) 0xffc1edeb.toInt() else 0xff235459.toInt())
+            dismiss.contentDescription = if (listening) "Discard dictation" else "Close dictation"
+        }
         rings.active = listening
+        rings.target = 0f
         rings.contentDescription = if (listening) "Stop listening" else "Start"
         rings.invalidate()
     }
 
-    fun level(value: Float) { rings.target = value }
+    fun level(value: Float) { rings.target = value; rings.postInvalidateOnAnimation() }
 
     private inner class Rings : View(ui.context) {
         var active = false
-        var target = 0f
+        @Volatile var target = 0f
         private var shown = 0f
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val waves = com.onewave.onekey.keyboard.Waves()
-        private val on = IconDrawable(Icon.MIC, ui.px(30), ui.theme.onFill)
+        private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = ui.px(2).toFloat()
+        }
+        private val bars = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            strokeWidth = ui.px(2).toFloat()
+            strokeCap = Paint.Cap.ROUND
+            color = -1
+        }
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+            rim.shader = android.graphics.SweepGradient(w / 2f, h / 2f,
+                intArrayOf(0xff62f1de.toInt(), 0xff57c9ff.toInt(), 0xff829aff.toInt(), 0xff62f1de.toInt()), null)
+        }
         private val off = IconDrawable(Icon.MIC, ui.px(30), ui.theme.text)
 
         init { setOnClickListener { onMic() }; background = null }
 
         override fun onDraw(canvas: Canvas) {
-            val (x, y) = width / 2f to height / 2f
-            val core = minOf(ui.px(34).toFloat(), height * 0.32f)
-            shown += (target - shown) * 0.22f
-            if (active) for (i in 3 downTo 1) {
-                val swell = ui.px(2) + shown * ui.px(7)
-                val radius = minOf(core + shown * i * ui.px(14) + i * ui.px(5), height / 2f - swell)
-                waves.ring(canvas, x, y, radius, swell, android.os.SystemClock.uptimeMillis() % 1_000_000 / 1000f, i, Colours.withAlpha(ui.theme.accent, 70 / i))
+            val x = width / 2f
+            val y = height / 2f
+            val core = minOf(ui.px(34).toFloat(), minOf(width, height) * 0.32f)
+            if (active) {
+                val motion = android.animation.ValueAnimator.areAnimatorsEnabled()
+                shown = if (motion) shown + (target.coerceIn(0f, 1f) - shown) * 0.24f else 0.35f
+                paint.color = 0xff08272f.toInt()
+                canvas.drawCircle(x, y, core, paint)
+                canvas.drawCircle(x, y, core + ui.px(2) + shown * ui.px(3), rim)
+                for (i in -2..2) {
+                    val d = kotlin.math.abs(i)
+                    val amplitude = ui.px(3) + (2 - d) * ui.px(2) + shown * ui.px(if (d == 1) 6 else 3)
+                    val cx = x + i * ui.px(4)
+                    canvas.drawLine(cx, y - amplitude, cx, y + amplitude, bars)
+                }
+                if (motion && kotlin.math.abs(target.coerceIn(0f, 1f) - shown) > 0.01f) postInvalidateOnAnimation()
+                return
             }
-            paint.color = if (active) ui.theme.fill else ui.theme.key
+            paint.color = ui.theme.key
             canvas.drawCircle(x, y, core, paint)
-            val icon = if (active) on else off
+            val icon = off
             val half = ui.px(15)
             icon.setBounds((x - half).toInt(), (y - half).toInt(), (x + half).toInt(), (y + half).toInt())
             icon.draw(canvas)
-            // Draw again only while listening, so an idle panel uses no power.
-            if (active) postInvalidateOnAnimation()
         }
     }
 }

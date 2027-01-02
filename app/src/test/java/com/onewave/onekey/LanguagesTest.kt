@@ -35,7 +35,7 @@ class LanguagesTest {
             val words = asset("${language.dictionary}.txt").lineSequence().take(4000).toList()
             val lost = words.filter { w -> w.any { it !in reach } }
             println("$code cannot type ${lost.size} of ${words.size}: ${lost.take(12)}")
-            assertTrue("$code: ${lost.size} ${lost.take(20)}", lost.size < 25)
+            assertTrue("$code: ${lost.size} ${lost.take(20)}", lost.isEmpty())
         }
     }
 

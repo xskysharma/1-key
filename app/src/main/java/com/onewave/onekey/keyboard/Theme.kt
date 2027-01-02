@@ -68,12 +68,39 @@ data class KeyboardTheme(
     val onFill: Int = onAccent,
     /** A shade white text is always clear on. */
     val deep: Int = accent,
+    val satin: Boolean = false,
 ) {
     /** For menus that must cover what is under them. */
     val solid get() = Colours.over(key, backdrop or (0xFF shl 24))
 
     /** The board colour with nothing behind it, for full screens. */
     val solidBack get() = Colours.over(backdrop, if (dark) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
+
+    /** A tactile, subdued material with theme colour in the undertone and action accents. */
+    fun asSatin(): KeyboardTheme {
+        if (satin) return this
+        val swatch = satinPalettes[name]
+        val base = swatch?.let { rgb(if (dark) it[0] else it[3]) }
+            ?: Colours.over(Colours.withAlpha(deep, if (dark) 25 else 17), if (dark) rgb(0x181B20) else rgb(0xF3F4F7))
+        val cap = swatch?.let { rgb(if (dark) it[1] else it[4]) }
+            ?: Colours.over(Colours.withAlpha(if (dark) WHITE else deep, if (dark) 21 else 8), base)
+        val special = swatch?.let { rgb(if (dark) it[2] else it[5]) }
+            ?: Colours.over(Colours.withAlpha(deep, if (dark) 37 else 28), base)
+        val ink = if (dark) WHITE else rgb(0x171A22)
+        val secondary = if (dark) rgb(0xC5C9D2) else rgb(0x484E5A)
+        return copy(backdrop = base, key = cap, specialKey = special,
+            pressedKey = Colours.over(Colours.withAlpha(accent, if (dark) 64 else 32), cap),
+            text = ink, hint = secondary,
+            edge = if (dark) 0x30FFFFFF else 0x20000000,
+            glowLeft = 0, glowRight = 0, satin = true).readable()
+    }
+
+    fun onBlack(): KeyboardTheme {
+        if (!dark) return this
+        return copy(backdrop = BLACK, glowLeft = 0, glowRight = 0,
+            key = Colours.over(key, rgb(0x151519)), specialKey = Colours.over(specialKey, rgb(0x181820)),
+            edge = 0x38FFFFFF, text = WHITE).readable()
+    }
 
     /** Over a picture, smoked glass keys keep white text clear without greying the picture. */
     fun overPicture() = if (dark) copy(key = 0x57000000, specialKey = 0x80000000.toInt(), edge = 0x66FFFFFF) else this
@@ -148,6 +175,20 @@ data class KeyboardTheme(
         }
 
         private fun rgb(value: Int) = value or BLACK
+
+        /** Each finish has its own opaque deck, key and utility tones in both brightness modes. */
+        private val satinPalettes = mapOf(
+            "Royal" to intArrayOf(0x171D29, 0x283244, 0x203044, 0xE2E8F7, 0xF9FAFF, 0xCDD8F2),
+            "Aurora" to intArrayOf(0x142720, 0x253C34, 0x1D352D, 0xDDEFE8, 0xF5FCF9, 0xC6E4D8),
+            "Amethyst" to intArrayOf(0x211A2D, 0x362D45, 0x2C223D, 0xEDE5F6, 0xFCF9FF, 0xDFD1EF),
+            "Rose" to intArrayOf(0x2B2028, 0x412F39, 0x382632, 0xF4E4EB, 0xFFF9FC, 0xEBCEDA),
+            "Ruby" to intArrayOf(0x2A1A1D, 0x402D31, 0x382126, 0xF5E2E2, 0xFFF9F8, 0xEFCED0),
+            "Sunset" to intArrayOf(0x2C211A, 0x423329, 0x3A2A21, 0xF3E8DE, 0xFFFAF5, 0xECD7C1),
+            "Gold" to intArrayOf(0x292618, 0x3C3625, 0x35301E, 0xF0EBD9, 0xFFFCF4, 0xE7DDBA),
+            "Lagoon" to intArrayOf(0x16272E, 0x253C44, 0x1E333C, 0xDDECF1, 0xF5FCFF, 0xC9E2EB),
+            "Forest" to intArrayOf(0x1B261A, 0x2B3929, 0x243222, 0xE4EDDD, 0xFAFDF6, 0xD1E3C4),
+            "Graphite" to intArrayOf(0x202023, 0x09090B, 0x111114, 0xE6E8EB, 0xFAFAFC, 0xD4D8DD),
+        )
 
         /** Each has a dark and a light version. The first is 1-key's own royal blue. */
         val all: List<Pair<KeyboardTheme, KeyboardTheme>> = listOf(

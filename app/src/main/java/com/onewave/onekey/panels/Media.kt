@@ -10,6 +10,21 @@ import java.io.OutputStream
 
 internal object Reactions {
     val faces = listOf("😂","🥰","😍","🥳","😭","🙏","👍","🔥","❤️","👏","😎","🤔","🤗","😅","🤩","💯","✨","🎉","🙌","😊")
+    private val searchable = listOf(
+        "laugh funny hilarious haha lol", "love cute adore", "love heart eyes crush",
+        "party celebrate birthday congratulations yay", "sad cry tears upset", "pray sorry thanks please grateful",
+        "yes agree approval like good", "fire awesome hot", "heart love affection", "clap well done congratulations",
+        "cool sunglasses", "think question hmm", "hug comfort support", "awkward sorry late sweat",
+        "star excited amazing", "hundred perfect agree", "sparkle magic special", "celebrate party confetti",
+        "celebrate cheers hands congratulations", "happy smile thanks"
+    )
+    fun search(query: String): List<String> {
+        val exact = query.trim()
+        if (exact in faces) return listOf(exact)
+        val words = query.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter(String::isNotBlank)
+        if (words.isEmpty()) return faces
+        return faces.filterIndexed { i, face -> words.any { part -> searchable[i].split(' ').any { it.startsWith(part) } || face.contains(part) } }
+    }
     @Synchronized fun create(context: Context, face: String, animated: Boolean): android.net.Uri {
         val id = faces.indexOf(face)
         require(id >= 0)
