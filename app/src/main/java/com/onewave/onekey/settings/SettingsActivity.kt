@@ -71,7 +71,7 @@ class SettingsActivity : ComponentActivity() {
     override fun onResume() { super.onResume(); changes++ }
 
     private fun open(intent: Intent) {
-        when (intent.getStringExtra("page")) { "themes" -> { tab = 1; part = 0 }; "keys" -> { tab = 1; part = 2 }; "android" -> { tab = 3; part = 4 }; "shortcuts" -> { tab = 2; part = 4 }; "tools" -> { tab = 3; part = 0 }; "emoji" -> { tab = 1; part = 4 }; "" -> { tab = 0; part = 0 } }
+        when (intent.getStringExtra("page")) { "update" -> { tab = 0; part = 0; AppUpdates.sheet = true; AppUpdates.check(applicationContext, true) }; "themes" -> { tab = 1; part = 0 }; "keys" -> { tab = 1; part = 2 }; "android" -> { tab = 3; part = 4 }; "shortcuts" -> { tab = 2; part = 4 }; "tools" -> { tab = 3; part = 0 }; "emoji" -> { tab = 1; part = 4 }; "" -> { tab = 0; part = 0 } }
     }
 
     /** Coming back from an Android dialog can change what is set up. */

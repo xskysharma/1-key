@@ -9,6 +9,35 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TypingRulesTest {
+    @Test fun updateSnoozeOnlyAppliesToTheSameVersion() {
+        val prompt = com.onewave.onekey.ime.UpdatePrompt
+        assertTrue(prompt.snoozed("1.0.9", "1.0.9", 300, 299))
+        assertFalse(prompt.snoozed("1.0.9", "1.0.9", 300, 300))
+        assertFalse(prompt.snoozed("1.0.10", "1.0.9", 300, 299))
+    }
+
+    @Test fun originalKeyClicksAreDistinctPcmWavs() {
+        val samples = (0..3).map { com.onewave.onekey.keyboard.KeySounds.wav(it) }
+        assertTrue(samples.all { String(it, 0, 4, Charsets.US_ASCII) == "RIFF" })
+        assertTrue(samples.all { String(it, 8, 4, Charsets.US_ASCII) == "WAVE" && it.size > 44 })
+        assertEquals(4, samples.map { it.contentHashCode() }.distinct().size)
+        assertTrue(samples.all { it.drop(44).any { value -> value != 0.toByte() } })
+    }
+
+    @Test fun publicGifValidatorRejectsMalformedAndStaticMedia() {
+        val out = java.io.ByteArrayOutputStream()
+        com.onewave.onekey.panels.ReactionGif.encode(out, 144) { y -> IntArray(144 * 144) { if (it / 144 == 72 + y) -1 else 0 } }
+        val gif = out.toByteArray()
+        assertTrue(com.onewave.onekey.net.OpenGifs.validAnimation(gif))
+        assertFalse(com.onewave.onekey.net.OpenGifs.validAnimation(gif.copyOf(gif.size - 1)))
+        assertFalse(com.onewave.onekey.net.OpenGifs.validAnimation(gif.copyOfRange(0, 12)))
+        val tooWide = gif.clone().apply { this[6] = 0xff.toByte(); this[7] = 0x7f }
+        assertFalse(com.onewave.onekey.net.OpenGifs.validAnimation(tooWide))
+        val static = java.io.ByteArrayOutputStream()
+        javax.imageio.ImageIO.write(java.awt.image.BufferedImage(10, 10, java.awt.image.BufferedImage.TYPE_INT_RGB), "gif", static)
+        assertFalse(com.onewave.onekey.net.OpenGifs.validAnimation(static.toByteArray()))
+    }
+
     @Test fun instantEnglishDoesNotWaitForPredictor() {
         val fix = com.onewave.onekey.ime.InstantEnglish
         assertEquals("ma'am", fix.fix("en", "maam"))

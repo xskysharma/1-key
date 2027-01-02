@@ -38,6 +38,8 @@ class Deck(
     private val popup = PopupLayer(context).also { it.theme = theme; it.motion = prefs.animations }
     val keys = KeyboardView(context, popup, keysListener).also { it.theme = theme }
     val bar = TopBar(ui, emoji, barActions, prefs.toolbar)
+    private val updateSlot = FrameLayout(context).apply { visibility = View.GONE }
+    private var shownUpdate: String? = null
     private val fieldSlot = FrameLayout(context)
     private val store = emoji
     private val onFace: (String) -> Unit = barActions::onEmoji
@@ -65,6 +67,7 @@ class Deck(
     init {
         clipChildren = false
         card.background = GlassBackground(theme, context)
+        card.addView(updateSlot.sized(MATCH, WRAP))
         card.addView(fieldSlot.sized(MATCH, WRAP))
         card.addView(faces.sized(MATCH, ui.px(42)))
         card.addView(bar.sized(MATCH, ui.px(45)))
@@ -218,6 +221,28 @@ class Deck(
             setImageDrawable(android.graphics.drawable.BitmapDrawable(resources, store.picture(e)))
             setOnClickListener { onFace(e.text) }
         }.sized(0, MATCH, 1f))
+    }
+
+    fun hasUpdate(version: String) = shownUpdate == version
+
+    fun showUpdate(version: String?, open: () -> Unit = {}, dismiss: () -> Unit = {}) {
+        if (shownUpdate == version) return
+        shownUpdate = version
+        updateSlot.removeAllViews()
+        updateSlot.visibility = if (version == null) View.GONE else View.VISIBLE
+        if (version == null) return
+        val message = ui.column(
+            ui.text("1-key $version available", 14, theme.text, bold = true),
+            ui.text("View release notes and install", 11, theme.hint)
+        ).apply { setPadding(ui.px(8), ui.px(3), 0, ui.px(3)) }
+        val row = ui.row(
+            ui.iconButton(Icon.DOWNLOAD, "Software update", 21, theme.accent, background = null, onClick = open).sized(ui.px(40), ui.px(44)),
+            message.sized(0, WRAP, 1f),
+            ui.chip("View", true, open).sized(WRAP, ui.px(36), margin = ui.px(3)),
+            ui.iconButton(Icon.CLOSE, "Remind me tomorrow", 17, onClick = dismiss).sized(ui.px(42), ui.px(44))
+        ).apply { background = ui.glass(18, theme.specialKey, edge = true); setPadding(ui.px(3), 0, ui.px(3), 0) }
+        updateSlot.addView(row, MATCH, WRAP)
+        updateSlot.setPadding(ui.px(8), ui.px(4), ui.px(8), ui.px(2))
     }
 
     fun showField(view: View?, replaceCandidates: Boolean = false) {

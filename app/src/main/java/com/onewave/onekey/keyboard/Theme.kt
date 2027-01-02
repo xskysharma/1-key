@@ -98,7 +98,8 @@ data class KeyboardTheme(
     fun onBlack(): KeyboardTheme {
         if (!dark) return this
         return copy(backdrop = BLACK, glowLeft = 0, glowRight = 0,
-            key = Colours.over(Colours.withAlpha(key, 100), rgb(0x16191E)), specialKey = Colours.over(Colours.withAlpha(specialKey, 100), rgb(0x202328)),
+            key = Colours.over(Colours.withAlpha(Colours.over(key, solidBack), 100), rgb(0x16191E)),
+            specialKey = Colours.over(Colours.withAlpha(Colours.over(specialKey, solidBack), 100), rgb(0x202328)),
             edge = 0x24FFFFFF, text = WHITE).readable()
     }
 

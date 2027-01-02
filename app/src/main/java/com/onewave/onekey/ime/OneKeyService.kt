@@ -316,6 +316,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onFinishInput() {
+        stopKeyboardUpdates()
         clipboardEditor = false
         session++
         translation++
@@ -325,7 +326,12 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         clipboardEditor = false
         super.onStartInputView(info, restarting)
-        try { begin(info) } catch (e: Exception) { clipboardEditor = false; runCatching(::recover) }
+        try {
+            begin(info)
+            com.onewave.onekey.settings.AppUpdates.addListener(updateListener)
+            main.removeCallbacks(updatePoll)
+            main.postDelayed(updatePoll, 600L)
+        } catch (e: Exception) { clipboardEditor = false; runCatching(::recover) }
     }
 
     private var facesWanted = false
@@ -358,6 +364,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     private fun begin(info: EditorInfo) {
+        deck?.showUpdate(null)
         closeVoice()
         leaveLockedMode()
         if (look() != builtLook) {
@@ -425,10 +432,63 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         prefs.languageList().let { if (language.code != prefs.language && prefs.language in it) setLanguage(prefs.language) }
     }
 
+    private val updatePoll = Runnable { scheduleKeyboardUpdate() }
+    private val updateNotice = Runnable { renderKeyboardUpdate() }
+    private val updateListener: () -> Unit = { renderKeyboardUpdate() }
+
+    private fun updateEligible() = clipboardEditor && isInputViewShown && !locked &&
+        !editorMode.password && !editorMode.literal && !editorMode.numeric && !prefs.incognito && prefs.updateChecks &&
+        (currentInputEditorInfo?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0
+
+    private fun scheduleKeyboardUpdate() {
+        main.removeCallbacks(updatePoll)
+        if (!updateEligible()) return
+        com.onewave.onekey.settings.AppUpdates.check(applicationContext, false, keyboard = true)
+        renderKeyboardUpdate()
+        main.postDelayed(updatePoll, 900_000L)
+    }
+
+    private fun renderKeyboardUpdate() {
+        main.removeCallbacks(updateNotice)
+        val d = deck ?: return
+        val release = com.onewave.onekey.settings.AppUpdates.release
+        if (!updateEligible() || release == null || UpdatePrompt.snoozed(release.version, prefs.updateLater,
+                prefs.updateLaterUntil, System.currentTimeMillis())) {
+            d.showUpdate(null)
+            return
+        }
+        if (d.hasUpdate(release.version)) return
+        if (inner != null || d.panelOpen || voicePanel != null || glides.pending || word.isNotEmpty()) {
+            main.postDelayed(updateNotice, 1400L)
+            return
+        }
+        d.showUpdate(release.version, {
+            // The installer/download stays in Settings; no app is launched until the user taps.
+            runCatching {
+                startActivity(Intent(this, SettingsActivity::class.java).putExtra("page", "update")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+                requestHideSelf(0)
+            }.onFailure { toast("Open 1-key Settings to install the update") }
+        }, {
+            prefs.updateLater = release.version
+            prefs.updateLaterUntil = System.currentTimeMillis() + 86_400_000L
+            com.onewave.onekey.settings.AppUpdates.sheet = false
+            d.showUpdate(null)
+        })
+    }
+
+    private fun stopKeyboardUpdates() {
+        main.removeCallbacks(updatePoll)
+        main.removeCallbacks(updateNotice)
+        com.onewave.onekey.settings.AppUpdates.removeListener(updateListener)
+        deck?.showUpdate(null)
+    }
+
     private var lastOffered = 0L
     private var offeredAt = 0L
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        stopKeyboardUpdates()
         clipboardEditor = false
         session++
         super.onFinishInputView(finishingInput)
@@ -457,6 +517,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     override fun onDestroy() {
+        stopKeyboardUpdates()
         predictions.clear()
         closeVoice()
         glides.cancel()
@@ -470,6 +531,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         worker.shutdown()
         helper.shutdown()
         downloads.shutdownNow()
+        mediaSearchTask?.cancel(true)
+        mediaWorker.shutdownNow()
     }
 
     // Typing ----------------------------------------------------------------
@@ -1512,6 +1575,8 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
     }
 
     private fun closeInner(restore: Boolean = true) {
+        mediaSearchTask?.cancel(true)
+        mediaSearchTask = null
         if (inner == null) return
         translation++
         dropWord()
@@ -1555,7 +1620,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         deck.bar.open = false
         deck.showKeys()
         lateinit var bar: TranslateBar
-        val owner = session
+        var owner = -1
         fun active() = owner == session && currentInputConnection === outer && !locked && translating != null && bar.isAttachedToWindow
 
         fun fail(problem: Throwable, again: () -> Unit) {
@@ -1566,7 +1631,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
                 bar.say("Starting the download\u2026")
                 worker(downloads) {
                     var shown = -1
-                    val outcome = runCatching { translator.models.download(problem.pairs) { p -> if (p != shown) { shown = p; main.post { bar.say("Downloading\u2026 $p%") } } } }
+                    val outcome = runCatching { translator.models.download(problem.pairs) { p -> if (p != shown) { shown = p; main.post { if (failedAt == translation && active()) bar.say("Downloading\u2026 $p%") } } } }
                     main.post { if (failedAt != translation || !active()) return@post; outcome.onSuccess { bar.say(null); again() }.onFailure { fail(it, again) } }
                 }
             }
@@ -1600,9 +1665,18 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         }
         fun finish() {
             commitWord(correct = false)
-            outer.finishComposingText()
-            translation++
-            field.set("")
+            main.removeCallbacks(job)
+            val latest = field.value
+            if (latest.isBlank()) return
+            // Do not clear the draft until the exact latest text succeeds, including model downloads.
+            run(latest, prefs.translateFrom, prefs.translateTo) { value ->
+                if (field.value != latest || !active()) return@run
+                outer.commitText(value, 1)
+                translation++
+                field.set("")
+                main.removeCallbacks(job)
+                refresh()
+            }
         }
         fun pick(from: Boolean) {
             commitWord(correct = false)
@@ -1629,6 +1703,7 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         bar.languages(prefs.translateFrom, prefs.translateTo)
         translating = job
         attach(field, bar) { finish() }
+        owner = session
         if (copied != null) {
             // Someone else's message goes the other way: into the language the user writes in.
             bar.say("\u201C${copied.take(80).replace('\n', ' ')}\u201D", "Read") {
@@ -1844,33 +1919,110 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
         show("Writing tools · On this device", *items.toTypedArray())
     }
 
-    private fun sendReaction(face: String, animated: Boolean, alive: () -> Boolean, failed: () -> Unit) {
+    private fun sendReaction(face: String, animated: Boolean, alive: () -> Boolean, failed: () -> Unit) =
+        sendMedia(if (animated) "image/gif" else "image/png", if (animated) "GIF reaction" else "Sticker", null, alive, failed) {
+            com.onewave.onekey.panels.Reactions.create(applicationContext, face, animated)
+        }
+
+    /** Attach the actual media file, never replace it with an emoji. Text-only hosts can use Android Share. */
+    private fun sendMedia(mime: String, label: String, source: Uri?, alive: () -> Boolean, failed: () -> Unit, build: () -> Uri) {
         val connection = currentInputConnection ?: return failed()
         val info = currentInputEditorInfo ?: return failed()
-        val mime = if (animated) "image/gif" else "image/png"
         val accepts = androidx.core.view.inputmethod.EditorInfoCompat.getContentMimeTypes(info)
             .any { android.content.ClipDescription.compareMimeTypes(mime, it) }
-        if (!accepts) {
-            if (alive()) {
-                failed()
-                toast("This app does not accept " + if (animated) "GIF attachments" else "stickers")
-            }
-            return
-        }
         worker(downloads) {
-            val uri = runCatching { com.onewave.onekey.panels.Reactions.create(applicationContext, face, animated) }.getOrNull()
+            val uri = runCatching(build).getOrNull()
             main.post {
                 if (!alive() || password || connection !== currentInputConnection) return@post
-                val ok = runCatching {
-                    val content = androidx.core.view.inputmethod.InputContentInfoCompat(requireNotNull(uri),
-                        android.content.ClipDescription(if (animated) "GIF reaction" else "Sticker", arrayOf(mime)), null)
+                if (uri == null) { failed(); toast("Could not prepare the attachment"); return@post }
+                val inserted = accepts && runCatching {
+                    val content = androidx.core.view.inputmethod.InputContentInfoCompat(uri,
+                        android.content.ClipDescription(label, arrayOf(mime)), source)
                     androidx.core.view.inputmethod.InputConnectionCompat.commitContent(connection, info, content,
                         androidx.core.view.inputmethod.InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null)
-                }.getOrNull()
-                if (ok == true) { closeInner(); leavePanel() }
-                else { failed(); toast("This app could not insert the image") }
+                }.getOrDefault(false)
+                if (inserted) { closeInner(); leavePanel(); return@post }
+                // Only an explicit reaction tap reaches here. No automatic send or recipient selection.
+                val share = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply {
+                        clipData = android.content.ClipData.newUri(contentResolver, label, uri)
+                        source?.let { putExtra(Intent.EXTRA_TEXT, it.toString()) }
+                    }
+                runCatching {
+                    startActivity(Intent.createChooser(share, "Share $label").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    closeInner()
+                    leavePanel()
+                }.onFailure { failed(); toast("This app cannot insert the image. Try a messaging app that accepts attachments.") }
             }
         }
+    }
+
+    private val mediaWorker = steadyWorker("open-gifs")
+    private var mediaSearchTask: java.util.concurrent.Future<*>? = null
+
+    private fun openOpenGifs() {
+        if (locked || editorMode.noWords || editorMode.literal || prefs.incognito) return toast("Online GIF search is off in private fields")
+        val d = deck ?: return
+        val ui = d.ui
+        val status = ui.text("Search public-domain and CC0 GIFs. Only a submitted search term goes to Wikimedia Commons.", 12, ui.theme.hint)
+        val results = ui.row()
+        val strip = android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(results, WRAP, MATCH) }
+        val extra = ui.column(status.sized(MATCH, WRAP), strip.sized(MATCH, ui.px(88)))
+        var field: InnerField? = null
+        var owner = -1
+        var epoch = 0
+        var sending = false
+        fun active(ticket: Int) = owner == session && ticket == epoch && field === inner && extra.isAttachedToWindow &&
+            !locked && !editorMode.noWords && !editorMode.literal && !prefs.incognito
+        fun search() {
+            val query = field?.value?.trim().orEmpty()
+            if (query.isBlank() || query.length > 80 || Sensitive.code(query)) {
+                status.text = "Enter a short, non-private GIF search term."
+                return
+            }
+            mediaSearchTask?.cancel(true)
+            val ticket = ++epoch
+            results.removeAllViews()
+            status.text = "Searching the open GIF library…"
+            sending = false
+            mediaSearchTask = mediaWorker.submit {
+                val outcome = runCatching { com.onewave.onekey.net.OpenGifs.search(query) }
+                val listed = outcome.getOrNull()
+                if (listed == null) {
+                    main.post { if (active(ticket)) status.text = "Could not reach Wikimedia Commons. Try again or use offline GIFs." }
+                    return@submit
+                }
+                var loaded = 0
+                for (result in listed) {
+                    if (Thread.currentThread().isInterrupted || loaded >= 6) break
+                    val file = runCatching { com.onewave.onekey.net.OpenGifs.fetch(applicationContext, result) }.getOrNull() ?: continue
+                    loaded++
+                    main.post {
+                        if (!active(ticket)) return@post
+                        val tile = com.onewave.onekey.panels.ReactionPreview(ui, result.title, true, file) {
+                            if (!sending && active(ticket)) {
+                                sending = true
+                                sendMedia("image/gif", result.title, Uri.parse(result.source), { active(ticket) }, { sending = false }) {
+                                    com.onewave.onekey.net.OpenGifs.uri(applicationContext, file)
+                                }
+                            }
+                        }
+                        results.addView(ui.column(tile.sized(ui.px(100), ui.px(64)),
+                            ui.oneLine(ui.text(result.licence, 11, ui.theme.hint)).sized(ui.px(100), ui.px(20))).sized(WRAP, MATCH, margin = ui.px(3)))
+                        status.text = "Wikimedia Commons · tap a GIF to attach or share"
+                    }
+                }
+                val count = loaded
+                main.post { if (active(ticket) && count == 0) status.text = "No suitable open-licence animations. Try another term or use offline GIFs." }
+            }
+        }
+        field = openInner("Search open GIFs, then tap ✓", extra, {
+            epoch++
+            mediaSearchTask?.cancel(true)
+            results.removeAllViews()
+            status.text = "Tap ✓ to search Wikimedia Commons."
+        }, { search() })
+        owner = session
     }
 
     private fun openMediaSearch(animated: Boolean) {
@@ -1924,11 +2076,13 @@ class OneKeyService : InputMethodService(), KeyboardView.Listener, SafeKeys.Plai
             ui.chip("Stickers", !animated) { if (animated) openMedia(false) }.apply { setPadding(0, 0, 0, 0) }.sized(0, ui.px(42), 1.2f, ui.px(2))
         ).sized(MATCH, ui.px(48)))
         val detail = if (accepts) "Offline $title · Tap a reaction to send"
-            else "This app does not advertise image support. Use Emoji for text reactions."
+            else "This app accepts text only. Tap a reaction to share the image via Android."
         group.addView(ui.row(
             ui.text(detail, 12, ui.theme.hint).apply { setPadding(ui.px(6), ui.px(3), ui.px(6), ui.px(5)) }.sized(0, WRAP, 1f),
             ui.iconButton(Icon.SEARCH, "Search reactions") { openMediaSearch(animated) }.sized(ui.px(44), ui.px(40))
         ))
+        if (animated && !prefs.incognito && !editorMode.noWords && !editorMode.literal)
+            group.addView(ui.chip("Search open GIF library ↗") { openOpenGifs() }.sized(MATCH, ui.px(36), margin = ui.px(2)))
         val grid = ui.column()
         val started = session
         var sending = false

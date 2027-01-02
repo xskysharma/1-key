@@ -184,7 +184,7 @@ private fun SettingsActivity.Updates() {
         val found = release
         Row(Modifier.padding(12.dp, 2.dp, 12.dp, 6.dp), Arrangement.spacedBy(10.dp)) {
             OnColour(if (found != null) "See what\u2019s new" else "Check now", Modifier.weight(1f), solid = true, enabled = !busy) { if (found != null) AppUpdates.sheet = true else AppUpdates.check(applicationContext, true) }
-            OnColour(if (automatic) "Daily check on" else "Daily check off", Modifier.weight(1f), solid = false) { automatic = !automatic; prefs.updateChecks = automatic }
+            OnColour(if (automatic) "Auto check on" else "Auto check off", Modifier.weight(1f), solid = false) { automatic = !automatic; prefs.updateChecks = automatic }
         }
     }
 }
@@ -446,7 +446,7 @@ fun SettingsActivity.TypingPage(part: Int, onEditSnippet: () -> Unit = {}) {
             Toggle(Icon.EDIT, "Slide on Space", "Moves the cursor.", prefs.glideCursor) { set { prefs.glideCursor = it } }
             Toggle(Icon.DOWN, "Flick for symbols", "Pull down on a marked key. Turning this on also shows the symbols.", prefs.flickSymbols) { set { prefs.flickSymbols = it; if (it) prefs.holdSymbols = true } }
             Heading("Key feedback")
-            Toggle(Icon.SOUND, "Key sounds", "Uses the phone’s system sound volume.", value = prefs.sound) { set { prefs.sound = it }; if (it) com.onewave.onekey.keyboard.Feel(this@TypingPage, prefs).sound(com.onewave.onekey.keyboard.Kind.TEXT) }
+            Toggle(Icon.SOUND, "Key sounds", "Local key clicks · respects silent mode and system volume.", value = prefs.sound) { set { prefs.sound = it }; if (it) com.onewave.onekey.keyboard.Feel(this@TypingPage, prefs).sound(com.onewave.onekey.keyboard.Kind.TEXT) }
             val feedback = remember { com.onewave.onekey.keyboard.Feel(this@TypingPage, prefs) }
             if (prefs.sound) Slide("Volume", prefs.volume, 5..100, "%") { prefs.volume = it; feedback.sound(com.onewave.onekey.keyboard.Kind.TEXT) }
             Toggle(Icon.KEYBOARD, "Device haptics", "Use the phone’s keyboard feedback. Turn off for custom strength.", prefs.systemHaptics && prefs.vibration > 0) {
@@ -748,8 +748,12 @@ internal object AppUpdates {
     var downloading by mutableStateOf(false)
     var ready by mutableStateOf<java.io.File?>(null)
     private var stop = java.util.concurrent.atomic.AtomicBoolean()
+    private val listeners = LinkedHashSet<() -> Unit>()
+    fun addListener(listener: () -> Unit) { listeners.add(listener) }
+    fun removeListener(listener: () -> Unit) { listeners.remove(listener) }
+    private fun changed() { listeners.toList().forEach { runCatching { it() } } }
 
-    fun check(app: android.content.Context, manual: Boolean) {
+    fun check(app: android.content.Context, manual: Boolean, keyboard: Boolean = false) {
         if (busy) { if (manual && release != null) sheet = true; return }
         val prefs = Prefs(app)
         val api = Updater(app)
@@ -759,9 +763,10 @@ internal object AppUpdates {
             if (release != r) { ready = null; progress = 0 }
             release = r
             status = if (ready == null) "Version " + r.version + " is available." else "Verified and ready to install."
-            sheet = manual || prefs.updateLater != r.version || now >= prefs.updateLaterUntil
+            sheet = manual || !com.onewave.onekey.ime.UpdatePrompt.snoozed(r.version, prefs.updateLater, prefs.updateLaterUntil, now)
+            changed()
         }
-        if (!manual && (now - prefs.lastUpdateAttempt in 0L until 900_000L || now - prefs.lastUpdateCheck in 0L until 86_400_000L)) {
+        if (!manual && (now - prefs.lastUpdateAttempt in 0L until 900_000L || now - prefs.lastUpdateCheck in 0L until (if (keyboard) 900_000L else 86_400_000L))) {
             if (release == null) api.cached()?.let { offer(it) }
             return
         }
@@ -774,6 +779,7 @@ internal object AppUpdates {
                 if (r != null) offer(r) else {
                     ready = null; release = null; sheet = false; progress = 0
                     status = "You have the latest version."
+                    changed()
                 }
             }.onFailure {
                 if (release == null) api.cached()?.let { offer(it) }

@@ -101,7 +101,7 @@ internal object ReactionGif {
  */
 @Suppress("DEPRECATION")
 internal class ReactionPreview(private val ui: Ui, private val face: String, private val animated: Boolean,
-                               click: () -> Unit) : android.view.View(ui.context) {
+                               private val cachedFile: File? = null, click: () -> Unit) : android.view.View(ui.context) {
     private var movie: android.graphics.Movie? = null
     private var picture: Bitmap? = null
     private var generation = 0
@@ -122,7 +122,7 @@ internal class ReactionPreview(private val ui: Ui, private val face: String, pri
         val context = context.applicationContext
         task = executor.submit {
             if (Thread.currentThread().isInterrupted) return@submit
-            val file = runCatching { Reactions.file(context, face, animated) }.getOrNull() ?: return@submit
+            val file = runCatching { (cachedFile ?: Reactions.file(context, face, animated)) }.getOrNull() ?: return@submit
             val loop = if (animated) android.graphics.Movie.decodeFile(file.path) else null
             val image = if (animated) null else android.graphics.BitmapFactory.decodeFile(file.path)
             post {
@@ -147,7 +147,7 @@ internal class ReactionPreview(private val ui: Ui, private val face: String, pri
         val loop = movie
         val image = picture
         if (loop == null && image == null) {
-            canvas.drawText(face, width / 2f, height / 2f - (paint.ascent() + paint.descent()) / 2, paint)
+            canvas.drawText(if (cachedFile != null) "GIF" else face, width / 2f, height / 2f - (paint.ascent() + paint.descent()) / 2, paint)
             return
         }
         val w = (loop?.width() ?: image!!.width).coerceAtLeast(1)

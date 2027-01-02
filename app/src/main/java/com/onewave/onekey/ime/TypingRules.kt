@@ -245,3 +245,10 @@ internal object InstantEnglish {
         return if (typed.first().isUpperCase()) fix.replaceFirstChar(Char::uppercaseChar) else fix
     }
 }
+
+
+/** Shared snooze logic avoids repeated alerts, but a newer release is never hidden by an older snooze. */
+internal object UpdatePrompt {
+    fun snoozed(version: String, later: String, until: Long, now: Long) =
+        version == later && until > now
+}

@@ -5,7 +5,7 @@
 
 ## 1.0.9 development candidate
 
-The latest **stable** download remains v1.0.7. This candidate improves queued predictions, explicit common English spelling corrections, glide filtering and satin key rendering; adds Markdown editing, clipboard search, additional finishes, refreshed settings navigation, and animated local GIF previews. GIF delivery requires a compatible receiving app. The local reaction catalogue is deliberately offline; it is not a third-party GIF search service. Performance, native APK contents, device compatibility, signing and upgrade checks must pass before publishing. Older screenshots below are historical.
+The latest **stable** download remains v1.0.7. This candidate improves queued predictions, explicit common English spelling corrections, glide filtering and satin key rendering; adds Markdown editing, clipboard search, additional finishes, refreshed settings navigation, and animated local GIF previews. GIF delivery uses actual animated files; incompatible receiving apps can use Android Share. The offline catalogue is supplemented by opt-in public-domain/CC0 GIF search from Wikimedia Commons. Only a deliberately submitted search term is sent; private fields cannot access online search. An automatic banner checks for the official stable update while using the keyboard, postpones while typing and never auto-installs. Translation completion and local keyclick sound paths are also repaired. Performance, native APK contents, device compatibility, signing and upgrade checks must pass before publishing. Older screenshots below are historical.
 
 ## New in 1.0.7
 
