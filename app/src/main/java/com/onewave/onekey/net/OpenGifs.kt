@@ -16,7 +16,7 @@ internal object OpenGifs {
         if (terms.isBlank()) return emptyList()
         val search = URLEncoder.encode(terms + " filemime:\"image/gif\" filesize:<1953 filew:<401 fileh:<401", "UTF-8")
         val endpoint = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch=$search" +
-            "&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&format=json&formatversion=2"
+            "&iiextmetadatafilter=LicenseShortName%7CAttributionRequired&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&format=json&formatversion=2"
         val root = JSONObject(Net.commons(endpoint, "commons.wikimedia.org", 4_000_000).toString(Charsets.UTF_8))
         if (root.has("error")) throw NetError("The open GIF library could not complete the search.")
         val pages = root.optJSONObject("query")?.optJSONArray("pages") ?: return emptyList()
@@ -65,8 +65,8 @@ internal object OpenGifs {
     /** Validate structure, frame count and decoded pixel budget before passing to an Android decoder.
      * A static GIF is not an animated reaction; an oversized or malformed animation is rejected.
      */
-    internal fun validAnimation(bytes: ByteArray): Boolean {
-        if (bytes.size !in 14..MAX_BYTES || String(bytes, 0, 6, Charsets.US_ASCII) !in setOf("GIF87a", "GIF89a")) return false
+    internal fun validAnimation(bytes: ByteArray, expanded: Boolean = false): Boolean {
+        if (bytes.size !in 14..(if (expanded) 6_000_000 else MAX_BYTES) || String(bytes, 0, 6, Charsets.US_ASCII) !in setOf("GIF87a", "GIF89a")) return false
         var at = 6
         fun u8(): Int { if (at >= bytes.size) throw IllegalArgumentException(); return bytes[at++].toInt() and 255 }
         fun u16(): Int = u8() or (u8() shl 8)
@@ -74,13 +74,16 @@ internal object OpenGifs {
         fun blocks() { while (true) { val n = u8(); if (n == 0) return; skip(n) } }
         return runCatching {
             val w = u16(); val h = u16()
-            if (w !in 1..400 || h !in 1..400) return false
+            val maximum = if (expanded) 800 else 400
+            val budget = if (expanded) 48_000_000L else 12_000_000L
+            val cap = if (expanded) 200 else 100
+            if (w !in 1..maximum || h !in 1..maximum) return false
             val global = u8(); skip(2)
             if (global and 128 != 0) skip(3 * (2 shl (global and 7)))
             var frames = 0
             while (at < bytes.size) {
                 when (u8()) {
-                    0x3b -> return frames in 2..100
+                    0x3b -> return frames in 2..cap
                     0x21 -> { u8(); blocks() }
                     0x2c -> {
                         val x = u16(); val y = u16(); val fw = u16(); val fh = u16()
@@ -90,7 +93,7 @@ internal object OpenGifs {
                         if (u8() !in 2..8) return false
                         blocks()
                         frames++
-                        if (frames > 100 || frames.toLong() * w * h > 12_000_000L) return false
+                        if (frames > cap || frames.toLong() * w * h > budget) return false
                     }
                     else -> return false
                 }

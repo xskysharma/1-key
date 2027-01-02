@@ -25,13 +25,14 @@ object Net {
     fun get(link: String, headers: Map<String, String> = emptyMap()): String = send(link, headers, null)
     fun post(link: String, headers: Map<String, String>, body: String): String = send(link, headers, body)
 
-    /** Explicit Commons requests only. No redirects, credentials, referrers or unbounded response. */
+    /** Explicit media queries only. No redirects, credentials, referrers or unbounded response. */
     internal fun commons(link: String, host: String, limit: Int): ByteArray {
         val url = URL(link)
         require(url.protocol == "https" && url.host == host && url.userInfo == null &&
-            (url.port == -1 || url.port == 443) && host in setOf("commons.wikimedia.org", "upload.wikimedia.org"))
-        require(limit in 1..4_000_000)
-        val connection = open(link, 12_000)
+            (url.port == -1 || url.port == 443) && host in setOf("commons.wikimedia.org", "upload.wikimedia.org", "gifsnap.com", "media.gifsnap.com"))
+        require(limit in 1..6_000_000)
+        val connection = open(link, 8_000)
+        connection.connectTimeout = 6_000
         try {
             connection.instanceFollowRedirects = false
             connection.setRequestProperty("User-Agent", "1-key Android keyboard (https://github.com/xskysharma/1-key)")
