@@ -9,8 +9,47 @@ import com.onewave.onekey.net.OpenGifs
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.Instant
+import com.onewave.onekey.keyboard.*
 
 class Precision111Test {
+    @Test fun swipeReversal() {
+        val drag = com.onewave.onekey.keyboard.DeleteDrag()
+        assertFalse(drag.move(5f))
+        assertFalse(drag.dragged)
+        assertTrue(drag.move(53f))
+        assertEquals(2,drag.steps)
+        drag.move(24f)
+        assertEquals(1,drag.steps)
+        drag.move(-18f)
+        assertTrue(drag.dragged)
+        assertEquals(0,drag.steps)
+        val undo = com.onewave.onekey.keyboard.DeleteDrag()
+        undo.move(-15f)
+        assertEquals(-1,undo.steps)
+        undo.move(0f)
+        assertEquals(0,undo.steps)
+        assertEquals("नमस्ते 👋🏽  ", com.onewave.onekey.keyboard.DeleteDrag.suffix("hi नमस्ते 👋🏽  ",2))
+        assertEquals("", com.onewave.onekey.keyboard.DeleteDrag.suffix("a".repeat(2048),1))
+    }
+
+    @Test fun cursorPositions() {
+        for (width in listOf(240f, 360f, 840f)) {
+            val board = Language.all.first { it.code == "en" }.board(false)
+            board.place(0f, 0f, width, 54f, if (width >= 600) width * 0.2f else 0f)
+            for ((position, kind) in listOf("shift" to Kind.SHIFT, "delete" to Kind.DELETE)) {
+                val (x, y) = Stick.place(board, position)!!
+                assertEquals(kind, board.keyAt(x, y + 1)!!.kind)
+            }
+        }
+    }
+
+    @Test fun rowOrder() {
+        val row = com.onewave.onekey.panels.orderedTools("quick=GIF,GIF,UNKNOWN;edit=REDO", "quick")
+        assertEquals("GIF",row.first().name)
+        assertEquals(6,row.distinct().size)
+        assertEquals("REDO",com.onewave.onekey.panels.orderedTools("edit=REDO", "edit").first().name)
+    }
+
     @Test fun calendarExpiry() {
         fun date(d: String) = Instant.parse(d + "T12:00:00Z").toEpochMilli()
         val start = date("2024-01-31")
