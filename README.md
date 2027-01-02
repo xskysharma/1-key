@@ -3,12 +3,19 @@
 <p align="center">A free, open source Android keyboard for English and Hinglish, and 49 more languages.<br>By <a href="https://github.com/xskysharma">Aakash Sharma</a></p>
 <p align="center"><a href="https://github.com/xskysharma/1-key/releases/latest"><b>Download the latest APK</b></a> · Android 8 or later · No adverts, no account, no tracking</p>
 
-## New in 1.0.9
- 
-Additional precision work combines correction and contextual suggestions into one native scan, applies context and learned-word preferences before pruning, preserves partial tap geometry, and improves recovery from missed glide endpoints.
+## New in 1.0.11
 
+[Download the signed APK](https://github.com/xskysharma/1-key/releases/download/v1.0.11/1-key-1.0.11.apk) to update directly from 1.0.9 or the 1.0.10 test build. Keep the existing app installed. This release includes the 1.0.10 improvements.
 
-The latest **stable** download is v1.0.9. This release improves queued predictions, explicit common English spelling corrections, glide filtering and satin key rendering; adds Markdown editing, clipboard search, additional finishes, refreshed settings navigation, and animated local GIF previews. GIF delivery uses actual animated files; incompatible receiving apps can use Android Share. The offline catalogue is supplemented by opt-in public-domain/CC0 GIF search from Wikimedia Commons. Only a deliberately submitted search term is sent; private fields cannot access online search. An automatic banner checks for the official stable update while using the keyboard, postpones while typing and never auto-installs. Translation now previews locally and inserts only on explicit action, preserves drafts when an editor rejects the write, and offers model download/repair and manual copy where privacy permits. Ordinary no-suggestions chat fields can use the explicit translation tool. Online translation requires an explicit request; private fields remain protected. Local keyclick sound paths are also repaired. Older screenshots below are historical.
+- **Swipe to delete.** Drag left from Delete to count words. Ease back to zero to cancel, or lift to delete. Swipe right on Delete within eight seconds to restore the last swipe in the same editor. Private fields keep ordinary backspace.
+- **Make room for your thumb.** Choose a TrackPoint position above Shift, in the centre or above Delete. Use the arrows in Toolbar shortcuts to reorder each row. On narrow screens, put your favourites first.
+- **Find a GIF.** Open GIFs, tap search, type a name and press the checkmark. Submitted searches use GifSnap. Try the GIPHY browser link if no compatible result loads. Twelve original reactions work offline. Android 9 or later is required for animated WebP previews. Attachment support varies by app.
+- **Speak and edit.** Choose the microphone, then Translate to select a supported language pair. Download the models once on a compatible ARM64 device. Try Hindi or Bengali into English. Tap the waveform to finish, expand the draft, edit it and use the arrow to insert. Hinglish dictation writes Hindi in Latin letters.
+- **Choose how long to keep copies.** Tap the time in Clipboard. Keep up to 40 unpinned copies for an hour, a day, a week, 1, 2 or 6 months, a year or 24 months. Pins stay until removed. Shortening the period can expire older copies.
+- **Type with fewer unwanted changes.** Conservative autocorrect is on by default. Review suggestions with a tap. Press Delete to undo a correction after a space. The bin-shaped key still works like Backspace.
+- **Format a selection.** Select text in a compatible editor to see bold, italic, strike, code and quote. Apps decide whether markup is rendered. Tap the arrow beside dictation to fold the shortcuts row.
+
+Screenshots from earlier versions are for reference.
 
 ## New in 1.0.7
 
@@ -46,7 +53,9 @@ The latest **stable** download is v1.0.9. This release improves queued predictio
 
 What 1-key learns stays in its private storage on your phone. Nothing is learned from password fields or in incognito.
 
-It goes online only to check for updates, to download a language you ask for, to open a search, a dictionary or an AI chat in your browser, or to translate with an online service you turned on. All connections use HTTPS. Updates are installed only when the checksum matches and the file has the same signature as the app you have. Android then asks you to confirm.
+When you submit an online GIF search, the search term goes to GifSnap. Media is retrieved from its CDN and cached locally. Opening GIPHY sends the search term to that site. Turn off online search under Emoji & GIFs. Incognito and private fields disable online GIF search.
+
+Other network access is used to check for updates, to download a language you ask for, to open a search, a dictionary or an AI chat in your browser, or to translate with an online service you turned on. All connections use HTTPS. Updates are installed only when the checksum matches and the file has the same signature as the app you have. Android then asks you to confirm.
 
 ## Languages
 
