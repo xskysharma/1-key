@@ -13,6 +13,17 @@ import com.onewave.onekey.data.EmojiStore
 import com.onewave.onekey.keyboard.Icon
 import com.onewave.onekey.keyboard.IconDrawable
 
+internal fun orderedTools(saved: String, row: String): List<Tool> {
+    val defaults = when (row) {
+            "quick" -> listOf(Tool.GRAMMAR, Tool.GIF, Tool.SEARCH, Tool.WRITE, Tool.MARKDOWN, Tool.TRANSLATE)
+            "edit" -> listOf(Tool.UNDO, Tool.REDO, Tool.CLIPBOARD, Tool.EDIT, Tool.MARKDOWN, Tool.SETTINGS)
+            "compact" -> listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.VOICE, Tool.SETTINGS)
+            else -> listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.WRITE, Tool.VOICE, Tool.SETTINGS)
+        }
+    val names = saved.split(";").firstOrNull { it.startsWith("$row=") }?.substringAfter("=")?.split(",").orEmpty()
+    return (names.mapNotNull { name -> defaults.find { it.name == name } } + defaults).distinct()
+}
+
 /** Everything the keyboard can do besides typing. */
 enum class Tool(val label: String, val icon: Icon) {
     CLIPBOARD("Clipboard", Icon.CLIPBOARD),
@@ -64,7 +75,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
     val quickRail = LinearLayout(ui.context).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(ui.px(6), ui.px(1), ui.px(6), ui.px(3))
-        for (tool in listOf(Tool.GRAMMAR, Tool.GIF, Tool.SEARCH, Tool.WRITE, Tool.MARKDOWN, Tool.TRANSLATE)) {
+        for (tool in orderedTools(prefs.toolOrder, "quick")) {
             addView(ui.iconButton(tool.icon, tool.label, 21, background = ui.glass(15, ui.theme.specialKey, edge = true)) {
                 actions.onTool(tool)
             }.sized(0, MATCH, 1f, ui.px(2)))
@@ -231,11 +242,7 @@ class TopBar(private val ui: Ui, private val emoji: EmojiStore, private val acti
             words.addView(label.sized(0, MATCH, 1f))
         }
         faces.forEach { words.addView(it.sized(ui.px(42), MATCH)) }
-        val shortcuts = when (toolbar) {
-            "edit" -> listOf(Tool.UNDO, Tool.REDO, Tool.CLIPBOARD, Tool.EDIT, Tool.MARKDOWN, Tool.SETTINGS)
-            "compact" -> listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.VOICE, Tool.SETTINGS)
-            else -> listOf(Tool.CLIPBOARD, Tool.TRANSLATE, Tool.WRITE, Tool.VOICE, Tool.SETTINGS)
-        }
+        val shortcuts = orderedTools(prefs.toolOrder, toolbar)
         for (tool in shortcuts) {
             val button = ui.iconButton(tool.icon, tool.label) {
                 collapse()
