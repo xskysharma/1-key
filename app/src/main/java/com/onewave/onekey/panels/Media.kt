@@ -9,6 +9,34 @@ import java.io.File
 import java.io.OutputStream
 
 internal object Reactions {
+    val loops = linkedMapOf(
+        "Hugs" to "hug hugs cuddle comfort support embrace jhappi गले",
+        "Hi" to "hi hey hello wave morning namaste namaskar नमस्ते",
+        "OK" to "ok okay yes sure agree thumbs up done thik haan ठीक",
+        "Yay" to "party celebrate birthday congrats yay happy dance excited",
+        "Haha" to "lol funny haha laugh lmao मजाक",
+        "Sorry" to "sad cry tears upset sorry late maaf माफ",
+        "Bravo" to "clap great amazing awesome congrats congratulations celebrate",
+        "Love" to "love heart cute crush kiss pyaar प्यार",
+        "Sleep" to "night goodnight tired sleepy bored zzz",
+        "Bye" to "bye goodbye see you later wave tada",
+        "Thanks" to "thanks thank grateful please dhanyavaad shukriya धन्यवाद",
+        "Miss you" to "miss love hugs thinking longing"
+    )
+    fun matches(query: String): List<String> {
+        val parts = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
+        if (parts.isEmpty()) return loops.keys.toList()
+        return loops.keys.map { title ->
+            val words = loops.getValue(title).split(' ')
+            title to parts.sumOf { part -> when {
+                part == title.lowercase() -> 10
+                part in words -> 4
+                words.any { it.startsWith(part) } -> 1
+                else -> 0
+            }.toLong() }
+        }.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }
+    }
+
     val faces = listOf("😂","🥰","😍","🥳","😭","🙏","👍","🔥","❤️","👏","😎","🤔","🤗","😅","🤩","💯","✨","🎉","🙌","😊")
     private val searchable = listOf(
         "laugh funny hilarious haha lol", "love cute adore", "love heart eyes crush",
@@ -26,6 +54,19 @@ internal object Reactions {
         return faces.filterIndexed { i, face -> words.any { part -> searchable[i].split(' ').any { it.startsWith(part) } || face.contains(part) } }
     }
     @Synchronized fun file(context: Context, face: String, animated: Boolean): File {
+        if (animated && face in loops) {
+            val key = loops.keys.indexOf(face)
+            val dir = File(context.cacheDir, "reactions").apply { mkdirs() }
+            val result = File(dir, "loop-110-$key.gif")
+            if (!result.isFile || result.length() == 0L) {
+                val temp = File.createTempFile("loop", ".part", dir)
+                try {
+                    context.assets.open("loops/$key.gif").use { input -> temp.outputStream().use { input.copyTo(it) } }
+                    check(temp.renameTo(result))
+                } finally { temp.delete() }
+            }
+            return result
+        }
         val id = faces.indexOf(face)
         require(id >= 0)
         val dir = File(context.cacheDir, "reactions").apply { mkdirs() }
@@ -102,6 +143,8 @@ internal object ReactionGif {
 @Suppress("DEPRECATION")
 internal class ReactionPreview(private val ui: Ui, private val face: String, private val animated: Boolean,
                                private val cachedFile: File? = null, click: () -> Unit) : android.view.View(ui.context) {
+    private var motion: android.graphics.drawable.Drawable? = null
+    override fun verifyDrawable(who: android.graphics.drawable.Drawable) = who === motion || super.verifyDrawable(who)
     private var movie: android.graphics.Movie? = null
     private var picture: Bitmap? = null
     private var generation = 0
@@ -123,10 +166,19 @@ internal class ReactionPreview(private val ui: Ui, private val face: String, pri
         task = executor.submit {
             if (Thread.currentThread().isInterrupted) return@submit
             val file = runCatching { (cachedFile ?: Reactions.file(context, face, animated)) }.getOrNull() ?: return@submit
-            val loop = if (animated) android.graphics.Movie.decodeFile(file.path) else null
+            val drawable = if (cachedFile != null && android.os.Build.VERSION.SDK_INT >= 28) runCatching {
+                android.graphics.ImageDecoder.decodeDrawable(android.graphics.ImageDecoder.createSource(file)) { decoder, info, _ ->
+                    decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+                    decoder.setTargetSampleSize((maxOf(info.size.width, info.size.height) / 200).coerceAtLeast(1))
+                }
+            }.getOrNull() else null
+            val loop = if (animated && drawable == null) android.graphics.Movie.decodeFile(file.path) else null
             val image = if (animated) null else android.graphics.BitmapFactory.decodeFile(file.path)
             post {
                 if (revision == generation && isAttachedToWindow) {
+                    motion = drawable
+                    drawable?.callback = this
+                    (drawable as? android.graphics.drawable.Animatable)?.start()
                     movie = loop
                     picture = image
                     invalidate()
@@ -138,12 +190,35 @@ internal class ReactionPreview(private val ui: Ui, private val face: String, pri
         generation++
         task?.cancel(true)
         task = null
+        (motion as? android.graphics.drawable.Animatable)?.stop()
+        motion?.callback = null
+        motion = null
         movie = null
         picture = null
         super.onDetachedFromWindow()
     }
+    private val border = android.graphics.Path()
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        border.reset()
+        val radius = ui.px(14).toFloat()
+        border.addRoundRect(0f, 0f, w.toFloat(), h.toFloat(), radius, radius, android.graphics.Path.Direction.CW)
+    }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        motion?.let { animation ->
+            val w = animation.intrinsicWidth.coerceAtLeast(1)
+            val h = animation.intrinsicHeight.coerceAtLeast(1)
+            val scale = minOf(width.toFloat()/w, height.toFloat()/h)
+            val x = ((width-w*scale)/2).toInt()
+            val y = ((height-h*scale)/2).toInt()
+            animation.setBounds(x, y, width-x, height-y)
+            val depth = canvas.save()
+            canvas.clipPath(border)
+            animation.draw(canvas)
+            canvas.restoreToCount(depth)
+            return
+        }
         val loop = movie
         val image = picture
         if (loop == null && image == null) {
@@ -152,8 +227,10 @@ internal class ReactionPreview(private val ui: Ui, private val face: String, pri
         }
         val w = (loop?.width() ?: image!!.width).coerceAtLeast(1)
         val h = (loop?.height() ?: image!!.height).coerceAtLeast(1)
-        val scale = minOf((width - ui.px(8)).coerceAtLeast(1).toFloat() / w, (height - ui.px(8)).coerceAtLeast(1).toFloat() / h)
+        val scale = if (animated && face in Reactions.loops && width * 1f / height in 1.25f..1.62f) maxOf(width.toFloat() / w, height.toFloat() / h)
+            else minOf((width - ui.px(8)).coerceAtLeast(1).toFloat() / w, (height - ui.px(8)).coerceAtLeast(1).toFloat() / h)
         val save = canvas.save()
+        if (animated && face in Reactions.loops) canvas.clipPath(border)
         canvas.translate((width - w * scale) / 2, (height - h * scale) / 2)
         canvas.scale(scale, scale)
         if (loop != null) {
